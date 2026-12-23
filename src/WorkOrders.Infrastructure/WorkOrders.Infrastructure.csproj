@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\WorkOrders.Application\WorkOrders.Application.csproj" />
+    <ProjectReference Include="..\WorkOrders.Domain\WorkOrders.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+</Project>
