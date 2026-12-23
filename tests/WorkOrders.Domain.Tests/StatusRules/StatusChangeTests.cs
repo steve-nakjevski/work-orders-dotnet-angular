@@ -1,4 +1,4 @@
-using static WorkOrders.Domain.WorkOrderAction;
+using static WorkOrders.Domain.StatusAction;
 using static WorkOrders.Domain.WorkOrderStatus;
 
 namespace WorkOrders.Domain.Tests.StatusRules;
@@ -8,22 +8,22 @@ public sealed class StatusChangeTests
     private const string Comment = "The customer asked for it";
 
     [Theory]
-    [InlineData(Assigned, Start, InProgress, Actor.Manager)]
-    [InlineData(Assigned, Start, InProgress, Actor.AssignedTechnician)]
-    [InlineData(InProgress, WaitForParts, WaitingForParts, Actor.Manager)]
-    [InlineData(InProgress, WaitForParts, WaitingForParts, Actor.AssignedTechnician)]
-    [InlineData(WaitingForParts, Resume, InProgress, Actor.Manager)]
-    [InlineData(WaitingForParts, Resume, InProgress, Actor.AssignedTechnician)]
-    [InlineData(InProgress, Complete, Completed, Actor.Manager)]
-    [InlineData(InProgress, Complete, Completed, Actor.AssignedTechnician)]
-    [InlineData(Completed, Reopen, InProgress, Actor.Manager)]
-    [InlineData(Completed, Close, Closed, Actor.Manager)]
-    [InlineData(New, Cancel, Cancelled, Actor.Manager)]
-    [InlineData(Assigned, Cancel, Cancelled, Actor.Manager)]
-    [InlineData(InProgress, Cancel, Cancelled, Actor.Manager)]
-    [InlineData(WaitingForParts, Cancel, Cancelled, Actor.Manager)]
+    [InlineData(Assigned, Start, InProgress, Actor.Manager, HistoryAction.Start)]
+    [InlineData(Assigned, Start, InProgress, Actor.AssignedTechnician, HistoryAction.Start)]
+    [InlineData(InProgress, WaitForParts, WaitingForParts, Actor.Manager, HistoryAction.WaitForParts)]
+    [InlineData(InProgress, WaitForParts, WaitingForParts, Actor.AssignedTechnician, HistoryAction.WaitForParts)]
+    [InlineData(WaitingForParts, Resume, InProgress, Actor.Manager, HistoryAction.Resume)]
+    [InlineData(WaitingForParts, Resume, InProgress, Actor.AssignedTechnician, HistoryAction.Resume)]
+    [InlineData(InProgress, Complete, Completed, Actor.Manager, HistoryAction.Complete)]
+    [InlineData(InProgress, Complete, Completed, Actor.AssignedTechnician, HistoryAction.Complete)]
+    [InlineData(Completed, Reopen, InProgress, Actor.Manager, HistoryAction.Reopen)]
+    [InlineData(Completed, Close, Closed, Actor.Manager, HistoryAction.Close)]
+    [InlineData(New, Cancel, Cancelled, Actor.Manager, HistoryAction.Cancel)]
+    [InlineData(Assigned, Cancel, Cancelled, Actor.Manager, HistoryAction.Cancel)]
+    [InlineData(InProgress, Cancel, Cancelled, Actor.Manager, HistoryAction.Cancel)]
+    [InlineData(WaitingForParts, Cancel, Cancelled, Actor.Manager, HistoryAction.Cancel)]
     public void An_allowed_change_sets_the_status_and_writes_one_history_row(
-        WorkOrderStatus from, WorkOrderAction action, WorkOrderStatus to, Actor actor)
+        WorkOrderStatus from, StatusAction action, WorkOrderStatus to, Actor actor, HistoryAction history)
     {
         var scenario = Scenario.In(from);
         var order = scenario.Order;
@@ -44,7 +44,7 @@ public sealed class StatusChangeTests
         Assert.Equal(before.Version + 1, order.Version);
         Assert.Equal(before.HistoryRows + 1, order.History.Count);
         var row = order.History[^1];
-        Assert.Equal(action.ToString(), row.Action.ToString());
+        Assert.Equal(history, row.Action);
         Assert.Equal(from, row.FromStatus);
         Assert.Equal(to, row.ToStatus);
         Assert.Null(row.FromTechnicianId);
@@ -54,14 +54,14 @@ public sealed class StatusChangeTests
         Assert.Equal(Scenario.Later, row.ChangedAt);
     }
 
-    public static TheoryData<WorkOrderStatus, Actor, WorkOrderAction> EveryChangeTheSpecificationDoesNotAllow()
+    public static TheoryData<WorkOrderStatus, Actor, StatusAction> EveryChangeTheSpecificationDoesNotAllow()
     {
-        var data = new TheoryData<WorkOrderStatus, Actor, WorkOrderAction>();
+        var data = new TheoryData<WorkOrderStatus, Actor, StatusAction>();
         foreach (var status in Expected.Statuses)
         {
             foreach (var actor in Expected.Actors)
             {
-                foreach (var action in Expected.StatusActions.Where(a => !Expected.Allows(status, actor, a)))
+                foreach (var action in Expected.StatusActions.Where(a => !Expected.Allows(status, actor, Expected.ActionOf(a))))
                 {
                     data.Add(status, actor, action);
                 }
@@ -74,7 +74,7 @@ public sealed class StatusChangeTests
     [Theory]
     [MemberData(nameof(EveryChangeTheSpecificationDoesNotAllow))]
     public void Any_other_change_is_rejected_and_changes_nothing(
-        WorkOrderStatus status, Actor actor, WorkOrderAction action)
+        WorkOrderStatus status, Actor actor, StatusAction action)
     {
         var scenario = Scenario.In(status);
         var order = scenario.Order;
@@ -82,7 +82,7 @@ public sealed class StatusChangeTests
 
         var result = order.ChangeStatus(action, Comment, scenario.User(actor), Scenario.Later);
 
-        Assert.Equal(Expected.Refusal(actor, action), result.Error);
+        Assert.Equal(Expected.Refusal(actor, Expected.ActionOf(action)), result.Error);
         Assert.Equal(before, Snapshot.Of(order));
     }
 
@@ -142,9 +142,9 @@ public sealed class StatusChangeTests
         }
     }
 
-    public static TheoryData<WorkOrderStatus, WorkOrderAction, string?> CommentActionsWithoutAComment()
+    public static TheoryData<WorkOrderStatus, StatusAction, string?> CommentActionsWithoutAComment()
     {
-        var data = new TheoryData<WorkOrderStatus, WorkOrderAction, string?>();
+        var data = new TheoryData<WorkOrderStatus, StatusAction, string?>();
         foreach (var comment in new[] { null, "", "   ", " \t\n" })
         {
             data.Add(InProgress, WaitForParts, comment);
@@ -158,7 +158,7 @@ public sealed class StatusChangeTests
 
     [Theory]
     [MemberData(nameof(CommentActionsWithoutAComment))]
-    public void A_missing_or_blank_comment_is_rejected(WorkOrderStatus status, WorkOrderAction action, string? comment)
+    public void A_missing_or_blank_comment_is_rejected(WorkOrderStatus status, StatusAction action, string? comment)
     {
         var scenario = Scenario.In(status);
         var order = scenario.Order;
@@ -227,27 +227,17 @@ public sealed class StatusChangeTests
         Assert.Null(scenario.Order.CompletedAt);
     }
 
-    /// <summary>
-    /// ChangeStatus must not become a second door for actions that have their own method.
-    /// Each case uses a status where the manager may do the action.
-    /// </summary>
-    [Theory]
-    [InlineData(New, Edit)]
-    [InlineData(New, ChangeCustomer)]
-    [InlineData(New, Assign)]
-    [InlineData(Assigned, Reassign)]
-    [InlineData(Assigned, Unassign)]
-    [InlineData(New, AddNote)]
-    [InlineData(InProgress, EditLines)]
-    public void An_action_that_is_not_a_status_change_is_rejected(WorkOrderStatus status, WorkOrderAction action)
+    [Fact]
+    public void Completing_again_after_a_reopen_sets_a_new_completed_date()
     {
-        var scenario = Scenario.In(status);
-        var before = Snapshot.Of(scenario.Order);
+        var scenario = Scenario.In(Completed);
+        var muchLater = Scenario.Later.AddDays(1);
+        scenario.Order.ChangeStatus(Reopen, Comment, scenario.Manager, Scenario.Later);
 
-        var result = scenario.Order.ChangeStatus(action, Comment, scenario.Manager, Scenario.Later);
+        var result = scenario.Order.ChangeStatus(Complete, null, scenario.Technician, muchLater);
 
-        Assert.Equal(WorkOrderErrors.ActionNotAllowed, result.Error);
-        Assert.Equal(before, Snapshot.Of(scenario.Order));
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal(muchLater, scenario.Order.CompletedAt);
     }
 
     [Theory]

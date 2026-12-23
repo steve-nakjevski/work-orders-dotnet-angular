@@ -42,26 +42,62 @@ internal sealed class Scenario
                 break;
             case WorkOrderStatus.InProgress:
                 Assign();
-                Do(WorkOrderAction.Start);
+                Do(StatusAction.Start);
                 break;
             case WorkOrderStatus.WaitingForParts:
                 Assign();
-                Do(WorkOrderAction.Start);
-                Do(WorkOrderAction.WaitForParts, "The pump is ordered");
+                Do(StatusAction.Start);
+                Do(StatusAction.WaitForParts, "The pump is ordered");
                 break;
             case WorkOrderStatus.Completed:
                 Complete();
                 break;
             case WorkOrderStatus.Closed:
                 Complete();
-                Do(WorkOrderAction.Close);
+                Do(StatusAction.Close);
                 break;
             case WorkOrderStatus.Cancelled:
-                Do(WorkOrderAction.Cancel, "The customer bought a new machine");
+                Do(StatusAction.Cancel, "The customer bought a new machine");
                 break;
         }
 
         Assert.Equal(status, Order.Status);
+    }
+
+    /// <summary>
+    /// An order with one labour line and one part line, in that order. Lines can be added only
+    /// from In progress on, so there is no such order in New or Assigned.
+    /// </summary>
+    public static Scenario WithLines(WorkOrderStatus status)
+    {
+        var scenario = new Scenario();
+        scenario.Assign();
+        scenario.Do(StatusAction.Start);
+        scenario.AddLabour();
+        scenario.AddPart();
+        switch (status)
+        {
+            case WorkOrderStatus.InProgress:
+                break;
+            case WorkOrderStatus.WaitingForParts:
+                scenario.Do(StatusAction.WaitForParts, "The pump is ordered");
+                break;
+            case WorkOrderStatus.Completed:
+                scenario.Do(StatusAction.Complete);
+                break;
+            case WorkOrderStatus.Closed:
+                scenario.Do(StatusAction.Complete);
+                scenario.Do(StatusAction.Close);
+                break;
+            case WorkOrderStatus.Cancelled:
+                scenario.Do(StatusAction.Cancel, "The customer bought a new machine");
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(status), status, "This status can't have lines.");
+        }
+
+        Assert.Equal(status, scenario.Order.Status);
+        return scenario;
     }
 
     public User User(Actor actor) => actor switch
@@ -79,15 +115,15 @@ internal sealed class Scenario
 
     private void Assign() => Must(Order.Assign(Technician, Manager, Some.Now));
 
-    private void Do(WorkOrderAction action, string? comment = null) =>
+    private void Do(StatusAction action, string? comment = null) =>
         Must(Order.ChangeStatus(action, comment, Manager, Some.Now));
 
     private void Complete()
     {
         Assign();
-        Do(WorkOrderAction.Start);
+        Do(StatusAction.Start);
         AddLabour();
-        Do(WorkOrderAction.Complete);
+        Do(StatusAction.Complete);
     }
 
     private static void Must(Result result) => Assert.True(result.IsSuccess, result.Error?.Code);

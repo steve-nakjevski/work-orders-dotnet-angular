@@ -13,8 +13,11 @@ internal static class Expected
 
     public static readonly Actor[] Actors = Enum.GetValues<Actor>();
 
-    public static readonly WorkOrderAction[] StatusActions =
-        [Start, WaitForParts, Resume, Complete, Reopen, Close, Cancel];
+    public static readonly StatusAction[] StatusActions = Enum.GetValues<StatusAction>();
+
+    /// <summary>Lines can be added only from In progress on, so New and Assigned never have any.</summary>
+    public static readonly WorkOrderStatus[] StatusesWithLines =
+        [InProgress, WaitingForParts, Completed, Closed, Cancelled];
 
     /// <summary>The actions a technician can never do, in any status.</summary>
     public static readonly WorkOrderAction[] ManagerOnly =
@@ -55,6 +58,17 @@ internal static class Expected
         actor != Actor.Manager && ManagerOnly.Contains(action)
             ? WorkOrderErrors.RoleNotAllowed
             : WorkOrderErrors.ActionNotAllowed;
+
+    public static WorkOrderAction ActionOf(StatusAction action) => action switch
+    {
+        StatusAction.Start => Start,
+        StatusAction.WaitForParts => WaitForParts,
+        StatusAction.Resume => Resume,
+        StatusAction.Complete => Complete,
+        StatusAction.Reopen => Reopen,
+        StatusAction.Close => Close,
+        _ => Cancel,
+    };
 
     private static AllowedAction Plain(WorkOrderAction action) => new(action, CommentRequired: false);
 

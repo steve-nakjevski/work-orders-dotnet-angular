@@ -165,20 +165,13 @@ public sealed class WorkOrder
         return Result.Success();
     }
 
-    /// <summary>Start, wait for parts, resume, complete, reopen, close or cancel.</summary>
-    public Result ChangeStatus(WorkOrderAction action, string? comment, User actor, DateTimeOffset now)
+    public Result ChangeStatus(StatusAction statusAction, string? comment, User actor, DateTimeOffset now)
     {
+        var action = ActionFor(statusAction);
         var permit = Permit(action, actor);
         if (!permit.IsSuccess)
         {
             return permit.Error;
-        }
-
-        // Assign, edit and the others have their own methods. Without this check,
-        // "assign" sent here would move the order to Assigned with no technician.
-        if (!IsStatusChange(action))
-        {
-            return WorkOrderErrors.ActionNotAllowed;
         }
 
         if (permit.Value.CommentRequired && string.IsNullOrWhiteSpace(comment))
@@ -393,14 +386,17 @@ public sealed class WorkOrder
         or WorkOrderAction.Close
         or WorkOrderAction.Cancel;
 
-    private static bool IsStatusChange(WorkOrderAction action) => action
-        is WorkOrderAction.Start
-        or WorkOrderAction.WaitForParts
-        or WorkOrderAction.Resume
-        or WorkOrderAction.Complete
-        or WorkOrderAction.Reopen
-        or WorkOrderAction.Close
-        or WorkOrderAction.Cancel;
+    private static WorkOrderAction ActionFor(StatusAction action) => action switch
+    {
+        StatusAction.Start => WorkOrderAction.Start,
+        StatusAction.WaitForParts => WorkOrderAction.WaitForParts,
+        StatusAction.Resume => WorkOrderAction.Resume,
+        StatusAction.Complete => WorkOrderAction.Complete,
+        StatusAction.Reopen => WorkOrderAction.Reopen,
+        StatusAction.Close => WorkOrderAction.Close,
+        StatusAction.Cancel => WorkOrderAction.Cancel,
+        _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown status action."),
+    };
 
     /// <summary>
     /// Writes the history row for an action that has just been applied.

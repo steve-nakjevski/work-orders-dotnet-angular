@@ -50,6 +50,18 @@ public enum WorkOrderAction
     EditLines,
 }
 
+/// <summary>The actions that only move an order to another status. These are what the status endpoint accepts.</summary>
+public enum StatusAction
+{
+    Start,
+    WaitForParts,
+    Resume,
+    Complete,
+    Reopen,
+    Close,
+    Cancel,
+}
+
 /// <summary>The actions that write a history row.</summary>
 public enum HistoryAction
 {
