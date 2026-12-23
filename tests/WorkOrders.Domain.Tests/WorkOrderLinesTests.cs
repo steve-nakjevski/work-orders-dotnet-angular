@@ -194,6 +194,83 @@ public sealed class WorkOrderLinesTests
         Assert.Equal(before, Snapshot.Of(order));
     }
 
+    [Theory]
+    [MemberData(nameof(AllowedActionsTests.EveryStatusWithLinesAndActor), MemberType = typeof(AllowedActionsTests))]
+    public void Editing_a_line_follows_the_specification(WorkOrderStatus status, Actor actor)
+    {
+        var scenario = Scenario.WithLines(status);
+        var order = scenario.Order;
+        var line = order.Lines[0];
+        var before = Snapshot.Of(order);
+
+        var result = order.EditLine(line.Id, "Replaced the hose", 2m, 50m, scenario.User(actor));
+
+        if (Expected.Allows(status, actor, WorkOrderAction.EditLines))
+        {
+            Assert.True(result.IsSuccess, result.Error?.Code);
+            Assert.Equal("Replaced the hose", line.Description);
+        }
+        else
+        {
+            Assert.Equal(Expected.Refusal(actor, WorkOrderAction.EditLines), result.Error);
+            Assert.Equal(before, Snapshot.Of(order));
+            Assert.Equal("Replaced the pump", line.Description);
+            Assert.Equal(1.5m, line.Quantity);
+            Assert.Equal(48m, line.UnitPrice);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(AllowedActionsTests.EveryStatusWithLinesAndActor), MemberType = typeof(AllowedActionsTests))]
+    public void Removing_a_line_follows_the_specification(WorkOrderStatus status, Actor actor)
+    {
+        var scenario = Scenario.WithLines(status);
+        var order = scenario.Order;
+        var part = order.Lines[1];
+        var before = Snapshot.Of(order);
+
+        var result = order.RemoveLine(part.Id, scenario.User(actor));
+
+        if (Expected.Allows(status, actor, WorkOrderAction.EditLines))
+        {
+            Assert.True(result.IsSuccess, result.Error?.Code);
+            Assert.DoesNotContain(part, order.Lines);
+        }
+        else
+        {
+            Assert.Equal(Expected.Refusal(actor, WorkOrderAction.EditLines), result.Error);
+            Assert.Equal(before, Snapshot.Of(order));
+            Assert.Contains(part, order.Lines);
+        }
+    }
+
+    /// <summary>The line is looked up before the status is checked, the way 404 comes before 409.</summary>
+    [Fact]
+    public void An_unknown_line_on_a_closed_order_is_not_found()
+    {
+        var scenario = Scenario.In(WorkOrderStatus.Closed);
+        var order = scenario.Order;
+
+        var edit = order.EditLine(Guid.CreateVersion7(), "Replaced the pump", 1m, 48m, scenario.Manager);
+        var remove = order.RemoveLine(Guid.CreateVersion7(), scenario.Manager);
+
+        Assert.Equal("work_order.line_not_found", edit.Error?.Code);
+        Assert.Equal("work_order.line_not_found", remove.Error?.Code);
+    }
+
+    [Fact]
+    public void An_unknown_line_is_not_found_for_another_technician_too()
+    {
+        var scenario = Scenario.WithLines(WorkOrderStatus.InProgress);
+        var order = scenario.Order;
+
+        var edit = order.EditLine(Guid.CreateVersion7(), "Replaced the pump", 1m, 48m, scenario.OtherTechnician);
+        var remove = order.RemoveLine(Guid.CreateVersion7(), scenario.OtherTechnician);
+
+        Assert.Equal("work_order.line_not_found", edit.Error?.Code);
+        Assert.Equal("work_order.line_not_found", remove.Error?.Code);
+    }
+
     [Fact]
     public void Totals_round_each_line_first_and_then_add_the_lines()
     {

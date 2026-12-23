@@ -16,6 +16,37 @@ public sealed class AllowedActionsTests
         return data;
     }
 
+    public static TheoryData<WorkOrderStatus, Actor> EveryStatusWithLinesAndActor()
+    {
+        var data = new TheoryData<WorkOrderStatus, Actor>();
+        foreach (var status in Expected.StatusesWithLines)
+        {
+            foreach (var actor in Expected.Actors)
+            {
+                data.Add(status, actor);
+            }
+        }
+
+        return data;
+    }
+
+    public static TheoryData<WorkOrderStatus, Actor, StatusAction> EveryStatusActorAndStatusAction()
+    {
+        var data = new TheoryData<WorkOrderStatus, Actor, StatusAction>();
+        foreach (var status in Expected.Statuses)
+        {
+            foreach (var actor in Expected.Actors)
+            {
+                foreach (var action in Expected.StatusActions)
+                {
+                    data.Add(status, actor, action);
+                }
+            }
+        }
+
+        return data;
+    }
+
     [Theory]
     [MemberData(nameof(EveryStatusAndActor))]
     public void Lists_exactly_the_actions_from_the_specification(WorkOrderStatus status, Actor actor)
@@ -50,51 +81,136 @@ public sealed class AllowedActionsTests
         Assert.Equal(before, Snapshot.Of(order));
     }
 
-    /// <summary>
-    /// The list and the methods use the same rules: an action is listed exactly when
-    /// its method is not refused because of the role, the status or the assignment.
-    /// </summary>
+    // The tests below show that the list and the methods use the same rules: an action is listed
+    // exactly when its method is not refused because of the role, the status or the assignment.
+
     [Theory]
     [MemberData(nameof(EveryStatusAndActor))]
-    public void An_action_is_listed_exactly_when_its_method_is_not_refused(WorkOrderStatus status, Actor actor)
+    public void Assign_is_listed_exactly_when_it_is_not_refused(WorkOrderStatus status, Actor actor)
     {
-        WorkOrderAction[] assignee = [WorkOrderAction.Assign, WorkOrderAction.Reassign];
-        var calls = new Dictionary<string, (WorkOrderAction[] Actions, Func<Scenario, User, Result> Call)>
-        {
-            ["Assign"] = (assignee, (s, user) => s.Order.Assign(s.OtherTechnician, user, Scenario.Later)),
-            ["Unassign"] = ([WorkOrderAction.Unassign], (s, user) => s.Order.Unassign(user, Scenario.Later)),
-            ["AddLine"] = (
-                [WorkOrderAction.EditLines],
-                (s, user) => s.Order.AddLine(LineKind.Labour, "Checked the seal", 0.5m, 48m, user)),
-            ["EditDetails"] = (
-                [WorkOrderAction.Edit],
-                (s, user) => s.Order.EditDetails("Oven does not heat", null, "Oven", Priority.High, null, user)),
-            ["ChangeCustomer"] = (
-                [WorkOrderAction.ChangeCustomer],
-                (s, user) => s.Order.ChangeCustomer(Some.Customer(), user)),
-            ["AddNote"] = (
-                [WorkOrderAction.AddNote],
-                (s, user) => s.Order.AddNote("Called the customer", user, Scenario.Later)),
-        };
-        foreach (var action in Expected.StatusActions)
-        {
-            calls[$"ChangeStatus({action})"] = (
-                [action],
-                (s, user) => s.Order.ChangeStatus(action, "A comment", user, Scenario.Later));
-        }
+        var scenario = Scenario.In(status);
+        var user = scenario.User(actor);
+        var listed = IsListed(scenario, user, WorkOrderAction.Assign, WorkOrderAction.Reassign);
 
-        foreach (var (name, (actions, call)) in calls)
-        {
-            var scenario = Scenario.In(status);
-            var user = scenario.User(actor);
-            var listed = scenario.Order.AllowedActions(user).Any(allowed => actions.Contains(allowed.Action));
+        var result = scenario.Order.Assign(scenario.OtherTechnician, user, Scenario.Later);
 
-            var result = call(scenario, user);
+        AssertListedExactlyWhenNotRefused(listed, result);
+    }
 
-            var refused = result.Error == WorkOrderErrors.RoleNotAllowed
-                || result.Error == WorkOrderErrors.ActionNotAllowed
-                || result.Error == WorkOrderErrors.CustomerLocked;
-            Assert.True(listed == !refused, $"{name}: listed is {listed}, the method answered {result.Error?.Code ?? "ok"}.");
-        }
+    [Theory]
+    [MemberData(nameof(EveryStatusAndActor))]
+    public void Unassign_is_listed_exactly_when_it_is_not_refused(WorkOrderStatus status, Actor actor)
+    {
+        var scenario = Scenario.In(status);
+        var user = scenario.User(actor);
+        var listed = IsListed(scenario, user, WorkOrderAction.Unassign);
+
+        var result = scenario.Order.Unassign(user, Scenario.Later);
+
+        AssertListedExactlyWhenNotRefused(listed, result);
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryStatusActorAndStatusAction))]
+    public void A_status_action_is_listed_exactly_when_it_is_not_refused(
+        WorkOrderStatus status, Actor actor, StatusAction action)
+    {
+        var scenario = Scenario.In(status);
+        var user = scenario.User(actor);
+        var listed = IsListed(scenario, user, Expected.ActionOf(action));
+
+        var result = scenario.Order.ChangeStatus(action, "A comment", user, Scenario.Later);
+
+        AssertListedExactlyWhenNotRefused(listed, result);
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryStatusAndActor))]
+    public void Edit_is_listed_exactly_when_it_is_not_refused(WorkOrderStatus status, Actor actor)
+    {
+        var scenario = Scenario.In(status);
+        var user = scenario.User(actor);
+        var listed = IsListed(scenario, user, WorkOrderAction.Edit);
+
+        var result = scenario.Order.EditDetails("Oven does not heat", null, "Oven", Priority.High, null, user);
+
+        AssertListedExactlyWhenNotRefused(listed, result);
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryStatusAndActor))]
+    public void ChangeCustomer_is_listed_exactly_when_it_is_not_refused(WorkOrderStatus status, Actor actor)
+    {
+        var scenario = Scenario.In(status);
+        var user = scenario.User(actor);
+        var listed = IsListed(scenario, user, WorkOrderAction.ChangeCustomer);
+
+        var result = scenario.Order.ChangeCustomer(Some.Customer(), user);
+
+        AssertListedExactlyWhenNotRefused(listed, result);
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryStatusAndActor))]
+    public void AddNote_is_listed_exactly_when_it_is_not_refused(WorkOrderStatus status, Actor actor)
+    {
+        var scenario = Scenario.In(status);
+        var user = scenario.User(actor);
+        var listed = IsListed(scenario, user, WorkOrderAction.AddNote);
+
+        var result = scenario.Order.AddNote("Called the customer", user, Scenario.Later);
+
+        AssertListedExactlyWhenNotRefused(listed, result);
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryStatusAndActor))]
+    public void EditLines_is_listed_exactly_when_adding_a_line_is_not_refused(WorkOrderStatus status, Actor actor)
+    {
+        var scenario = Scenario.In(status);
+        var user = scenario.User(actor);
+        var listed = IsListed(scenario, user, WorkOrderAction.EditLines);
+
+        var result = scenario.Order.AddLine(LineKind.Labour, "Checked the seal", 0.5m, 48m, user);
+
+        AssertListedExactlyWhenNotRefused(listed, result);
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryStatusWithLinesAndActor))]
+    public void EditLines_is_listed_exactly_when_editing_a_line_is_not_refused(WorkOrderStatus status, Actor actor)
+    {
+        var scenario = Scenario.WithLines(status);
+        var user = scenario.User(actor);
+        var listed = IsListed(scenario, user, WorkOrderAction.EditLines);
+
+        var result = scenario.Order.EditLine(scenario.Order.Lines[0].Id, "Replaced the hose", 2m, 48m, user);
+
+        AssertListedExactlyWhenNotRefused(listed, result);
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryStatusWithLinesAndActor))]
+    public void EditLines_is_listed_exactly_when_removing_a_line_is_not_refused(WorkOrderStatus status, Actor actor)
+    {
+        var scenario = Scenario.WithLines(status);
+        var user = scenario.User(actor);
+        var listed = IsListed(scenario, user, WorkOrderAction.EditLines);
+
+        var result = scenario.Order.RemoveLine(scenario.Order.Lines[1].Id, user);
+
+        AssertListedExactlyWhenNotRefused(listed, result);
+    }
+
+    private static bool IsListed(Scenario scenario, User user, params WorkOrderAction[] actions) =>
+        scenario.Order.AllowedActions(user).Any(allowed => actions.Contains(allowed.Action));
+
+    private static void AssertListedExactlyWhenNotRefused(bool listed, Result result)
+    {
+        var refused = result.Error == WorkOrderErrors.RoleNotAllowed
+            || result.Error == WorkOrderErrors.ActionNotAllowed
+            || result.Error == WorkOrderErrors.CustomerLocked;
+
+        Assert.True(listed == !refused, $"Listed is {listed}, the method answered {result.Error?.Code ?? "ok"}.");
     }
 }
