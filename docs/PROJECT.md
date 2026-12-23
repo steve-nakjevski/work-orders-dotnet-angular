@@ -11,7 +11,7 @@ This is a sample project. The company and all data are invented. It shows how a 
 
 **A visitor should be able to:**
 1. Understand the project from the README in two minutes.
-2. Click through a live demo without installing anything.
+2. Click through a browser demo without installing anything.
 3. Run the full app with one command.
 4. Pick any use case and follow the code from request to database.
 
@@ -21,7 +21,7 @@ Invoicing, taxes, more than one currency, file uploads, emails, customer login, 
 
 ## 2. Users and permissions
 
-There are two roles. Users come from seed data.
+There are two roles. Users come from seed data. Inactive users can't log in.
 
 | Action | Manager | Technician |
 |---|---|---|
@@ -57,34 +57,41 @@ A technician who calls a manager-only endpoint gets **403**.
 
 Any other change is rejected. **Closed** and **Cancelled** are final.
 
+- A missing required comment returns **409** with code `work_order.comment_required`.
+- Complete without a labour line returns **409** with code `work_order.labour_required`.
+- **Open** means New, Assigned, In progress or Waiting for parts.
+
 ### Other rules
 
-1. **Reassign:** a manager can change the technician while the order is Assigned, In progress or Waiting for parts. The status stays the same.
+1. **Reassign:** a manager can change the technician while the order is Assigned, In progress or Waiting for parts. The status stays the same. The new technician must be active, otherwise the answer is **409**. Reassigning to the same technician succeeds, with no new version and no history row.
 2. **Final orders are read-only:** no edits, notes, labour or parts.
 3. **Order details** (title, description, appliance, priority, due date) can be edited by a manager until the order is final. The customer can be changed only while the order is New.
-4. **Labour and parts** can be changed while the order is In progress or Waiting for parts. A manager can also correct them when it is Completed.
+4. **Labour and parts** can be changed while the order is In progress or Waiting for parts. A manager can also correct them when it is Completed. The last labour line of a Completed order can't be removed (**409**, `work_order.labour_required`). The kind of a line can't be changed: delete it and add a new one.
 5. **Completed date:** set on Complete, cleared on Reopen.
-6. **History:** every status change and assignment change is recorded with who, when, from, to and comment. History can't be edited or deleted.
+6. **History:** each of these actions writes one row with who, when, from, to and comment: create, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel. Editing details, lines or notes writes no row. History can't be edited or deleted.
 7. **Overdue:** the due date is before today and the order is not Completed, Closed or Cancelled. "Today" uses the company time zone.
 8. **Customers** are archived, never deleted. An archived customer can't get new orders. Existing orders stay.
-9. **Two people editing:** if the order changed after it was loaded, saving returns **409**, and the page asks the user to reload. Nobody's work is overwritten silently.
+9. **Two people editing:** if the order changed after it was loaded, saving returns **409**, and the page asks the user to reload. Nobody's work is overwritten silently. The `version` goes up on every change to details, status, assignment or lines. Adding a note needs no version and doesn't change it.
 
 ## 4. Data model
 
 | Table | Main columns |
 |---|---|
-| users (ASP.NET Core Identity) | id, email, display_name, role, is_active |
+| users | id, display_name, role, is_active |
+| login accounts (ASP.NET Core Identity) | the same id as the user, email, password hash, lockout. No role tables. |
 | customers | id, name, email, phone, address, is_archived |
 | work_orders | id, number, customer_id, title, description, appliance, priority, status, assigned_technician_id, due_date, created_at, created_by, completed_at, version |
 | work_order_lines | id, work_order_id, kind (Labour or Part), description, quantity, unit_price |
 | work_order_notes | id, work_order_id, author_id, text, created_at |
-| work_order_history | id, work_order_id, kind (StatusChanged or AssignmentChanged), from_value, to_value, comment, changed_by, changed_at |
+| work_order_history | id, work_order_id, action, from_status, to_status, from_technician_id, to_technician_id, comment, changed_by, changed_at |
 
 - Order numbers come from a PostgreSQL sequence and look like `WO-000123`. Gaps are fine.
 - Priorities: Low, Normal, High, Urgent.
-- `version` uses PostgreSQL's `xmin` through EF Core's row version support.
+- `version` is an integer and the EF Core concurrency token.
+- History stores technician ids. The page shows the technician's current name. A row fills only the columns that changed. Assign fills both the status columns and the technician columns.
 - Times are stored in UTC. The due date is a date without time.
 - All amounts are in EUR, without tax. Line total = quantity x unit price.
+- Quantity and unit price have two decimals. Each line total is rounded to two decimals, half away from zero, and then the lines are added. The app, the Excel file and the report give the same totals.
 - Time zone comes from the setting `Company:TimeZone`, default `Europe/Berlin`.
 
 ### Limits
@@ -93,25 +100,31 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 |---|---|
 | Title | 3 to 120 characters |
 | Description, notes, comments | Up to 2,000 characters |
+| Appliance | Required, 2 to 120 characters |
+| Line description | Required, 2 to 200 characters |
 | Customer name | 2 to 120 characters |
-| Quantity | More than 0, up to 1,000 |
-| Unit price | 0 to 100,000 |
+| Customer phone | Required, 5 to 30 characters |
+| Customer email | Optional, valid format, up to 254 characters |
+| Customer address | Optional, up to 300 characters |
+| Quantity | More than 0, up to 1,000, two decimals. More decimals return 400. |
+| Unit price | 0 to 100,000, two decimals. More decimals return 400. |
 | Page size | Default 25, maximum 100 |
 
 ## 5. Screens
 
-**Login.** Email and password. In the demo, two buttons: "Enter as manager" and "Enter as technician".
+**Login.** Email and password. The browser demo also has two buttons: "Enter as manager" and "Enter as technician".
 
-**Dashboard.** Open orders by status, overdue, unassigned (manager only), completed this month. Each number opens the matching filtered list.
+**Dashboard.** Open orders by status, overdue, unassigned (manager only), completed this month. Each number opens the matching filtered list. "Completed this month" opens the list with the completed from and to filters.
 
 **Work order list.** Number, title, customer, technician, priority, status, due date.
-- Filters: status (several), priority, technician (manager only), customer, overdue only, created from and to, and text search in number, title and customer name.
+- Filters: status (several), priority, technician (manager only), customer, overdue only, created from and to, completed from and to, and text search in number, title and customer name.
+- Date filters include both days and use the company time zone.
 - Sorting on number, priority, due date and created date. Paging happens on the server.
 - Filters stay in the URL, so a link opens the same list.
 - Managers can export the filtered list to Excel.
 - On a phone, the table becomes cards.
 
-**Work order details.** Order and customer data, labour and parts with totals, notes, and the history as a timeline. Buttons show only the actions allowed for this user now.
+**Work order details.** Order and customer data, labour and parts with totals, notes, and the history as a timeline. Buttons come from `allowedActions` in the response. The list depends only on status, role and assignment. So Complete is offered even without a labour line, and the server answers with a clear error.
 
 **Create and edit work order.** Manager only.
 
@@ -123,7 +136,7 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 - completed after the due date
 - labour total and parts total
 
-Report rules: an order counts in the month of its completed date in the company time zone, with status Completed or Closed, for the technician assigned to it. Active technicians without completed orders show zeros and no average. The query is hand-written SQL. Orders with several lines must not be counted more than once.
+Report rules: an order counts in the month of its completed date in the company time zone, with status Completed or Closed, for the technician assigned to it. Active technicians without completed orders show zeros and no average. The query is hand-written SQL. Orders with several lines must not be counted more than once. Completed after the due date means the completed date in the company time zone is after the due date. Completed on the due date is on time. An order without a due date is never late.
 
 ## 6. API
 
@@ -141,9 +154,10 @@ All paths start with `/api`.
 | GET /work-orders/{id} | Details with `allowedActions` and `version` |
 | PUT /work-orders/{id} | Edit details |
 | PUT /work-orders/{id}/assignee | Assign, reassign, or unassign with null |
-| POST /work-orders/{id}/status | Start, wait, resume, complete, reopen, close, cancel |
+| POST /work-orders/{id}/status | start, waitForParts, resume, complete, reopen, close, cancel |
 | POST /work-orders/{id}/notes | Add a note |
-| POST, PUT, DELETE /work-orders/{id}/lines | Labour and parts |
+| POST /work-orders/{id}/lines | Add a labour or part line |
+| PUT, DELETE /work-orders/{id}/lines/{lineId} | Edit or remove a line |
 | GET /work-orders/export | Excel file for the current filters |
 | GET, POST /customers, GET, PUT /customers/{id} | Customers |
 | POST /customers/{id}/archive | Archive |
@@ -151,15 +165,23 @@ All paths start with `/api`.
 | GET /reports/monthly?year=&month= | Monthly report |
 | GET /health | Health check, including the database (no login needed) |
 
-- Changes to an order or its lines send `version`. A stale version returns 409.
-- Status codes: 400 invalid input, 401 not logged in, 403 wrong role, 404 not found or not yours, 409 stale version or action not allowed in this status.
+- Changes to an order or its lines send `version`. A stale version returns 409. DELETE sends `version` in the query string.
+- Every change to an order, its lines or its notes returns the updated order details with the current `version` and `allowedActions`.
+- `allowedActions` is a list of `{ action, commentRequired }`. The action names are: edit, changeCustomer, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel, addNote, editLines. `POST /work-orders/{id}/status` sends the same names.
+- The customer is changed with `PUT /work-orders/{id}`. Changing it when the order is not New returns 409.
+- Every POST, PUT, PATCH and DELETE needs the antiforgery token, also login. Without a valid token the answer is 400 with code `antiforgery.invalid`.
+- Status codes: 400 antiforgery or invalid input, 401 not logged in, 403 wrong role, 404 not found or not yours, 409 stale version or broken rule, 429 too many login attempts, with `Retry-After`.
+- Checks run in this order: 401, 403, 400 (antiforgery and the shape of the request, before any database read), 404, 409 stale version, 409 broken rule.
+- An unknown customer or technician id in a request body returns 400. So does an export above the limit. Both are checked after the 404.
+- A new order for an archived customer returns 409.
+- Login checks run in this order: 429, 400, 401. A wrong email, a wrong password, a locked account and an inactive user get the same 401 and the same message.
 - Errors use problem details with a stable `code`, for example `work_order.stale_version`.
 - The OpenAPI document and an API page are available in Development.
 - Excel export is limited to 10,000 rows. Above that, return 400 and ask the user to narrow the filters.
 
 ## 7. Technical decisions
 
-Each one becomes a short file in `docs/decisions/`: context, decision, what we gave up.
+Each one becomes a short file in `docs/decisions/`: context, decision, what we gave up. The file is written in the phase where the decision is made.
 
 | Decision | Reason | Given up |
 |---|---|---|
@@ -197,16 +219,20 @@ Api  ->  Application  ->  Domain
 
 ### Login details
 
-- ASP.NET Core Identity password hashing. Lockout after 5 failed attempts, and rate limiting on the login endpoint.
-- Cookie: HttpOnly, SameSite=Strict, Secure outside local development.
+- Domain has a plain user: id, display name, role, active or not. Infrastructure has the login account with the same id. It uses ASP.NET Core Identity for email, password hash and lockout. The role claim comes from the Domain user.
+- Lockout after 5 failed attempts, for 15 minutes.
+- Rate limit on the login endpoint: 10 attempts per minute for each IP address, then 429.
+- Both limits are settings.
+- Cookie: HttpOnly, SameSite=Strict. Secure follows the request only in Development and Demo. In every other environment it is always Secure.
 - The API returns 401 or 403, never a redirect to a login page.
 - Angular asks for a new antiforgery token at start and after login and logout, because the token belongs to the user.
-- The same login error is shown for a wrong email and a wrong password.
+- The same login error is shown for a wrong email, a wrong password, a locked account and an inactive user.
 
 ### Running the app
 
 - One Docker image: ASP.NET Core serves the API and the built Angular files.
-- `docker compose up --build` starts PostgreSQL and the app, applies migrations and adds sample data.
+- `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data.
+- Sample data is added only when there are no users, in one transaction.
 - Applying migrations at startup is only for Development and Demo. The README explains using a migration bundle in production.
 
 ### Performance
@@ -215,21 +241,22 @@ Api  ->  Application  ->  Domain
 - With that data, check the list and report queries with `EXPLAIN (ANALYZE, BUFFERS)`.
 - Add indexes only where the plan shows a need, and record the plan before and after in `docs/performance.md`, with the real numbers.
 
-## 8. Live demo
+## 8. Browser demo
 
-The demo is the Angular app with sample data in the browser. It has no backend.
+The browser demo is the Angular app with sample data in the browser. It has no backend. It is not the same thing as the Demo environment, which runs the full app.
 
 - A separate Angular build configuration named `demo` replaces the HTTP layer with an in-memory version of `/api`. None of this code is in the normal build.
 - It needs a small copy of the status rules. This is the only allowed copy, and the file says so at the top.
 - Changes disappear on refresh. A banner says: "Demo with sample data. Changes are not saved."
 - Excel export is disabled, with a note that it works in the full version.
 - Output is static files that can be hosted anywhere.
+- One small smoke test covers it: a Playwright test against the demo build.
 
 ## 9. Sample data
 
 - 2 managers, 5 technicians, 40 customers, 300 work orders over the last 12 months, in every status.
 - Realistic repairs: washing machines, coffee machines, printers, fridges, air conditioners.
-- Same data on every run (fixed random seed), with dates relative to today so the dashboard always looks alive.
+- Same data on every run (fixed random seed), with dates relative to the day the data is created, so the dashboard looks alive. `docker compose down -v` removes the data, and the next start creates it again.
 - Some orders overdue, some unassigned, some without a due date, and one with a very long title.
 
 ## 10. Tests
@@ -240,7 +267,8 @@ The demo is the Angular app with sample data in the browser. It has no backend.
 | API integration tests | Main path, permissions, validation, stale version, filters and paging for each endpoint |
 | Report tests | Month borders in the company time zone, reopened orders, several lines per order, technicians with no orders |
 | Angular unit tests | Filters to URL and back, form validation, error states |
-| Playwright | Manager creates and assigns an order. Technician starts and completes it. Manager closes it. Technician can't open another technician's order. |
+| Playwright | Against the real app with the real API and database. Manager creates and assigns an order. Technician starts and completes it. Manager closes it. Technician can't open another technician's order. |
+| Browser demo smoke test | The demo build opens and shows the work order list |
 
 There is no coverage target. Every rule in this document has a test.
 
@@ -250,25 +278,25 @@ Each phase is one branch and one pull request, and leaves `main` working.
 
 | Phase | Result |
 |---|---|
-| 0. Foundation | Solution with the four projects and their references, Angular app, code style, database in Compose, health check, GitHub Actions running build, tests, lint and format |
+| 0. Foundation | Solution with the four projects and their references, two test projects, Angular app, code style, database in Compose, health check, GitHub Actions running build, tests, lint and format, LICENSE and a short README |
 | 1. Domain | Entities and all rules from section 3 with unit tests. No database yet. |
 | 2. Database and login | Application and Infrastructure basics, EF Core mapping, first migration, sample data, login, logout, current user, roles |
-| 3. Work order API | All work order and customer endpoints with integration tests |
+| 3. Work order API | All work order and customer endpoints and `GET /technicians`, with integration tests |
 | 4. Angular basics | Login, layout, navigation, work order list with filters and paging |
 | 5. Angular features | Order details with actions, create and edit, customers |
 | 6. Dashboard and reports | Dashboard, Excel export, monthly report |
-| 7. Release | Full Compose setup, performance check, Playwright, demo build, README, decision files |
+| 7. Release | Full Compose setup, performance check, Playwright |
+| 8. Browser demo | Browser demo with a smoke test, full README |
 
 ### Done means
 
 - Build, tests, lint and format pass locally and in GitHub Actions.
 - Every new endpoint has permission tests.
-- I have read all the code in the pull request.
 - The spec is updated if a decision changed.
 
 ## 12. README
 
-1. One sentence about the app, then the demo link and one good screenshot.
+1. One sentence about the app, then the link to the browser demo and one good screenshot.
 2. "This is a sample project with invented data, not client work."
 3. What it does, in five or six bullets.
 4. How to run it, with the demo logins.
