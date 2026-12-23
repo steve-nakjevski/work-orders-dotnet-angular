@@ -1,3 +1,5 @@
+using static WorkOrders.Domain.WorkOrderStatus;
+
 namespace WorkOrders.Domain;
 
 public sealed class WorkOrder
@@ -40,7 +42,7 @@ public sealed class WorkOrder
 
     public Priority Priority { get; private set; }
 
-    public WorkOrderStatus Status { get; private set; } = WorkOrderStatus.New;
+    public WorkOrderStatus Status { get; private set; } = New;
 
     public Guid? AssignedTechnicianId { get; private set; }
 
@@ -58,10 +60,7 @@ public sealed class WorkOrder
 
     public IReadOnlyList<WorkOrderHistoryEntry> History => _history;
 
-    public bool IsOpen => Status is WorkOrderStatus.New
-        or WorkOrderStatus.Assigned
-        or WorkOrderStatus.InProgress
-        or WorkOrderStatus.WaitingForParts;
+    public bool IsOpen => Status is New or Assigned or InProgress or WaitingForParts;
 
     public static Result<WorkOrder> Create(
         Customer customer,
@@ -85,7 +84,7 @@ public sealed class WorkOrder
 
         var order = new WorkOrder(customer.Id, title, description, appliance, priority, dueDate, actor.Id, now);
         order._history.Add(new WorkOrderHistoryEntry(
-            HistoryAction.Create, null, WorkOrderStatus.New, null, null, null, actor.Id, now));
+            HistoryAction.Create, null, New, null, null, null, actor.Id, now));
         return order;
     }
 
@@ -112,15 +111,92 @@ public sealed class WorkOrder
     }
 
     /// <summary>Assigns a New order, or changes the technician of an order that already has one.</summary>
-    public Result Assign(User technician, User actor, DateTimeOffset now) =>
-        throw new NotImplementedException();
+    public Result Assign(User technician, User actor, DateTimeOffset now)
+    {
+        var action = AssignedTechnicianId is null ? WorkOrderAction.Assign : WorkOrderAction.Reassign;
+        var permit = Permit(action, actor);
+        if (!permit.IsSuccess)
+        {
+            return permit.Error;
+        }
 
-    public Result Unassign(User actor, DateTimeOffset now) =>
-        throw new NotImplementedException();
+        if (technician.Role != Role.Technician || !technician.IsActive)
+        {
+            return WorkOrderErrors.TechnicianNotAvailable;
+        }
+
+        if (technician.Id == AssignedTechnicianId)
+        {
+            return Result.Success();
+        }
+
+        var statusBefore = Status;
+        var technicianBefore = AssignedTechnicianId;
+        Status = permit.Value.To;
+        AssignedTechnicianId = technician.Id;
+        RecordHistory(action, statusBefore, technicianBefore, null, actor, now);
+        BumpVersion();
+        return Result.Success();
+    }
+
+    public Result Unassign(User actor, DateTimeOffset now)
+    {
+        var permit = Permit(WorkOrderAction.Unassign, actor);
+        if (!permit.IsSuccess)
+        {
+            return permit.Error;
+        }
+
+        var statusBefore = Status;
+        var technicianBefore = AssignedTechnicianId;
+        Status = permit.Value.To;
+        AssignedTechnicianId = null;
+        RecordHistory(WorkOrderAction.Unassign, statusBefore, technicianBefore, null, actor, now);
+        BumpVersion();
+        return Result.Success();
+    }
 
     /// <summary>Start, wait for parts, resume, complete, reopen, close or cancel.</summary>
-    public Result ChangeStatus(WorkOrderAction action, string? comment, User actor, DateTimeOffset now) =>
-        throw new NotImplementedException();
+    public Result ChangeStatus(WorkOrderAction action, string? comment, User actor, DateTimeOffset now)
+    {
+        var permit = Permit(action, actor);
+        if (!permit.IsSuccess)
+        {
+            return permit.Error;
+        }
+
+        // Assign, edit and the others have their own methods. Without this check,
+        // "assign" sent here would move the order to Assigned with no technician.
+        if (!IsStatusChange(action))
+        {
+            return WorkOrderErrors.ActionNotAllowed;
+        }
+
+        if (permit.Value.CommentRequired && string.IsNullOrWhiteSpace(comment))
+        {
+            return WorkOrderErrors.CommentRequired;
+        }
+
+        if (action == WorkOrderAction.Complete && !_lines.Any(line => line.Kind == LineKind.Labour))
+        {
+            return WorkOrderErrors.LabourRequired;
+        }
+
+        var statusBefore = Status;
+        Status = permit.Value.To;
+        if (action == WorkOrderAction.Complete)
+        {
+            CompletedAt = now;
+        }
+        else if (action == WorkOrderAction.Reopen)
+        {
+            CompletedAt = null;
+        }
+
+        RecordHistory(action, statusBefore, AssignedTechnicianId, comment, actor, now);
+        BumpVersion();
+        return Result.Success();
+    }
 
     public Result AddLine(LineKind kind, string description, decimal quantity, decimal unitPrice, User actor)
     {
@@ -139,8 +215,70 @@ public sealed class WorkOrder
     /// The only place that knows which role may do which action in which status.
     /// It looks at the role first, then at the status and the assignment.
     /// </summary>
-    private Result<Transition> Permit(WorkOrderAction action, User actor) =>
-        throw new NotImplementedException();
+    private Result<Transition> Permit(WorkOrderAction action, User actor)
+    {
+        var isManager = actor.Role == Role.Manager;
+        if (!isManager && IsManagerOnly(action))
+        {
+            return WorkOrderErrors.RoleNotAllowed;
+        }
+
+        if (!isManager && actor.Id != AssignedTechnicianId)
+        {
+            return WorkOrderErrors.ActionNotAllowed;
+        }
+
+        var isFinal = Status is Closed or Cancelled;
+        Transition? transition = action switch
+        {
+            WorkOrderAction.Edit when !isFinal => new(Status, false),
+            WorkOrderAction.AddNote when !isFinal => new(Status, false),
+            WorkOrderAction.ChangeCustomer when Status is New => new(Status, false),
+            WorkOrderAction.EditLines when Status is InProgress or WaitingForParts => new(Status, false),
+            WorkOrderAction.EditLines when Status is Completed && isManager => new(Status, false),
+
+            WorkOrderAction.Assign when Status is New => new(Assigned, false),
+            WorkOrderAction.Reassign when Status is Assigned or InProgress or WaitingForParts => new(Status, false),
+            WorkOrderAction.Unassign when Status is Assigned => new(New, false),
+
+            WorkOrderAction.Start when Status is Assigned => new(InProgress, false),
+            WorkOrderAction.WaitForParts when Status is InProgress => new(WaitingForParts, CommentRequired: true),
+            WorkOrderAction.Resume when Status is WaitingForParts => new(InProgress, false),
+            WorkOrderAction.Complete when Status is InProgress => new(Completed, false),
+            WorkOrderAction.Reopen when Status is Completed => new(InProgress, CommentRequired: true),
+            WorkOrderAction.Close when Status is Completed => new(Closed, false),
+            WorkOrderAction.Cancel when IsOpen => new(Cancelled, CommentRequired: true),
+
+            _ => null,
+        };
+
+        if (transition is null)
+        {
+            return WorkOrderErrors.ActionNotAllowed;
+        }
+
+        return transition;
+    }
+
+    /// <summary>Actions a technician can never do, in any status.</summary>
+    private static bool IsManagerOnly(WorkOrderAction action) => action
+        is WorkOrderAction.Edit
+        or WorkOrderAction.ChangeCustomer
+        or WorkOrderAction.Assign
+        or WorkOrderAction.Reassign
+        or WorkOrderAction.Unassign
+        or WorkOrderAction.Reopen
+        or WorkOrderAction.Close
+        or WorkOrderAction.Cancel;
+
+    private static bool IsStatusChange(WorkOrderAction action) => action
+        is WorkOrderAction.Start
+        or WorkOrderAction.WaitForParts
+        or WorkOrderAction.Resume
+        or WorkOrderAction.Complete
+        or WorkOrderAction.Reopen
+        or WorkOrderAction.Close
+        or WorkOrderAction.Cancel;
 
     /// <summary>
     /// Writes the history row for an action that has just been applied.
