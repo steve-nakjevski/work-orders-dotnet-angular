@@ -13,7 +13,7 @@ One deployable app, split into four projects:
 - `Infrastructure` holds the database, the login accounts, the Excel export and the report SQL. It references `Application` and `Domain`.
 - `Api` holds the endpoints and the startup code. It references `Application`, and `Infrastructure` only to register services.
 
-A test in `WorkOrders.Domain.Tests` fails when `Domain` gets a project or package reference.
+Tests keep this in place. One in `WorkOrders.Domain.Tests` fails when `Domain` gets a project or package reference. `ArchitectureTests` in `WorkOrders.Api.Tests` fails when a project references one it should not, when `Application` uses PostgreSQL, ASP.NET Core, Identity or Excel libraries, and when `Api` uses the database libraries directly instead of going through a handler.
 
 I add an interface only when the implementation has to live in an outer project. Handlers are plain classes without interfaces. There is no repository layer and no mediator library.
 
