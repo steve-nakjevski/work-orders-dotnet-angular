@@ -72,7 +72,7 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 | `work_order.comment_required` | 409 | The action needs a comment and it is missing or only spaces |
 | `work_order.labour_required` | 409 | Complete without a labour line, or removing the last labour line of a Completed order |
 | `work_order.technician_not_available` | 409 | Assign or reassign to a user who is inactive or not a technician |
-| `work_order.customer_archived` | 409 | A new order for an archived customer |
+| `work_order.customer_archived` | 409 | A new order for an archived customer, or changing an order to one |
 | `work_order.customer_locked` | 409 | Changing the customer when the order is not New |
 | `work_order.stale_version` | 409 | The order changed after it was loaded |
 | `work_order.line_not_found` | 404 | The line id is not on this order |
