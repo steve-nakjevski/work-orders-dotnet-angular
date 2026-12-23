@@ -12,4 +12,11 @@ internal static class Some
 
     public static Customer Customer() =>
         new("Cafe Lindenhof", "030 5550 142", "office@lindenhof.example.com", "Lindenweg 4, Berlin");
+
+    public static WorkOrder Order(User manager) => Order(manager, new DateOnly(2026, 3, 20));
+
+    public static WorkOrder Order(User manager, DateOnly? dueDate) =>
+        WorkOrder.Create(
+            Customer(), "Coffee machine shows error 8", null, "Coffee machine", Priority.Normal, dueDate,
+            manager, Now).Value;
 }
