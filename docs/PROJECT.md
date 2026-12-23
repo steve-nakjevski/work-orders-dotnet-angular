@@ -79,9 +79,9 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 
 ### Other rules
 
-1. **Reassign:** a manager can change the technician while the order is Assigned, In progress or Waiting for parts. The status stays the same. The new technician must be active, otherwise the answer is **409**. Reassigning to the same technician succeeds, with no new version and no history row.
+1. **Reassign:** a manager can change the technician while the order is Assigned, In progress or Waiting for parts. The status stays the same. The new technician must be active, otherwise the answer is **409**. Reassigning to the same technician succeeds, with no new version and no history row, also when that technician is no longer active.
 2. **Final orders are read-only:** no edits, notes, labour or parts.
-3. **Order details** (title, description, appliance, priority, due date) can be edited by a manager until the order is final. The customer can be changed only while the order is New, and not to an archived customer.
+3. **Order details** (title, description, appliance, priority, due date) can be edited by a manager until the order is final. Saving the same values again succeeds with no new version. The customer can be changed only while the order is New, and not to an archived customer.
 4. **Labour and parts** can be changed while the order is In progress or Waiting for parts. A manager can also correct them when it is Completed. The last labour line of a Completed order can't be removed (**409**, `work_order.labour_required`). The kind of a line can't be changed: delete it and add a new one.
 5. **Completed date:** set on Complete, cleared on Reopen.
 6. **History:** each of these actions writes one row with who, when, from, to and comment: create, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel. Editing details, lines or notes writes no row. History can't be edited or deleted.
@@ -186,7 +186,7 @@ All paths start with `/api`.
 - Changes to an order or its lines send `version`. A stale version returns 409. DELETE sends `version` in the query string.
 - Every change to an order, its lines or its notes returns the updated order details with the current `version` and `allowedActions`.
 - `allowedActions` is a list of `{ action, commentRequired }`. The action names are: edit, changeCustomer, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel, addNote, editLines. `POST /work-orders/{id}/status` sends the same names.
-- The customer is changed with `PUT /work-orders/{id}`. Changing it when the order is not New returns 409.
+- The customer is changed with `PUT /work-orders/{id}`. Changing it when the order is not New returns 409. The customer is checked before the details, so a refused request changes nothing.
 - Every POST, PUT, PATCH and DELETE needs the antiforgery token, also login. Without a valid token the answer is 400 with code `antiforgery.invalid`.
 - Status codes: 400 antiforgery or invalid input, 401 not logged in, 403 wrong role, 404 not found or not yours, 409 stale version or broken rule, 429 too many login attempts, with `Retry-After`.
 - Checks run in this order: 401, 403, 400 (antiforgery and the shape of the request, before any database read), 404, 409 stale version, 409 broken rule.

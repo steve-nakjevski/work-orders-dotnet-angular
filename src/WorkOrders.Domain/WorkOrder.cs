@@ -129,14 +129,14 @@ public sealed class WorkOrder
             return permit.Error;
         }
 
-        if (technician.Role != Role.Technician || !technician.IsActive)
-        {
-            return WorkOrderErrors.TechnicianNotAvailable;
-        }
-
         if (technician.Id == AssignedTechnicianId)
         {
             return Result.Success();
+        }
+
+        if (technician.Role != Role.Technician || !technician.IsActive)
+        {
+            return WorkOrderErrors.TechnicianNotAvailable;
         }
 
         var statusBefore = Status;
@@ -214,6 +214,16 @@ public sealed class WorkOrder
             return permit.Error;
         }
 
+        var unchanged = title == Title
+            && description == Description
+            && appliance == Appliance
+            && priority == Priority
+            && dueDate == DueDate;
+        if (unchanged)
+        {
+            return Result.Success();
+        }
+
         Title = title;
         Description = description;
         Appliance = appliance;
@@ -226,6 +236,8 @@ public sealed class WorkOrder
     /// <summary>
     /// Sending the customer the order already has is fine in any status,
     /// because the edit form always sends the customer along.
+    /// One request can change the customer and the details. Call this method first:
+    /// when it refuses, nothing has been changed yet.
     /// </summary>
     public Result ChangeCustomer(Customer customer, User actor)
     {
@@ -327,8 +339,9 @@ public sealed class WorkOrder
     }
 
     /// <summary>
-    /// The only place that knows which role may do which action in which status.
+    /// Decides which role may do which action in which status, for every action on an existing order.
     /// It looks at the role first, then at the status and the assignment.
+    /// <see cref="Create"/> checks the role itself, because there is no order yet.
     /// </summary>
     private Result<Transition> Permit(WorkOrderAction action, User actor)
     {

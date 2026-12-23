@@ -26,6 +26,20 @@ public sealed class WorkOrderDetailsTests
         Assert.Equal(before.HistoryRows, order.History.Count);
     }
 
+    [Fact]
+    public void Saving_the_same_details_again_succeeds_without_a_new_version()
+    {
+        var scenario = Scenario.In(WorkOrderStatus.InProgress);
+        var order = scenario.Order;
+        var before = Snapshot.Of(order);
+
+        var result = order.EditDetails(
+            order.Title, order.Description, order.Appliance, order.Priority, order.DueDate, scenario.Manager);
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal(before, Snapshot.Of(order));
+    }
+
     [Theory]
     [MemberData(nameof(AllowedActionsTests.EveryStatusAndActor), MemberType = typeof(AllowedActionsTests))]
     public void Edit_follows_the_specification(WorkOrderStatus status, Actor actor)

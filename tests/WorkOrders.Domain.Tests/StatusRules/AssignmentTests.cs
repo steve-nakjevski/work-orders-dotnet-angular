@@ -102,6 +102,19 @@ public sealed class AssignmentTests
         Assert.Equal(before, Snapshot.Of(scenario.Order));
     }
 
+    [Fact]
+    public void Reassign_to_the_same_technician_succeeds_even_when_that_technician_is_no_longer_active()
+    {
+        var scenario = Scenario.In(InProgress);
+        var sameButInactive = new User(scenario.Technician.Id, "Jonas Weber", Role.Technician, isActive: false);
+        var before = Snapshot.Of(scenario.Order);
+
+        var result = scenario.Order.Assign(sameButInactive, scenario.Manager, Scenario.Later);
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal(before, Snapshot.Of(scenario.Order));
+    }
+
     [Theory]
     [InlineData(Completed)]
     [InlineData(Closed)]
