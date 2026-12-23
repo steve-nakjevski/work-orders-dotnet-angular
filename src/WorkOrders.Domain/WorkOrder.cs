@@ -5,6 +5,7 @@ namespace WorkOrders.Domain;
 public sealed class WorkOrder
 {
     private readonly List<WorkOrderLine> _lines = [];
+    private readonly List<WorkOrderNote> _notes = [];
     private readonly List<WorkOrderHistoryEntry> _history = [];
 
     private WorkOrder(
@@ -58,7 +59,15 @@ public sealed class WorkOrder
 
     public IReadOnlyList<WorkOrderLine> Lines => _lines;
 
+    public IReadOnlyList<WorkOrderNote> Notes => _notes;
+
     public IReadOnlyList<WorkOrderHistoryEntry> History => _history;
+
+    public decimal LabourTotal => TotalOf(LineKind.Labour);
+
+    public decimal PartsTotal => TotalOf(LineKind.Part);
+
+    public decimal Total => LabourTotal + PartsTotal;
 
     public bool IsOpen => Status is New or Assigned or InProgress or WaitingForParts;
 
@@ -198,6 +207,74 @@ public sealed class WorkOrder
         return Result.Success();
     }
 
+    public Result EditDetails(
+        string title,
+        string? description,
+        string appliance,
+        Priority priority,
+        DateOnly? dueDate,
+        User actor)
+    {
+        var permit = Permit(WorkOrderAction.Edit, actor);
+        if (!permit.IsSuccess)
+        {
+            return permit.Error;
+        }
+
+        Title = title;
+        Description = description;
+        Appliance = appliance;
+        Priority = priority;
+        DueDate = dueDate;
+        BumpVersion();
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Sending the customer the order already has is fine in any status,
+    /// because the edit form always sends the customer along.
+    /// </summary>
+    public Result ChangeCustomer(Customer customer, User actor)
+    {
+        var permit = Permit(WorkOrderAction.ChangeCustomer, actor);
+        if (permit.Error == WorkOrderErrors.RoleNotAllowed)
+        {
+            return permit.Error;
+        }
+
+        if (customer.Id == CustomerId)
+        {
+            return Result.Success();
+        }
+
+        if (!permit.IsSuccess)
+        {
+            return WorkOrderErrors.CustomerLocked;
+        }
+
+        if (customer.IsArchived)
+        {
+            return WorkOrderErrors.CustomerArchived;
+        }
+
+        CustomerId = customer.Id;
+        BumpVersion();
+        return Result.Success();
+    }
+
+    /// <summary>A note doesn't raise the version, so it never collides with someone else's edit.</summary>
+    public Result AddNote(string text, User actor, DateTimeOffset now)
+    {
+        var permit = Permit(WorkOrderAction.AddNote, actor);
+        if (!permit.IsSuccess)
+        {
+            return permit.Error;
+        }
+
+        _notes.Add(new WorkOrderNote(actor.Id, text, now));
+        return Result.Success();
+    }
+
     public Result AddLine(LineKind kind, string description, decimal quantity, decimal unitPrice, User actor)
     {
         var permit = Permit(WorkOrderAction.EditLines, actor);
@@ -207,6 +284,51 @@ public sealed class WorkOrder
         }
 
         _lines.Add(new WorkOrderLine(kind, description, quantity, unitPrice));
+        BumpVersion();
+        return Result.Success();
+    }
+
+    public Result EditLine(Guid lineId, string description, decimal quantity, decimal unitPrice, User actor)
+    {
+        var line = _lines.Find(candidate => candidate.Id == lineId);
+        if (line is null)
+        {
+            return WorkOrderErrors.LineNotFound;
+        }
+
+        var permit = Permit(WorkOrderAction.EditLines, actor);
+        if (!permit.IsSuccess)
+        {
+            return permit.Error;
+        }
+
+        line.Update(description, quantity, unitPrice);
+        BumpVersion();
+        return Result.Success();
+    }
+
+    public Result RemoveLine(Guid lineId, User actor)
+    {
+        var line = _lines.Find(candidate => candidate.Id == lineId);
+        if (line is null)
+        {
+            return WorkOrderErrors.LineNotFound;
+        }
+
+        var permit = Permit(WorkOrderAction.EditLines, actor);
+        if (!permit.IsSuccess)
+        {
+            return permit.Error;
+        }
+
+        var isLastLabourLine = line.Kind == LineKind.Labour
+            && _lines.Count(candidate => candidate.Kind == LineKind.Labour) == 1;
+        if (Status is Completed && isLastLabourLine)
+        {
+            return WorkOrderErrors.LabourRequired;
+        }
+
+        _lines.Remove(line);
         BumpVersion();
         return Result.Success();
     }
@@ -307,6 +429,8 @@ public sealed class WorkOrder
     }
 
     private void BumpVersion() => Version++;
+
+    private decimal TotalOf(LineKind kind) => _lines.Where(line => line.Kind == kind).Sum(line => line.Total);
 
     private static HistoryAction HistoryActionFor(WorkOrderAction action) => action switch
     {

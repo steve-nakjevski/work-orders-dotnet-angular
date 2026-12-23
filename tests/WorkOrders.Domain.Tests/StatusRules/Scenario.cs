@@ -26,36 +26,42 @@ internal sealed class Scenario
     public static Scenario In(WorkOrderStatus status)
     {
         var scenario = new Scenario();
+        scenario.MoveTo(status);
+        return scenario;
+    }
+
+    /// <summary>Takes a New order to the status.</summary>
+    public void MoveTo(WorkOrderStatus status)
+    {
         switch (status)
         {
             case WorkOrderStatus.New:
                 break;
             case WorkOrderStatus.Assigned:
-                scenario.Assign();
+                Assign();
                 break;
             case WorkOrderStatus.InProgress:
-                scenario.Assign();
-                scenario.Do(WorkOrderAction.Start);
+                Assign();
+                Do(WorkOrderAction.Start);
                 break;
             case WorkOrderStatus.WaitingForParts:
-                scenario.Assign();
-                scenario.Do(WorkOrderAction.Start);
-                scenario.Do(WorkOrderAction.WaitForParts, "The pump is ordered");
+                Assign();
+                Do(WorkOrderAction.Start);
+                Do(WorkOrderAction.WaitForParts, "The pump is ordered");
                 break;
             case WorkOrderStatus.Completed:
-                scenario.Complete();
+                Complete();
                 break;
             case WorkOrderStatus.Closed:
-                scenario.Complete();
-                scenario.Do(WorkOrderAction.Close);
+                Complete();
+                Do(WorkOrderAction.Close);
                 break;
             case WorkOrderStatus.Cancelled:
-                scenario.Do(WorkOrderAction.Cancel, "The customer bought a new machine");
+                Do(WorkOrderAction.Cancel, "The customer bought a new machine");
                 break;
         }
 
-        Assert.Equal(status, scenario.Order.Status);
-        return scenario;
+        Assert.Equal(status, Order.Status);
     }
 
     public User User(Actor actor) => actor switch

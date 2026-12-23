@@ -66,6 +66,15 @@ public sealed class AllowedActionsTests
             ["AddLine"] = (
                 [WorkOrderAction.EditLines],
                 (s, user) => s.Order.AddLine(LineKind.Labour, "Checked the seal", 0.5m, 48m, user)),
+            ["EditDetails"] = (
+                [WorkOrderAction.Edit],
+                (s, user) => s.Order.EditDetails("Oven does not heat", null, "Oven", Priority.High, null, user)),
+            ["ChangeCustomer"] = (
+                [WorkOrderAction.ChangeCustomer],
+                (s, user) => s.Order.ChangeCustomer(Some.Customer(), user)),
+            ["AddNote"] = (
+                [WorkOrderAction.AddNote],
+                (s, user) => s.Order.AddNote("Called the customer", user, Scenario.Later)),
         };
         foreach (var action in Expected.StatusActions)
         {
@@ -83,7 +92,8 @@ public sealed class AllowedActionsTests
             var result = call(scenario, user);
 
             var refused = result.Error == WorkOrderErrors.RoleNotAllowed
-                || result.Error == WorkOrderErrors.ActionNotAllowed;
+                || result.Error == WorkOrderErrors.ActionNotAllowed
+                || result.Error == WorkOrderErrors.CustomerLocked;
             Assert.True(listed == !refused, $"{name}: listed is {listed}, the method answered {result.Error?.Code ?? "ok"}.");
         }
     }

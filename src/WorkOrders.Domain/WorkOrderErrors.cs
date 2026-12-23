@@ -22,4 +22,7 @@ public static class WorkOrderErrors
 
     public static readonly Error CustomerLocked =
         new("work_order.customer_locked", "The customer can be changed only while the order is New.");
+
+    public static readonly Error LineNotFound =
+        new("work_order.line_not_found", "The line doesn't exist on this order.");
 }
