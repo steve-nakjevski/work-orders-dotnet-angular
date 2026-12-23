@@ -75,12 +75,13 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 | `work_order.customer_archived` | 409 | A new order for an archived customer |
 | `work_order.customer_locked` | 409 | Changing the customer when the order is not New |
 | `work_order.stale_version` | 409 | The order changed after it was loaded |
+| `work_order.line_not_found` | 404 | The line id is not on this order |
 
 ### Other rules
 
 1. **Reassign:** a manager can change the technician while the order is Assigned, In progress or Waiting for parts. The status stays the same. The new technician must be active, otherwise the answer is **409**. Reassigning to the same technician succeeds, with no new version and no history row.
 2. **Final orders are read-only:** no edits, notes, labour or parts.
-3. **Order details** (title, description, appliance, priority, due date) can be edited by a manager until the order is final. The customer can be changed only while the order is New.
+3. **Order details** (title, description, appliance, priority, due date) can be edited by a manager until the order is final. The customer can be changed only while the order is New, and not to an archived customer.
 4. **Labour and parts** can be changed while the order is In progress or Waiting for parts. A manager can also correct them when it is Completed. The last labour line of a Completed order can't be removed (**409**, `work_order.labour_required`). The kind of a line can't be changed: delete it and add a new one.
 5. **Completed date:** set on Complete, cleared on Reopen.
 6. **History:** each of these actions writes one row with who, when, from, to and comment: create, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel. Editing details, lines or notes writes no row. History can't be edited or deleted.
