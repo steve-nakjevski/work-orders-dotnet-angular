@@ -20,16 +20,10 @@ internal static class AuthEndpoints
         auth.MapPost("/login", async (
             LoginRequest request, LoginHandler handler, HttpContext context, CancellationToken cancellationToken) =>
         {
-            var errors = request.Validate();
-            if (errors.Count > 0)
-            {
-                return Problems.Validation(errors);
-            }
-
             var result = await handler.HandleAsync(request, cancellationToken);
             if (!result.IsSuccess)
             {
-                return Problems.FromError(StatusCodes.Status401Unauthorized, result.Error);
+                return Problems.FromError(result.Error);
             }
 
             await context.SignInAsync(

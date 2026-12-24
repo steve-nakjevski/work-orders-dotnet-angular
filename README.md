@@ -12,10 +12,14 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 - Sample data: 2 managers, 5 technicians, 40 customers and 300 work orders over the last 12 months.
 - Login and logout with a cookie, and an endpoint that returns the current user.
 - The business rules for work orders, as tested code in the Domain project.
+- Endpoints for customers: list with search and paging, create, edit and archive.
+- Endpoints that read work orders: the list with filters, search, sorting and paging, and the details of one order.
+- A technician gets only the orders assigned to them. Another technician's order answers 404.
+- An API page in Development to look at the endpoints and try them.
 - A health check at `/api/health` that queries the database.
 - GitHub Actions that run build, tests, lint and format checks.
 
-There are no endpoints for work orders yet, and the Angular app is one empty page.
+There are no endpoints that change a work order yet, and the Angular app is one empty page.
 
 ## What you need
 
@@ -55,8 +59,29 @@ There is no login page yet. The endpoints are:
 | POST /api/auth/login | Takes `email` and `password`, sets the login cookie |
 | POST /api/auth/logout | Removes the login cookie |
 | GET /api/auth/me | The current user: id, name and role |
+| GET /api/technicians | Active technicians (manager) |
+| GET, POST /api/customers | List with `search`, `includeArchived`, `page` and `pageSize`, and create (manager) |
+| GET, PUT /api/customers/{id} | Read and edit a customer (manager) |
+| POST /api/customers/{id}/archive | Archive a customer (manager) |
+| GET /api/work-orders | The list. Filters, sorting and paging are in section 6 of [docs/PROJECT.md](docs/PROJECT.md). |
+| GET /api/work-orders/{id} | One order with lines, totals, notes, history and the actions the current user may take |
 
 Five wrong passwords lock an account for 15 minutes. The login endpoint accepts 10 attempts a minute from one address. Both numbers are in the `Login` section of `appsettings.json`.
+
+## Try the API
+
+In Development the API has a page that lists the endpoints and sends requests: http://localhost:5080/scalar. The description behind it is at http://localhost:5080/openapi/v1.json. Neither exists in other environments.
+
+The page runs on the same address as the API, so the browser sends the cookies along. To log in from the page:
+
+1. Send `GET /api/auth/antiforgery`.
+2. Open the browser's developer tools and copy the value of the `XSRF-TOKEN` cookie.
+3. Send `POST /api/auth/login` with the header `X-XSRF-TOKEN` set to that value, and the email and password from the table above.
+4. Send `GET /api/auth/antiforgery` again and copy the new cookie value. The token belongs to the user, so the one from before the login is no longer accepted.
+
+After that, GET requests work as they are. Every POST and PUT needs the `X-XSRF-TOKEN` header with the current value.
+
+The page writes the query parameters with a capital letter, like `PageSize`. Both spellings work.
 
 ## Database changes
 

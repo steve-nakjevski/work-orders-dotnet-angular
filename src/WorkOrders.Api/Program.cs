@@ -1,7 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Scalar.AspNetCore;
 using WorkOrders.Api.Auth;
+using WorkOrders.Api.Customers;
 using WorkOrders.Api.Errors;
+using WorkOrders.Api.Technicians;
+using WorkOrders.Api.WorkOrders;
 using WorkOrders.Application;
 using WorkOrders.Infrastructure;
 using WorkOrders.Infrastructure.Persistence;
@@ -12,7 +16,8 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("The connection string 'Default' is not set.");
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddApplication();
+builder.Services.AddApplication(
+    TimeZoneInfo.FindSystemTimeZoneById(builder.Configuration["Company:TimeZone"] ?? "Europe/Berlin"));
 builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddCookieLogin(builder.Environment);
 builder.Services.AddLoginRateLimit(builder.Configuration);
@@ -31,6 +36,8 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
+builder.Services.AddOpenApi();
+
 var app = builder.Build();
 
 // Production gets its schema from a migration bundle, not from the app.
@@ -44,6 +51,7 @@ if (app.Environment.IsDevelopmentOrDemo())
 }
 
 // The order of these lines is the order of the checks: 401, 403, 429, then 400 for the antiforgery token.
+// The 400 for the fields of a request comes after them, from the filter on the group below.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
@@ -51,8 +59,19 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.UseAntiforgeryCheck();
 
-var api = app.MapGroup("/api");
+var api = app.MapGroup("/api").AddEndpointFilter<ValidationFilter>();
 api.MapHealthChecks("/health").AllowAnonymous();
 api.MapAuthEndpoints();
+api.MapTechnicianEndpoints();
+api.MapCustomerEndpoints();
+api.MapWorkOrderEndpoints();
+
+// The API description and a page to try the endpoints, for development only. They need no login,
+// but the endpoints they call do.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
+}
 
 app.Run();

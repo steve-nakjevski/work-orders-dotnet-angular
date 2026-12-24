@@ -18,7 +18,12 @@ public static class DependencyInjection
     {
         services.AddNpgsqlDataSource(connectionString);
         services.AddDbContext<AppDbContext>((provider, options) =>
-            options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+            options.UseNpgsql(
+                provider.GetRequiredService<NpgsqlDataSource>(),
+
+                // An order is loaded with its lines, notes and history. As one query that is every line
+                // times every note times every history row. Split, it is one small query per list.
+                npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
 
         // Identity is used for the password hash and the lockout only. The cookie is set up in the Api project.

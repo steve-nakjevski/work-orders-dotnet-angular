@@ -133,7 +133,10 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 | User display name | Up to 120 characters |
 | Quantity | More than 0, up to 1,000, two decimals. More decimals return 400. |
 | Unit price | 0 to 100,000, two decimals. More decimals return 400. |
-| Page size | Default 25, maximum 100 |
+| Page size | Default 25, 1 to 100. More returns 400. |
+| Page | 1 to 10,000 |
+| Search text | Up to 100 characters |
+| Date filters | Years 2000 to 2100 |
 
 The limits are constants in Domain. Request validation uses them. The database repeats them as column lengths and check constraints (quantity above 0, unit price 0 or more), as a safety net.
 
@@ -141,21 +144,31 @@ The limits are constants in Domain. Request validation uses them. The database r
 
 **Login.** Email and password. The browser demo also has two buttons: "Enter as manager" and "Enter as technician".
 
-**Dashboard.** Open orders by status, overdue, unassigned (manager only), completed this month. Each number opens the matching filtered list. "Completed this month" opens the list with the completed from and to filters.
+**Dashboard.** Open orders by status, overdue, completed this month. There is no separate number for orders without a technician: a New order never has one, and every other open order has one, so New is that number. Each number opens the matching filtered list. "Completed this month" opens the list with the completed from and to filters.
 
 **Work order list.** Number, title, customer, technician, priority, status, due date.
+- Every item says if the order is overdue, in `isOverdue`. Angular doesn't work that out itself.
 - Filters: status (several), priority, technician (manager only), customer, overdue only, created from and to, completed from and to, and text search in number, title and customer name.
-- Date filters include both days and use the company time zone.
-- Sorting on number, priority, due date and created date. Paging happens on the server.
+- Date filters include both days and use the company time zone. A day runs from midnight to the next midnight at the company, which is 23 or 25 hours when the clock changes.
+- A technician who sends the technician filter gets it on top of their own orders. Another technician's id gives an empty list.
+- Search doesn't care about case. The number is searched as it is shown, so `WO-000123` and `123` both find it.
+- Sorting on number, priority, due date and created date. Paging happens on the server. Without a sort, the newest number comes first.
+- Priority sorts from Low to Urgent. Orders without a due date come last in both directions.
+- Every sort ends with the order number, so orders with the same value keep their place and no order shows on two pages or on none.
 - Filters stay in the URL, so a link opens the same list.
 - Managers can export the filtered list to Excel.
 - On a phone, the table becomes cards.
 
-**Work order details.** Order and customer data, labour and parts with totals, notes, and the history as a timeline. Buttons come from `allowedActions` in the response. The list depends only on status, role and assignment. So Complete is offered even without a labour line, and the server answers with a clear error.
+**Work order details.** Order and customer data, labour and parts with totals, notes, and the history as a timeline. A technician gets the customer's name, phone and address, but not the email. Buttons come from `allowedActions` in the response. The list depends only on status, role and assignment. So Complete is offered even without a labour line, and the server answers with a clear error.
 
 **Create and edit work order.** Manager only.
 
 **Customers.** Manager only. Search, create, edit, archive, and the customer's orders.
+- The list is paged like the order list and sorted by name. Search looks in the name.
+- Archived customers are left out unless the request has `includeArchived=true`.
+- Archiving a customer twice succeeds and changes nothing.
+- The customer's orders are the order list with the customer filter.
+- Known limit: a customer has no `version`. If two managers edit the same customer, the last save wins.
 
 **Monthly report.** Manager only. Choose a month and see one row per technician:
 - orders completed in that month
@@ -205,6 +218,9 @@ All paths start with `/api`.
 - An address that doesn't exist returns 401 without a login and 404 with one.
 - Login checks run in this order: 429, 400, 401. A wrong email, a wrong password, a locked account and an inactive user get the same 401 and the same message.
 - Errors use problem details with a stable `code`, for example `work_order.stale_version`.
+- Invalid input returns 400 with `errors`, a list of messages for each field. A body or a value that can't be read at all, like text where a number belongs, returns 400 without that list.
+- The list filters are query parameters: `status` (can repeat), `priority`, `technicianId`, `customerId`, `overdue`, `createdFrom`, `createdTo`, `completedFrom`, `completedTo`, `search`, `sort` (number, priority, dueDate, createdAt), `direction` (asc, desc), `page`, `pageSize`. Names are written as in the JSON, in any case. Dates are `2026-03-29`.
+- A list answers with `items`, `page`, `pageSize` and `total`.
 - The OpenAPI document and an API page are available in Development.
 - Excel export is limited to 10,000 rows. Above that, return 400 and ask the user to narrow the filters.
 
@@ -222,6 +238,7 @@ Each one becomes a short file in `docs/decisions/`: context, decision, what we g
 | Cookie login instead of JWT | Angular and the API share one address, and JavaScript can't read an HttpOnly cookie | A ready login for mobile apps or other API users |
 | Server sends allowed actions | The rules exist in one place | A slightly bigger response |
 | Hand-written SQL for the report | Clearer and easier to tune than a large LINQ query | Compile-time checks, covered by integration tests |
+| One endpoint filter validates every request | A new endpoint can't forget the check | A small interface in Application that the filter looks for |
 | Tests use real PostgreSQL | An in-memory database hides real errors | Slower tests that need Docker |
 
 ### Structure
@@ -265,6 +282,7 @@ Api  ->  Application  ->  Domain
 
 - One Docker image: ASP.NET Core serves the API and the built Angular files.
 - Every address needs a login unless it says otherwise, also one that doesn't exist. The Angular files and the page addresses must open without a login, so they need an exception from that rule. This is open for Phase 7.
+- The date filters and the overdue rule need the time zone data for `Company:TimeZone`. The container must have it. This is open for Phase 7, with a test or a check that `Europe/Berlin` works in the container.
 - `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data.
 - Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off.
 - Applying migrations at startup is only for Development and Demo. The README explains using a migration bundle in production.
@@ -291,7 +309,7 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 - 2 managers, 5 technicians, 40 customers, 300 work orders over the last 12 months, in every status.
 - Realistic repairs: washing machines, coffee machines, printers, fridges, air conditioners.
 - Same data on every run (fixed random seed), with dates relative to the day the data is created, so the dashboard looks alive. `docker compose down -v` removes the data, and the next start creates it again.
-- Some orders overdue, some unassigned, some without a due date, and one with a very long title.
+- Some orders overdue, some New with no technician yet, some without a due date, and one with a very long title.
 
 ## 10. Tests
 

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using static WorkOrders.Domain.WorkOrderStatus;
 
 namespace WorkOrders.Domain;
@@ -99,6 +100,18 @@ public sealed class WorkOrder
 
     /// <param name="today">Today in the company time zone.</param>
     public bool IsOverdue(DateOnly today) => IsOpen && DueDate < today;
+
+    /// <summary>
+    /// The same rule as <see cref="IsOverdue"/>, in a form the database can run, for the list filter.
+    /// It can't call IsOpen, so it names the open statuses again. A test checks that the two agree.
+    /// </summary>
+    /// <param name="today">Today in the company time zone.</param>
+    public static Expression<Func<WorkOrder, bool>> OverdueOn(DateOnly today) =>
+        order => (order.Status == New
+                || order.Status == Assigned
+                || order.Status == InProgress
+                || order.Status == WaitingForParts)
+            && order.DueDate < today;
 
     /// <summary>
     /// The actions this user can ask for now. It asks <see cref="Permit"/> about each one,

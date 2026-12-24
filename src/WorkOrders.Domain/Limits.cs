@@ -26,4 +26,14 @@ public static class Limits
     public const decimal QuantityMax = 1_000m;
     public const decimal UnitPriceMax = 100_000m;
     public const int DecimalPlaces = 2;
+
+    public const int SearchMax = 100;
+
+    /// <summary>The years a date filter accepts.</summary>
+    public const int YearMin = 2000;
+    public const int YearMax = 2100;
+
+    public const int PageMax = 10_000;
+    public const int PageSizeDefault = 25;
+    public const int PageSizeMax = 100;
 }

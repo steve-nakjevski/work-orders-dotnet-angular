@@ -5,7 +5,7 @@ namespace WorkOrders.Application.Auth;
 
 public sealed class LoginHandler(ICredentialCheck credentials, IAppDbContext db)
 {
-    /// <summary>The request must have passed <see cref="LoginRequest.Validate"/>.</summary>
+    /// <summary>The validation filter has checked the request, so the email and the password are there.</summary>
     public async Task<Result<CurrentUserResponse>> HandleAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         var check = await credentials.CheckAsync(request.Email!, request.Password!, cancellationToken);
