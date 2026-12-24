@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using WorkOrders.Domain;
 
 namespace WorkOrders.Application.Validation;
 
@@ -13,6 +14,25 @@ public sealed class Rules
     /// <summary>Text is stored without the spaces around it, so the checks don't count them either.</summary>
     public static string? TrimToNull(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>
+    /// Reads one name of a list, like "waitingForParts", in any case. The query string binder of ASP.NET
+    /// wants the exact C# spelling and also takes numbers, so the list filters come in as text and are read here.
+    /// </summary>
+    public static TEnum? ParseChoice<TEnum>(string? value)
+        where TEnum : struct, Enum
+    {
+        var text = TrimToNull(value);
+        foreach (var choice in Enum.GetValues<TEnum>())
+        {
+            if (string.Equals(choice.ToString(), text, StringComparison.OrdinalIgnoreCase))
+            {
+                return choice;
+            }
+        }
+
+        return null;
+    }
 
     public Rules Add(string field, string message)
     {
@@ -61,7 +81,22 @@ public sealed class Rules
             ? Add(field, $"Use a number from {min} to {max}.")
             : this;
 
-    /// <summary>JSON and the query string also accept a number for a list of names, and any number fits.</summary>
+    /// <summary>
+    /// A date far from today is a typing mistake. The first and the last day of the calendar
+    /// also have no midnight in every time zone, so they can't be turned into a time.
+    /// </summary>
+    public Rules Day(string field, DateOnly? value) =>
+        value is { } day && (day.Year < Limits.YearMin || day.Year > Limits.YearMax)
+            ? Add(field, $"Use a date from {Limits.YearMin} to {Limits.YearMax}.")
+            : this;
+
+    public Rules Choice<TEnum>(string field, string? value)
+        where TEnum : struct, Enum =>
+        TrimToNull(value) is not null && ParseChoice<TEnum>(value) is null
+            ? Add(field, "This value is not one of the choices.")
+            : this;
+
+    /// <summary>JSON also accepts a number for a list of names, and any number fits.</summary>
     public Rules Defined<TEnum>(string field, TEnum? value)
         where TEnum : struct, Enum =>
         value is { } given && !Enum.IsDefined(given)

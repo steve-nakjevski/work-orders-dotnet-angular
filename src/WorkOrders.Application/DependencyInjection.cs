@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WorkOrders.Application.Auth;
 using WorkOrders.Application.Customers;
 using WorkOrders.Application.Technicians;
+using WorkOrders.Application.WorkOrders;
 
 namespace WorkOrders.Application;
 
@@ -21,6 +22,8 @@ public static class DependencyInjection
         services.AddScoped<CreateCustomerHandler>();
         services.AddScoped<UpdateCustomerHandler>();
         services.AddScoped<ArchiveCustomerHandler>();
+
+        services.AddScoped<GetWorkOrdersHandler>();
 
         return services;
     }

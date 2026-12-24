@@ -4,6 +4,7 @@ using WorkOrders.Api.Auth;
 using WorkOrders.Api.Customers;
 using WorkOrders.Api.Errors;
 using WorkOrders.Api.Technicians;
+using WorkOrders.Api.WorkOrders;
 using WorkOrders.Application;
 using WorkOrders.Infrastructure;
 using WorkOrders.Infrastructure.Persistence;
@@ -60,5 +61,6 @@ api.MapHealthChecks("/health").AllowAnonymous();
 api.MapAuthEndpoints();
 api.MapTechnicianEndpoints();
 api.MapCustomerEndpoints();
+api.MapWorkOrderEndpoints();
 
 app.Run();

@@ -93,6 +93,48 @@ public sealed class RulesTests
         Assert.Equal(valid, errors.Count == 0);
     }
 
+    [Theory]
+    [InlineData("1999-12-31", false)]
+    [InlineData("2000-01-01", true)]
+    [InlineData("2100-12-31", true)]
+    [InlineData("2101-01-01", false)]
+    [InlineData(null, true)]
+    public void A_date_must_be_in_the_years_the_filters_accept(string? value, bool valid)
+    {
+        DateOnly? day = value is null ? null : DateOnly.ParseExact(value, "yyyy-MM-dd");
+
+        var errors = new Rules().Day("createdFrom", day).Errors;
+
+        Assert.Equal(valid, errors.Count == 0);
+    }
+
+    [Theory]
+    [InlineData("waitingForParts", WorkOrderStatus.WaitingForParts)]
+    [InlineData("WAITINGFORPARTS", WorkOrderStatus.WaitingForParts)]
+    [InlineData(" new ", WorkOrderStatus.New)]
+    [InlineData("waiting", null)]
+    [InlineData("new,closed", null)]
+    [InlineData("3", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void A_choice_is_read_by_its_name_in_any_case(string? text, WorkOrderStatus? expected)
+    {
+        Assert.Equal(expected, Rules.ParseChoice<WorkOrderStatus>(text));
+    }
+
+    [Fact]
+    public void Text_that_is_not_a_name_of_the_list_is_an_error_and_no_text_is_fine()
+    {
+        var errors = new Rules()
+            .Choice<Priority>("priority", "soon")
+            .Choice<WorkOrderStatus>("status", "closed")
+            .Choice<LineKind>("kind", null)
+            .Choice<LineKind>("other", "")
+            .Errors;
+
+        Assert.Equal(["priority"], errors.Keys);
+    }
+
     [Fact]
     public void A_value_that_is_not_one_of_the_names_of_its_list_is_an_error()
     {
