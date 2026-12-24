@@ -50,3 +50,88 @@ export interface Technician {
   id: string;
   displayName: string;
 }
+
+export type LineKind = 'labour' | 'part';
+
+export const lineKindNames: Record<LineKind, string> = { labour: 'Labour', part: 'Part' };
+
+export interface WorkOrderLine {
+  id: string;
+  kind: LineKind;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+}
+
+export interface WorkOrderNote {
+  id: string;
+  text: string;
+  authorName: string;
+  createdAt: string;
+}
+
+export interface HistoryEntry {
+  id: string;
+  action: string;
+  fromStatus: WorkOrderStatus | null;
+  toStatus: WorkOrderStatus | null;
+  fromTechnicianName: string | null;
+  toTechnicianName: string | null;
+  comment: string | null;
+  changedByName: string;
+  changedAt: string;
+}
+
+/** The server may add actions. So the name is plain text here, and the page shows what it knows. */
+export interface AllowedAction {
+  action: string;
+  commentRequired: boolean;
+}
+
+/** The actions that the status endpoint takes. */
+export type StatusAction =
+  'start' | 'waitForParts' | 'resume' | 'complete' | 'reopen' | 'close' | 'cancel';
+
+/** The email is empty for a technician. */
+export interface WorkOrderCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  address: string | null;
+  isArchived: boolean;
+}
+
+/** One order with everything the details page shows. Every change answers with this again. */
+export interface WorkOrder {
+  id: string;
+  number: string;
+  title: string;
+  description: string | null;
+  appliance: string;
+  priority: Priority;
+  status: WorkOrderStatus;
+  dueDate: string | null;
+  isOverdue: boolean;
+  createdAt: string;
+  createdByName: string;
+  completedAt: string | null;
+  version: number;
+  customer: WorkOrderCustomer;
+  technician: Technician | null;
+  lines: WorkOrderLine[];
+  labourTotal: number;
+  partsTotal: number;
+  total: number;
+  notes: WorkOrderNote[];
+  history: HistoryEntry[];
+  allowedActions: AllowedAction[];
+}
+
+/** What the user types for a line. The kind is set when the line is added and stays. */
+export interface LineValues {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+}
