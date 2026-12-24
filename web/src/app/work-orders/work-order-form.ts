@@ -70,7 +70,10 @@ export class WorkOrderForm {
   protected readonly form = new FormGroup({
     customer: new FormControl<string | Customer>('', {
       nonNullable: true,
-      validators: (control) => (typeof control.value === 'string' ? { notPicked: true } : null),
+      validators: [
+        Validators.required,
+        (control) => (typeof control.value === 'string' ? { notPicked: true } : null),
+      ],
     }),
     title: new FormControl('', { nonNullable: true, validators: Validators.required }),
     appliance: new FormControl('', { nonNullable: true, validators: Validators.required }),

@@ -144,6 +144,16 @@ describe('WorkOrderForm', () => {
       expect(await (await page.loader.getHarness(MatSelectHarness)).getValueText()).toBe('Normal');
     });
 
+    it('marks the customer, the title and the appliance as needed', async () => {
+      page = await FormPage.create();
+
+      const marked = Array.from(page.root.querySelectorAll('label'))
+        .filter((label) => label.querySelector('.mat-mdc-form-field-required-marker'))
+        .map((label) => label.textContent?.trim());
+
+      expect(marked).toEqual(['Customer', 'Title', 'Appliance']);
+    });
+
     it('offers the customers that match the text, without archived ones', async () => {
       page = await FormPage.create();
       const field = await page.loader.getHarness(MatAutocompleteHarness);
