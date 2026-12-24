@@ -44,8 +44,6 @@ internal static class AuthEndpoints
         });
 
         auth.MapGet("/me", async (GetCurrentUserHandler handler, CancellationToken cancellationToken) =>
-            await handler.HandleAsync(cancellationToken) is { } user
-                ? Results.Ok(user)
-                : Results.Unauthorized());
+            TypedResults.Ok(await handler.HandleAsync(cancellationToken)));
     }
 }
