@@ -64,6 +64,12 @@ export const routes: Routes = [
         loadComponent: customerForm,
         title: title('Edit customer'),
       },
+      {
+        path: 'reports/monthly',
+        canMatch: [managerOnly],
+        loadComponent: () => import('./reports/monthly-report').then((m) => m.MonthlyReport),
+        title: title('Monthly report'),
+      },
       { path: '**', component: NotFound, title: title('Page not found') },
     ],
   },

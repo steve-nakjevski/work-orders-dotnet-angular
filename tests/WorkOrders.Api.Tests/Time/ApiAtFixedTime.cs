@@ -29,6 +29,9 @@ internal sealed class ApiAtFixedTime(WebApplicationFactory<Program> factory) : I
 
     public HttpClient CreateClient() => factory.CreateClient();
 
+    /// <summary>A scope of this API, for tests that go to its database directly.</summary>
+    public AsyncServiceScope CreateScope() => factory.Services.CreateAsyncScope();
+
     public async Task<HttpClient> CreateClientAsync(TestLogin login)
     {
         var client = factory.CreateClient();
@@ -36,10 +39,10 @@ internal sealed class ApiAtFixedTime(WebApplicationFactory<Program> factory) : I
         return client;
     }
 
-    public async Task<TestLogin> CreateLoginAsync(Role role, string displayName)
+    public async Task<TestLogin> CreateLoginAsync(Role role, string displayName, bool isActive = true)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        return await TestLogin.CreateAsync(scope.ServiceProvider, role, displayName: displayName);
+        return await TestLogin.CreateAsync(scope.ServiceProvider, role, isActive, displayName);
     }
 
     /// <summary>Saves one entity at a time, so the order numbers follow the order of the arguments.</summary>

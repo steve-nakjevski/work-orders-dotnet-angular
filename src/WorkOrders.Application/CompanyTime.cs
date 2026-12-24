@@ -6,6 +6,9 @@ namespace WorkOrders.Application;
 /// </summary>
 public sealed class CompanyTime(TimeProvider time, TimeZoneInfo zone)
 {
+    /// <summary>The name of the zone, like "Europe/Berlin", for a query that needs the day at the company.</summary>
+    public string ZoneName => zone.Id;
+
     public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time.GetUtcNow(), zone).DateTime);
 
     /// <summary>

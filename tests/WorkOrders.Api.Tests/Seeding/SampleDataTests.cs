@@ -150,6 +150,39 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
         Assert.InRange(orders.Count(order => order.DueDate is null), 10, 100);
     }
 
+    /// <summary>A normal shop is late with some orders, not with most of them.</summary>
+    [Fact]
+    public async Task About_a_quarter_of_the_open_orders_is_overdue()
+    {
+        var today = CompanyDay(DateTimeOffset.UtcNow);
+        var open = (await LoadOrdersAsync()).Where(order => order.IsOpen).ToList();
+
+        var overdue = open.Count(order => order.IsOverdue(today));
+
+        Assert.InRange(overdue, 1, open.Count);
+        Assert.InRange((double)overdue / open.Count, 0.15, 0.35);
+    }
+
+    [Fact]
+    public async Task Some_open_orders_have_no_due_date()
+    {
+        var orders = await LoadOrdersAsync();
+
+        Assert.Contains(orders, order => order.IsOpen && order.DueDate is null);
+    }
+
+    [Fact]
+    public async Task No_due_date_is_before_the_day_the_order_was_created()
+    {
+        var orders = await LoadOrdersAsync();
+
+        Assert.All(
+            orders.Where(order => order.DueDate is not null),
+            order => Assert.True(
+                order.DueDate >= CompanyDay(order.CreatedAt),
+                $"{order.DueDate} is before {order.CreatedAt:u}."));
+    }
+
     [Fact]
     public async Task One_order_has_a_title_of_the_full_length()
     {
@@ -251,6 +284,9 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
             .AsSplitQuery()
             .ToListAsync(Cancellation);
     }
+
+    private static DateOnly CompanyDay(DateTimeOffset at) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")).DateTime);
 
     private static TimeOnly CompanyTimeOfDay(DateTimeOffset at) =>
         TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")).DateTime);

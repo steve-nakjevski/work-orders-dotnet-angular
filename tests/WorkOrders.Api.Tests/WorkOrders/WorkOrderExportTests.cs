@@ -294,6 +294,21 @@ public sealed class WorkOrderExportTests(ApiFixture fixture)
             Rows(book).Select(row => row.Cell(Title).GetString()));
     }
 
+    /// <summary>U+FFFE and U+FFFF are no characters, and the file format refuses them like the control characters.</summary>
+    [Fact]
+    public async Task A_title_with_U_FFFE_or_U_FFFF_does_not_break_the_export()
+    {
+        var shop = await Shop.OpenAsync(fixture);
+        await shop.SaveAsync(shop.Order(title: "Pump\uFFFE leaks\uFFFF again"), shop.Order(title: "Door seal is loose"));
+        using var client = await shop.ManagerClientAsync();
+
+        using var book = await ExportAsync(client, Export(shop) + "&sort=number&direction=asc");
+
+        Assert.Equal(
+            ["Pump leaks again", "Door seal is loose"],
+            Rows(book).Select(row => row.Cell(Title).GetString()));
+    }
+
     /// <summary>The orders are counted before any of them is loaded, so the answer for too many is quick.</summary>
     [Fact]
     public async Task At_10000_orders_it_exports_and_at_10001_it_returns_400()

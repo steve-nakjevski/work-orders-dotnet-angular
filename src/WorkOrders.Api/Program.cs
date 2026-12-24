@@ -1,10 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Scalar.AspNetCore;
+using WorkOrders.Api;
 using WorkOrders.Api.Auth;
 using WorkOrders.Api.Customers;
 using WorkOrders.Api.Dashboard;
 using WorkOrders.Api.Errors;
+using WorkOrders.Api.Reports;
 using WorkOrders.Api.Technicians;
 using WorkOrders.Api.WorkOrders;
 using WorkOrders.Application;
@@ -17,8 +19,7 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("The connection string 'Default' is not set.");
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddApplication(
-    TimeZoneInfo.FindSystemTimeZoneById(builder.Configuration["Company:TimeZone"] ?? "Europe/Berlin"));
+builder.Services.AddApplication(CompanyTimeZone.Read(builder.Configuration));
 builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddCookieLogin(builder.Environment);
 builder.Services.AddLoginRateLimit(builder.Configuration);
@@ -67,6 +68,7 @@ api.MapDashboardEndpoints();
 api.MapTechnicianEndpoints();
 api.MapCustomerEndpoints();
 api.MapWorkOrderEndpoints();
+api.MapReportEndpoints();
 
 // The API description and a page to try the endpoints, for development only. They need no login,
 // but the endpoints they call do.

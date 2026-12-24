@@ -179,6 +179,21 @@ describe('WorkOrderList', () => {
       expect(saved).toHaveLength(1);
     });
 
+    it('takes the message away when a filter changes', async () => {
+      list = await ListPage.show();
+      list.button('Export to Excel').click();
+      await refuse(await nextRequestTo(EXPORT_URL), 400, {
+        code: 'request.invalid',
+        detail: 'The export has more than 10,000 orders. Narrow the filters and try again.',
+      });
+      expect(list.alerts()).toHaveLength(1);
+
+      await list.harness.navigateByUrl('/work-orders?status=closed');
+      await list.answer(paged([order({ status: 'closed' })]));
+
+      expect(list.alerts()).toEqual([]);
+    });
+
     it('opens the login page when the login has ended, and saves no file', async () => {
       list = await ListPage.show(paged([order()]), '/work-orders?status=new');
 

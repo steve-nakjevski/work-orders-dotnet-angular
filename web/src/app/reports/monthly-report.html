@@ -1,0 +1,105 @@
+<h1>Monthly report</h1>
+
+<div class="month">
+  <button matButton="outlined" type="button" [disabled]="!previous()" (click)="go(previous())">
+    Previous month
+  </button>
+  <button matButton="outlined" type="button" [disabled]="!next()" (click)="go(next())">
+    Next month
+  </button>
+  @if (firstDay(); as day) {
+    <h2 aria-live="polite">{{ day | date: 'MMMM y' }}</h2>
+  }
+</div>
+
+@if (report.status() === 'error') {
+  <div class="message">
+    <p role="alert">The report could not be loaded.</p>
+    <button matButton="outlined" type="button" (click)="report.reload()">Retry</button>
+  </div>
+} @else if (report.hasValue()) {
+  @let rows = report.value().rows;
+
+  @if (nothingCompleted()) {
+    <p class="message" role="status">No orders were completed in this month.</p>
+  }
+
+  @if (rows.length > 0) {
+    @if (narrow()) {
+      <ul class="cards">
+        @for (row of rows; track row.technicianId) {
+          <li>
+            <h3>{{ row.technicianName }}</h3>
+            <dl>
+              <div>
+                <dt>Completed</dt>
+                <dd>{{ row.completed }}</dd>
+              </div>
+              <div>
+                <dt>Average hours</dt>
+                <dd>
+                  @if (row.averageHours !== null) {
+                    {{ row.averageHours | number: '1.1-1' }}
+                  } @else {
+                    -
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Late</dt>
+                <dd>{{ row.late }}</dd>
+              </div>
+              <div>
+                <dt>Labour</dt>
+                <dd>{{ row.labourTotal | currency: 'EUR' }}</dd>
+              </div>
+              <div>
+                <dt>Parts</dt>
+                <dd>{{ row.partsTotal | currency: 'EUR' }}</dd>
+              </div>
+            </dl>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="table surface">
+        <table aria-label="Monthly report by technician">
+          <thead>
+            <tr>
+              <th scope="col">Technician</th>
+              <th scope="col" class="number">Completed</th>
+              <th scope="col" class="number">Average hours</th>
+              <th scope="col" class="number">Late</th>
+              <th scope="col" class="number">Labour</th>
+              <th scope="col" class="number">Parts</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.technicianId) {
+              <tr>
+                <th scope="row">{{ row.technicianName }}</th>
+                <td class="number">{{ row.completed }}</td>
+                <td class="number">
+                  @if (row.averageHours !== null) {
+                    {{ row.averageHours | number: '1.1-1' }}
+                  } @else {
+                    -
+                  }
+                </td>
+                <td class="number">{{ row.late }}</td>
+                <td class="number">{{ row.labourTotal | currency: 'EUR' }}</td>
+                <td class="number">{{ row.partsTotal | currency: 'EUR' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <p class="note">
+      Average hours is the time from created to completed. Late means completed after the due date.
+    </p>
+  }
+} @else {
+  <p class="message" role="status">Loading...</p>
+}

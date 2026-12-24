@@ -29,9 +29,8 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 - The customers pages in the web app, for managers: list with search and paging, create, edit and archive.
 - The dashboard as the start page: open orders by status, overdue, and completed this month. Each number opens the list it counts. A technician gets the numbers of their own orders.
 - The Excel export of the work order list, for managers. It takes the filters and the sort of the screen, up to 10,000 orders.
+- The monthly report, for managers: per technician the completed orders, the average hours from created to completed, the late ones, and the labour and parts totals. The query is hand-written SQL.
 - GitHub Actions that run build, tests, lint and format checks.
-
-The monthly report is not built yet.
 
 ## What you need
 

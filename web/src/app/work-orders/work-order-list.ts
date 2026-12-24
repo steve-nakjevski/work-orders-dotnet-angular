@@ -133,6 +133,12 @@ export class WorkOrderList {
     // The details page links back to the list as the user left it.
     const listAddress = inject(ListAddress);
     effect(() => listAddress.remember('workOrders', toParams(this.filters())));
+
+    // A message about an export belongs to the filters it was made with.
+    effect(() => {
+      this.filters();
+      this.exportProblem.set(null);
+    });
   }
 
   protected readonly priorityNames = priorityNames;
