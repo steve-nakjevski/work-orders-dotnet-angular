@@ -1,5 +1,6 @@
 import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
 import { inject, Service, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorOf } from './api-error';
@@ -20,6 +21,7 @@ const handlesOwn401 = () => ({ context: new HttpContext().set(HANDLES_OWN_401, t
 export class Session {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly dialogs = inject(MatDialog);
 
   private readonly currentUser = signal<CurrentUser | null>(null);
   private readonly currentState = signal<SessionState>('starting');
@@ -87,6 +89,8 @@ export class Session {
 
     this.currentUser.set(null);
     this.loginEnded.set(true);
+    // A dialog is not part of a page, so it would stay open on top of the login page.
+    this.dialogs.closeAll();
     void this.refreshToken();
     void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
   }
