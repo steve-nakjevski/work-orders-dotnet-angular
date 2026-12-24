@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, Injector, signal, Type } from '@angular/core';
+import { Component, computed, DestroyRef, inject, Injector, signal, Type } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -99,6 +99,9 @@ export class WorkOrderDetail {
         this.problem.set(null);
         void this.changes.load(params.get('id') ?? '');
       });
+
+    // A dialog is not part of the page. It would stay open on top of the login page.
+    inject(DestroyRef).onDestroy(() => this.dialog.closeAll());
   }
 
   protected run(button: ActionButton): void {
