@@ -2,6 +2,7 @@
   <mat-form-field class="wide">
     <mat-label>Search</mat-label>
     <input
+      #searchBox
       matInput
       type="search"
       [formControl]="search"
@@ -53,6 +54,7 @@
         <span>One customer</span>
       }
       <button
+        #removeButton
         matButton
         type="button"
         aria-label="Remove the customer filter"
@@ -65,6 +67,7 @@
     <mat-form-field>
       <mat-label>Customer</mat-label>
       <input
+        #customerBox
         matInput
         type="text"
         [formControl]="customerText"
@@ -104,7 +107,13 @@
 
   <mat-checkbox formControlName="overdue">Overdue only</mat-checkbox>
 
-  <button matButton="outlined" type="button" [disabled]="noneActive()" (click)="clear()">
+  <button
+    matButton="outlined"
+    type="button"
+    disabledInteractive
+    [disabled]="noneActive()"
+    (click)="clear()"
+  >
     Clear filters
   </button>
 </form>

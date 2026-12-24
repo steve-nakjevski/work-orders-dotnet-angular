@@ -193,10 +193,28 @@ describe('WorkOrderFilters', () => {
   });
 
   describe('Clear filters', () => {
-    it('is off when no filter is set', async () => {
-      list = await ListPage.show(paged([order()]), '/work-orders?sort=dueDate&page=2');
+    const isOff = () => list.button('Clear filters').getAttribute('aria-disabled') === 'true';
 
-      expect(list.button('Clear filters').disabled).toBe(true);
+    it('is off when no filter is set, and does nothing then', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders?sort=dueDate&page=2');
+      expect(isOff()).toBe(true);
+
+      list.button('Clear filters').click();
+      await settle();
+
+      expect(router.url).toBe('/work-orders?sort=dueDate&page=2');
+    });
+
+    it('can keep the focus while it is off, so the focus is not lost after a click', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders?status=new');
+
+      list.button('Clear filters').focus();
+      list.button('Clear filters').click();
+      await list.answer();
+
+      expect(isOff()).toBe(true);
+      expect(list.button('Clear filters').disabled).toBe(false);
+      expect(document.activeElement).toBe(list.button('Clear filters'));
     });
 
     it('takes all filters away and keeps the sort and the page size', async () => {
@@ -213,7 +231,7 @@ describe('WorkOrderFilters', () => {
       expect(await valueOf('Status')).toBe('');
       expect(await (await overdue()).isChecked()).toBe(false);
       expect(list.input('Search').value).toBe('');
-      expect(list.button('Clear filters').disabled).toBe(true);
+      expect(isOff()).toBe(true);
     });
   });
 
@@ -446,6 +464,55 @@ describe('WorkOrderFilters', () => {
       expect(router.url).toBe('/work-orders');
       expect(list.text).not.toContain('Customer: Bakery Sommer');
       expect(hasField('Customer')).toBe(false);
+    });
+
+    describe('keeps the focus in the filters', () => {
+      const customerBox = () => list.root.querySelector('input[role="combobox"]');
+      const searchBox = () => list.root.querySelector('input[type="search"]');
+
+      it('on Remove after a customer is picked', async () => {
+        list = await ListPage.show();
+        const field = await typeCustomer('som');
+        await answerCustomers([customer({})]);
+
+        await list.reloadAfter(field.selectOption({ text: /Bakery Sommer/ }));
+
+        expect(document.activeElement).toBe(list.button('Remove'));
+      });
+
+      it('in the customer box after Remove', async () => {
+        list = await ListPage.show(paged([order()]), `/work-orders?customerId=${BAKERY}`);
+
+        list.button('Remove').click();
+        await list.answer();
+
+        expect(customerBox()).toBeTruthy();
+        expect(document.activeElement).toBe(customerBox());
+      });
+
+      it('in the search box after Remove for a technician, who has no customer box', async () => {
+        list = await ListPage.show(
+          paged([order()]),
+          `/work-orders?customerId=${BAKERY}`,
+          technician,
+        );
+
+        list.button('Remove').click();
+        await list.answer();
+
+        expect(document.activeElement).toBe(searchBox());
+      });
+
+      it('and leaves it alone when the Back button changes the customer', async () => {
+        list = await ListPage.show(paged([order()]), '/work-orders');
+        await list.goTo(`/work-orders?customerId=${BAKERY}`);
+
+        TestBed.inject(Location).back();
+        await list.answer();
+
+        expect(customerBox()).toBeTruthy();
+        expect(document.activeElement).not.toBe(customerBox());
+      });
     });
   });
 });

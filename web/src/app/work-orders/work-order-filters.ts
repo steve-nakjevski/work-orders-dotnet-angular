@@ -1,4 +1,14 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
@@ -134,6 +144,11 @@ export class WorkOrderFilters {
 
   private readonly picked = signal<Customer | null>(null);
 
+  private readonly searchBox = viewChild.required('searchBox', { read: ElementRef });
+  private readonly customerBox = viewChild('customerBox', { read: ElementRef });
+  private readonly removeButton = viewChild('removeButton', { read: ElementRef });
+  private focusFollowsCustomer = false;
+
   /**
    * The customer filter as text. An address can carry the id alone, and a technician may not look
    * a customer up, so the name comes from the choice just made or from the orders on the screen.
@@ -164,6 +179,16 @@ export class WorkOrderFilters {
       }
     });
 
+    // The customer box and the customer filter replace each other. The focus would be lost with
+    // the one that goes, so it moves to the one that comes.
+    effect(() => {
+      const next = this.removeButton() ?? this.customerBox() ?? this.searchBox();
+      if (this.focusFollowsCustomer) {
+        this.focusFollowsCustomer = false;
+        (next.nativeElement as HTMLElement).focus();
+      }
+    });
+
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       if (this.form.valid) {
         this.changed.emit(this.form.getRawValue());
@@ -191,14 +216,19 @@ export class WorkOrderFilters {
   protected pick(customer: Customer): void {
     this.picked.set(customer);
     this.customerText.setValue('');
+    this.focusFollowsCustomer = true;
     this.changed.emit({ customerId: customer.id });
   }
 
   protected removeCustomer(): void {
+    this.focusFollowsCustomer = true;
     this.changed.emit({ customerId: null });
   }
 
   protected clear(): void {
-    this.changed.emit(noFilters);
+    // The button can keep the focus while it is off, so a click still gets here.
+    if (!this.noneActive()) {
+      this.changed.emit(noFilters);
+    }
   }
 }
