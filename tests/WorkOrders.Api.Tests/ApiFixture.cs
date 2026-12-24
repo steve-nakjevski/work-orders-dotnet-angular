@@ -53,6 +53,14 @@ public sealed class ApiFixture : IAsyncLifetime
         return ConnectionString.Replace(defaultDatabase, $"Database={name}");
     }
 
+    /// <summary>Removes a database while an API still uses it, so that API loses its database.</summary>
+    public async Task DropDatabaseAsync(string name)
+    {
+        var dropped = await _database.ExecScriptAsync(
+            $"DROP DATABASE {name} WITH (FORCE);", TestContext.Current.CancellationToken);
+        Assert.True(dropped.ExitCode == 0, dropped.Stderr);
+    }
+
     public async ValueTask InitializeAsync()
     {
         await _database.StartAsync(TestContext.Current.CancellationToken);

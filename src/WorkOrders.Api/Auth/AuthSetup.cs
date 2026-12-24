@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using WorkOrders.Application;
 using WorkOrders.Application.Auth;
 using WorkOrders.Domain;
@@ -39,6 +41,7 @@ internal static class AuthSetup
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;
                     return Task.CompletedTask;
                 };
+                options.Events.OnValidatePrincipal = RejectStaleSessionAsync;
             });
 
         services.AddAntiforgery(options =>
@@ -52,7 +55,7 @@ internal static class AuthSetup
 
         // Every endpoint needs a login unless it says AllowAnonymous.
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
                 .Build())
             .AddPolicy(ManagerPolicy, policy => policy.RequireRole(nameof(Role.Manager)));
@@ -61,6 +64,35 @@ internal static class AuthSetup
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
         return services;
+    }
+
+    /// <summary>
+    /// The cookie holds the role for up to 8 hours. Without this check a deactivated user would stay logged in.
+    /// </summary>
+    private static async Task RejectStaleSessionAsync(CookieValidatePrincipalContext context)
+    {
+        var http = context.HttpContext;
+
+        // An endpoint that needs no login must not depend on this lookup.
+        // The health check has to answer 503, not fail, when the database is down.
+        if (http.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+        {
+            return;
+        }
+
+        var principal = context.Principal;
+        var stillGood =
+            Guid.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+            && Enum.TryParse<Role>(principal?.FindFirstValue(ClaimTypes.Role), out var role)
+            && await http.RequestServices
+                .GetRequiredService<CheckSessionHandler>()
+                .HandleAsync(userId, role, http.RequestAborted);
+
+        if (!stillGood)
+        {
+            context.RejectPrincipal();
+            await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        }
     }
 
     /// <summary>What goes into the cookie: who the user is and the role.</summary>

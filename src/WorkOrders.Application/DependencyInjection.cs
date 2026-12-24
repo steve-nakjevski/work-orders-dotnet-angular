@@ -9,6 +9,7 @@ public static class DependencyInjection
     {
         services.AddScoped<LoginHandler>();
         services.AddScoped<GetCurrentUserHandler>();
+        services.AddScoped<CheckSessionHandler>();
 
         return services;
     }

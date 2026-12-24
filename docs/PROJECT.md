@@ -21,7 +21,7 @@ Invoicing, taxes, more than one currency, file uploads, emails, customer login, 
 
 ## 2. Users and permissions
 
-There are two roles. Users come from seed data. Inactive users can't log in.
+There are two roles. Users come from seed data. Inactive users can't log in, and a user who becomes inactive or gets another role is logged out at the next request.
 
 | Action | Manager | Technician |
 |---|---|---|
@@ -246,7 +246,8 @@ Api  ->  Application  ->  Domain
 - The API returns 401 or 403, never a redirect to a login page.
 - Angular asks for a new antiforgery token at start and after login and logout, because the token belongs to the user.
 - The same login error is shown for a wrong email, a wrong password, a locked account and an inactive user.
-- `is_active` is checked at login only, because the app has no way to deactivate a user.
+- `is_active` and the role are checked at login and on every request that needs a login. If the user is missing, inactive or has another role than the cookie says, the cookie is removed and the answer is 401.
+- Endpoints that allow anonymous access skip this check, so the health check still answers 503 when the database is down.
 
 ### Running the app
 
