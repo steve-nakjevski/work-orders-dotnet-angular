@@ -30,4 +30,30 @@ public sealed class CustomerTests
 
         Assert.True(customer.IsArchived);
     }
+
+    [Fact]
+    public void Update_replaces_the_contact_data()
+    {
+        var customer = Some.Customer();
+
+        customer.Update("Hotel Seeblick", "040 5550 177", null, "Uferweg 12, Hamburg");
+
+        Assert.Equal("Hotel Seeblick", customer.Name);
+        Assert.Equal("040 5550 177", customer.Phone);
+        Assert.Null(customer.Email);
+        Assert.Equal("Uferweg 12, Hamburg", customer.Address);
+    }
+
+    [Fact]
+    public void Update_keeps_the_id_and_the_archive_mark()
+    {
+        var customer = Some.Customer();
+        var id = customer.Id;
+        customer.Archive();
+
+        customer.Update("Hotel Seeblick", "040 5550 177", null, null);
+
+        Assert.Equal(id, customer.Id);
+        Assert.True(customer.IsArchived);
+    }
 }

@@ -14,5 +14,13 @@ public sealed class Customer(string name, string phone, string? email, string? a
 
     public bool IsArchived { get; private set; }
 
+    public void Update(string name, string phone, string? email, string? address)
+    {
+        Name = name;
+        Phone = phone;
+        Email = email;
+        Address = address;
+    }
+
     public void Archive() => IsArchived = true;
 }
