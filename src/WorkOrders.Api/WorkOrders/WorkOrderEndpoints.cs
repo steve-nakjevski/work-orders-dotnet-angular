@@ -1,3 +1,4 @@
+using WorkOrders.Api.Errors;
 using WorkOrders.Application.WorkOrders;
 
 namespace WorkOrders.Api.WorkOrders;
@@ -14,5 +15,12 @@ internal static class WorkOrderEndpoints
         orders.MapGet("", async (
             [AsParameters] WorkOrderListQuery query, GetWorkOrdersHandler handler, CancellationToken cancellationToken) =>
             TypedResults.Ok(await handler.HandleAsync(query, cancellationToken)));
+
+        orders.MapGet("/{id:guid}", async (
+            Guid id, GetWorkOrderHandler handler, CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(id, cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : Problems.FromError(result.Error);
+        });
     }
 }

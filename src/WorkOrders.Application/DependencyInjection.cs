@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<ArchiveCustomerHandler>();
 
         services.AddScoped<GetWorkOrdersHandler>();
+        services.AddScoped<GetWorkOrderHandler>();
 
         return services;
     }
