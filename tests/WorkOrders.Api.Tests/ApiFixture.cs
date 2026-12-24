@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
 [assembly: AssemblyFixture(typeof(WorkOrders.Api.Tests.ApiFixture))]
@@ -15,17 +16,38 @@ public sealed class ApiFixture : IAsyncLifetime
     private readonly WebApplicationFactory<Program> _baseFactory = new();
     private WebApplicationFactory<Program>? _factory;
 
-    public HttpClient CreateClient() =>
-        (_factory ?? throw new InvalidOperationException("The fixture is not started.")).CreateClient();
+    public string ConnectionString => _database.GetConnectionString();
 
-    public WebApplicationFactory<Program> CreateFactory(string connectionString) =>
+    private WebApplicationFactory<Program> Factory =>
+        _factory ?? throw new InvalidOperationException("The fixture is not started.");
+
+    public HttpClient CreateClient() => Factory.CreateClient();
+
+    /// <summary>A scope of the running API, for tests that go to the database directly.</summary>
+    public AsyncServiceScope CreateScope() => Factory.Services.CreateAsyncScope();
+
+    /// <summary>Another API with its own settings. It starts when the test first uses it.</summary>
+    public WebApplicationFactory<Program> CreateFactory(
+        string connectionString,
+        string environment = "Development",
+        params (string Key, string Value)[] settings) =>
         _baseFactory.WithWebHostBuilder(builder =>
-            builder.UseSetting("ConnectionStrings:Default", connectionString));
+        {
+            builder.UseEnvironment(environment);
+            builder.UseSetting("ConnectionStrings:Default", connectionString);
+            foreach (var (key, value) in settings)
+            {
+                builder.UseSetting(key, value);
+            }
+        });
 
     public async ValueTask InitializeAsync()
     {
         await _database.StartAsync(TestContext.Current.CancellationToken);
-        _factory = CreateFactory(_database.GetConnectionString());
+        _factory = CreateFactory(ConnectionString);
+
+        // Starts the API now, so the database has its tables before the first test runs.
+        _ = _factory.Server;
     }
 
     public async ValueTask DisposeAsync()

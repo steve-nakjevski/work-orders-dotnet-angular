@@ -19,7 +19,9 @@ public sealed class HealthCheckTests(ApiFixture fixture)
     {
         const string nothingListensHere =
             "Host=127.0.0.1;Port=1;Database=workorders;Username=workorders;Password=workorders;Timeout=2";
-        await using var factory = fixture.CreateFactory(nothingListensHere);
+
+        // Development applies migrations at startup, so an API without a database only starts in Production.
+        await using var factory = fixture.CreateFactory(nothingListensHere, environment: "Production");
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/api/health", TestContext.Current.CancellationToken);
