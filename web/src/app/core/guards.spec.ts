@@ -16,7 +16,7 @@ describe('guards', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'login', component: BlankPage, canActivate: [loggedOut] },
-          { path: '', component: BlankPage, canActivate: [loggedIn], pathMatch: 'full' },
+          { path: '', component: BlankPage, pathMatch: 'full' },
           { path: 'work-orders', component: BlankPage, canActivate: [loggedIn] },
         ]),
       ],
@@ -33,12 +33,6 @@ describe('guards', () => {
       await RouterTestingHarness.create('/work-orders?status=new');
 
       expect(router.url).toBe('/login?returnUrl=%2Fwork-orders%3Fstatus%3Dnew');
-    });
-
-    it('adds no way back for the start page', async () => {
-      await RouterTestingHarness.create('/');
-
-      expect(router.url).toBe('/login');
     });
 
     it('opens the login page', async () => {

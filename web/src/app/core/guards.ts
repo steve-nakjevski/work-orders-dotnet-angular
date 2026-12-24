@@ -9,8 +9,7 @@ export const loggedIn: CanActivateFn = (_, state) => {
     return true;
   }
 
-  const queryParams = state.url === '/' ? {} : { returnUrl: state.url };
-  return inject(Router).createUrlTree(['/login'], { queryParams });
+  return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
 /** For the login page. A user who is logged in goes on to where they wanted to be. */
