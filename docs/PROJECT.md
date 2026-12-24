@@ -178,6 +178,9 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 - Labour, parts and the note field show only when the order allows them. An action the app doesn't know gets no button.
 - If someone else changed the order in between, the page says so and offers Reload. It never sends the change again by itself, and typed text stays until the reload.
 - If a change gets no answer, the page doesn't say that it failed, because it may have been saved. It says "No answer from the server. Reload to see if it was saved."
+- A server error (5xx) on a change is treated the same way. The API saves first and then reads the order for the answer, so the change may be saved.
+- If Reload fails, the order, the open dialog and the typed text stay, and the page says that the server still can't be reached.
+- If the login ends while a dialog is open, the dialog closes and the login page shows.
 - Other refusals show the server's message next to the action, and errors for a field next to that field.
 - An order that is gone or not assigned to the user shows a "not found" page, also when it is reassigned while a technician has it open.
 - "Back to the list" opens the list with the filters it had. Logging out forgets them.
@@ -336,7 +339,7 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 
 - 2 managers, 5 technicians, 40 customers, 300 work orders over the last 12 months, in every status.
 - Realistic repairs: washing machines, coffee machines, printers, fridges, air conditioners.
-- Same data on every run (fixed random seed), with dates relative to the day the data is created, so the dashboard looks alive. `docker compose down -v` removes the data, and the next start creates it again.
+- Same data on every run (fixed random seed), with dates relative to the day the data is created, so the dashboard looks alive. All times are between 08:00 and 18:00 company time. `docker compose down -v` removes the data, and the next start creates it again.
 - Some orders overdue, some New with no technician yet, some without a due date, and one with a very long title.
 
 ## 10. Tests
