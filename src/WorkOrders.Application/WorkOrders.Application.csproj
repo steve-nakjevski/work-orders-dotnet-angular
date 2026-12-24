@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\WorkOrders.Domain\WorkOrders.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
 </Project>
