@@ -1,17 +1,17 @@
 import { effect, inject, Service, signal } from '@angular/core';
 import { Params } from '@angular/router';
-import { Session } from '../core/session';
+import { Session } from './session';
+
+type List = 'workOrders' | 'customers';
 
 /**
- * The filters, sort and page of the list as the user last saw it. The details page uses them for
- * the way back. They are gone after a logout, so the next user starts with the plain list.
+ * The filters, sort and page of each list as the user last saw it. The pages behind a list use
+ * them for the way back. They are gone after a logout, so the next user starts with plain lists.
  */
 @Service()
 export class ListAddress {
   private readonly session = inject(Session);
-  private readonly last = signal<Params>({});
-
-  readonly params = this.last.asReadonly();
+  private readonly last = signal<Partial<Record<List, Params>>>({});
 
   constructor() {
     effect(() => {
@@ -21,7 +21,11 @@ export class ListAddress {
     });
   }
 
-  remember(params: Params): void {
-    this.last.set(params);
+  of(list: List): Params {
+    return this.last()[list] ?? {};
+  }
+
+  remember(list: List, params: Params): void {
+    this.last.update((all) => ({ ...all, [list]: params }));
   }
 }

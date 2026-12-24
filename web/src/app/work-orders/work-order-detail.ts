@@ -10,7 +10,7 @@ import { AssignDialog, AssignDialogData } from './assign-dialog';
 import { ChangeProblem } from './change-problem';
 import { CommentDialog, CommentDialogData } from './comment-dialog';
 import { ConfirmDialog, ConfirmDialogData } from './confirm-dialog';
-import { ListAddress } from './list-address';
+import { ListAddress } from '../core/list-address';
 import { OrderChanges } from './order-changes';
 import { StatusLabel } from './status-label';
 import { WorkOrderHistory } from './work-order-history';

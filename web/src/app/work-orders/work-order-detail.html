@@ -1,5 +1,5 @@
 @if (changes.state() !== 'gone') {
-  <a class="back" routerLink="/work-orders" [queryParams]="listAddress.params()"
+  <a class="back" routerLink="/work-orders" [queryParams]="listAddress.of('workOrders')"
     >Back to the list</a
   >
 }
@@ -16,7 +16,9 @@
   }
   @case ('gone') {
     <p>It does not exist, or it is not assigned to you.</p>
-    <a routerLink="/work-orders" [queryParams]="listAddress.params()">Go to the work orders</a>
+    <a routerLink="/work-orders" [queryParams]="listAddress.of('workOrders')"
+      >Go to the work orders</a
+    >
   }
   @case ('ready') {
     @if (changes.order(); as order) {

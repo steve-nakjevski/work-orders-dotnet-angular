@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
+import { ListAddress } from '../core/list-address';
 import { Outcome, outcomeOf } from '../core/outcome';
 import { Paged } from '../core/paged.model';
 import { PAGE_SIZES, SEARCH_MAX } from '../core/paging';
@@ -64,6 +65,9 @@ export class CustomerList {
   );
 
   constructor() {
+    const listAddress = inject(ListAddress);
+    effect(() => listAddress.remember('customers', toParams(this.filters())));
+
     // Text that is still being typed stays, and so does a space at its end.
     effect(() => {
       const text = this.searchInAddress();

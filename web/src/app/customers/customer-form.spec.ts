@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideApi } from '../core/api';
+import { ListAddress } from '../core/list-address';
 import { hotel, HOTEL } from '../testing/customers';
 import {
   BlankPage,
@@ -18,6 +19,11 @@ import { CustomerForm } from './customer-form';
 
 const HOTEL_URL = `${CUSTOMERS_URL}/${HOTEL}`;
 
+/** The user comes from the second page of a search in the customers list. */
+const leaveList = () =>
+  TestBed.inject(ListAddress).remember('customers', { search: 'hotel', page: '2' });
+const LIST_AS_LEFT = '/customers?search=hotel&page=2';
+
 /** The form in a test. */
 class FormPage extends Page {
   private constructor(readonly harness: RouterTestingHarness) {
@@ -26,6 +32,7 @@ class FormPage extends Page {
 
   static async create(): Promise<FormPage> {
     await startLoggedIn();
+    leaveList();
     const page = new FormPage(await RouterTestingHarness.create('/customers/new'));
     await page.rest();
     return page;
@@ -42,6 +49,7 @@ class FormPage extends Page {
   /** Opens the edit page and leaves its request for the customer open. */
   static async open(): Promise<FormPage> {
     await startLoggedIn();
+    leaveList();
     return new FormPage(await RouterTestingHarness.create(`/customers/${HOTEL}/edit`));
   }
 
@@ -105,7 +113,7 @@ describe('CustomerForm', () => {
       expect(document.activeElement).toBe(page.input('Name'));
     });
 
-    it('sends what was typed and goes to the customers', async () => {
+    it('sends what was typed and goes back to the customers as the user left them', async () => {
       page = await FormPage.create();
       await page.fill();
       await page.type('Email', 'hello@cafe-morgenrot.example.com');
@@ -124,7 +132,7 @@ describe('CustomerForm', () => {
 
       request.flush({ ...hotel, name: 'Cafe Morgenrot' });
       await page.rest();
-      expect(router.url).toBe('/customers');
+      expect(router.url).toBe(LIST_AS_LEFT);
     });
 
     it('sends nothing for an email and an address that are left empty', async () => {
@@ -164,7 +172,7 @@ describe('CustomerForm', () => {
 
       http.expectOne(CUSTOMERS_URL).flush(hotel);
       await page.rest();
-      expect(router.url).toBe('/customers');
+      expect(router.url).toBe(LIST_AS_LEFT);
     });
 
     it('asks for the fields that are needed and sends nothing', async () => {
@@ -225,10 +233,10 @@ describe('CustomerForm', () => {
       });
     }
 
-    it('goes to the customers with Cancel', async () => {
+    it('goes back to the customers as the user left them with Cancel', async () => {
       page = await FormPage.create();
 
-      expect(page.link('Cancel').getAttribute('href')).toBe('/customers');
+      expect(page.link('Cancel').getAttribute('href')).toBe(LIST_AS_LEFT);
     });
   });
 
@@ -249,7 +257,7 @@ describe('CustomerForm', () => {
       expect(document.activeElement).toBe(page.input('Name'));
     });
 
-    it('sends all four fields again and goes to the customers', async () => {
+    it('sends all four fields again and goes back to the customers as the user left them', async () => {
       page = await FormPage.edit();
       await page.type('Phone', '030 555 09 09');
       await page.type('Address', '');
@@ -267,7 +275,7 @@ describe('CustomerForm', () => {
 
       request.flush(hotel);
       await page.rest();
-      expect(router.url).toBe('/customers');
+      expect(router.url).toBe(LIST_AS_LEFT);
     });
 
     it('says that the customer is archived', async () => {
@@ -305,7 +313,7 @@ describe('CustomerForm', () => {
       await page.rest();
 
       expect(page.heading).toBe('Customer not found');
-      expect(page.link('Go to the customers').getAttribute('href')).toBe('/customers');
+      expect(page.link('Go to the customers').getAttribute('href')).toBe(LIST_AS_LEFT);
       expect(page.root.querySelector('form')).toBeNull();
     });
 

@@ -16,7 +16,7 @@ import { TYPING_PAUSE } from '../core/typing';
 import { Customer } from '../customers/customer.model';
 import { CustomersApi } from '../customers/customers.api';
 import { ChangeProblem } from './change-problem';
-import { ListAddress } from './list-address';
+import { ListAddress } from '../core/list-address';
 import { OrderChanges } from './order-changes';
 import { OrderValues, PRIORITIES, Priority, priorityNames, WorkOrder } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
@@ -141,7 +141,7 @@ export class WorkOrderForm {
   /** Cancel leaves a new order for the list as the user left it, and an edit for its order. */
   protected readonly cancel = this.id
     ? { link: ['/work-orders', this.id], params: {} }
-    : { link: ['/work-orders'], params: this.listAddress.params() };
+    : { link: ['/work-orders'], params: this.listAddress.of('workOrders') };
 
   constructor() {
     if (this.id) {

@@ -11,6 +11,7 @@ import { MatPaginatorHarness } from '@angular/material/paginator/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideApi } from '../core/api';
+import { ListAddress } from '../core/list-address';
 import { Paged } from '../core/paged.model';
 import { customers, hotel, HOTEL } from '../testing/customers';
 import {
@@ -145,6 +146,13 @@ describe('CustomerList', () => {
 
       expect(page.messages()).toEqual([]);
       expect(page.rows()).toHaveLength(2);
+    });
+
+    it('remembers its search and page for the way back from a customer', async () => {
+      page = await CustomersPage.open('/customers?search=bak&page=2');
+      await page.answer();
+
+      expect(TestBed.inject(ListAddress).of('customers')).toEqual({ search: 'bak', page: '2' });
     });
 
     it('sends a plain request for a plain address', async () => {

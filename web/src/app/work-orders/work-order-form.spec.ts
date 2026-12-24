@@ -21,7 +21,7 @@ import {
 import { Page } from '../testing/page';
 import { allowed, detail, ORDER_ID, ORDER_URL, STALE } from '../testing/work-order-detail';
 import { bakery, BAKERY } from '../testing/work-order-list';
-import { ListAddress } from './list-address';
+import { ListAddress } from '../core/list-address';
 import { WorkOrder } from './work-order.model';
 import { WorkOrderForm } from './work-order-form';
 
@@ -347,7 +347,9 @@ describe('WorkOrderForm', () => {
     }
 
     it('goes back to the list as the user left it with Cancel', async () => {
-      page = await FormPage.create(() => TestBed.inject(ListAddress).remember({ status: 'new' }));
+      page = await FormPage.create(() =>
+        TestBed.inject(ListAddress).remember('workOrders', { status: 'new' }),
+      );
 
       expect(page.link('Cancel').getAttribute('href')).toBe('/work-orders?status=new');
     });

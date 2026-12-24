@@ -10,7 +10,7 @@
   }
   @case ('gone') {
     <p>It does not exist.</p>
-    <a routerLink="/customers">Go to the customers</a>
+    <a routerLink="/customers" [queryParams]="listParams">Go to the customers</a>
   }
   @case ('ready') {
     <form class="surface" [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -53,7 +53,7 @@
       <app-save-problem [outcome]="problem()" [list]="listToCheck" />
 
       <div class="buttons">
-        <a matButton routerLink="/customers">Cancel</a>
+        <a matButton routerLink="/customers" [queryParams]="listParams">Cancel</a>
         <button matButton="filled" type="submit" [disabled]="sending()">Save</button>
       </div>
     </form>

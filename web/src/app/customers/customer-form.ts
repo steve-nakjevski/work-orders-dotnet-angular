@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { FirstField } from '../core/first-field';
+import { ListAddress } from '../core/list-address';
 import { Outcome, outcomeOf, problemOf } from '../core/outcome';
 import { SaveProblem } from '../core/save-problem';
 import { CustomerValues } from './customer.model';
@@ -39,6 +40,9 @@ const needed: Partial<Record<Field, string>> = {
 export class CustomerForm {
   private readonly api = inject(CustomersApi);
   private readonly router = inject(Router);
+
+  /** The way back is the list as the user left it, with its search and page. */
+  protected readonly listParams = inject(ListAddress).of('customers');
 
   /** Empty for a new customer. */
   protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
@@ -112,7 +116,7 @@ export class CustomerForm {
     const outcome = await this.send(this.values());
     if (outcome.kind === 'ok') {
       // The button stays off until the page is gone, so a late click can't send again.
-      await this.router.navigate(['/customers']);
+      await this.router.navigate(['/customers'], { queryParams: this.listParams });
       return;
     }
 

@@ -25,7 +25,7 @@ import {
   STATUS_URL,
 } from '../testing/work-order-detail';
 import { NORA, staff } from '../testing/work-order-list';
-import { ListAddress } from './list-address';
+import { ListAddress } from '../core/list-address';
 
 describe('WorkOrderDetail', () => {
   let http: HttpTestingController;
@@ -670,7 +670,7 @@ describe('WorkOrderDetail', () => {
 
     it('keeps the filters of the list the user came from', async () => {
       page = await DetailPage.open(manager);
-      TestBed.inject(ListAddress).remember({ status: 'new', page: '2' });
+      TestBed.inject(ListAddress).remember('workOrders', { status: 'new', page: '2' });
       await page.answer(ORDER_URL, detail());
 
       expect(page.link('Back to the list').getAttribute('href')).toBe(
