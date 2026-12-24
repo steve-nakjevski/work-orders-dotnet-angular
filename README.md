@@ -45,7 +45,7 @@ The database password in `compose.yaml` is for local use only. The database port
 | `manager@example.com` | Manager |
 | `technician@example.com` | Technician |
 
-All sample logins share one password. It is the constant `DemoPassword` in [SampleDataSeeder.cs](src/WorkOrders.Infrastructure/Seeding/SampleDataSeeder.cs). The seeder refuses to run outside Development and Demo.
+The password for all sample logins is `Demo-1234`. It exists only in the sample data, and the seeder refuses to run outside Development and Demo.
 
 There is no login page yet. The endpoints are:
 
