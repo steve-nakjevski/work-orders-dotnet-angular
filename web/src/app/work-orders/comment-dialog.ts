@@ -5,7 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ChangeProblem } from './change-problem';
-import { Outcome, problemOf } from './order-changes';
+import { Outcome, problemOf } from '../core/outcome';
 
 export interface CommentDialogData {
   /** The name of the action. It is the title and the button. */

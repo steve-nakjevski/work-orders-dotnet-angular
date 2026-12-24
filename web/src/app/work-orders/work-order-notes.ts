@@ -10,8 +10,9 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { Outcome, problemOf } from '../core/outcome';
 import { ChangeProblem } from './change-problem';
-import { OrderChanges, Outcome, problemOf } from './order-changes';
+import { OrderChanges } from './order-changes';
 import { WorkOrder } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
 
