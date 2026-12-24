@@ -57,15 +57,31 @@ A technician who calls a manager-only endpoint gets **403**.
 
 Any other change is rejected. **Closed** and **Cancelled** are final.
 
-- A missing required comment returns **409** with code `work_order.comment_required`.
+- A missing required comment returns **409** with code `work_order.comment_required`. A comment with only spaces counts as missing.
 - Complete without a labour line returns **409** with code `work_order.labour_required`.
+- An action that the role can never do, such as a technician closing an order, returns **403** with code `work_order.role_not_allowed`. The role is checked first, then the status and the assignment.
+- Any other action that the status or the assignment doesn't allow returns **409** with code `work_order.action_not_allowed`.
 - **Open** means New, Assigned, In progress or Waiting for parts.
+
+### Error codes
+
+| Code | Status | When |
+|---|---|---|
+| `work_order.role_not_allowed` | 403 | The role can never do this action |
+| `work_order.action_not_allowed` | 409 | The status or the assignment doesn't allow this action |
+| `work_order.comment_required` | 409 | The action needs a comment and it is missing or only spaces |
+| `work_order.labour_required` | 409 | Complete without a labour line, or removing the last labour line of a Completed order |
+| `work_order.technician_not_available` | 409 | Assign or reassign to a user who is inactive or not a technician |
+| `work_order.customer_archived` | 409 | A new order for an archived customer, or changing an order to one |
+| `work_order.customer_locked` | 409 | Changing the customer when the order is not New |
+| `work_order.stale_version` | 409 | The order changed after it was loaded |
+| `work_order.line_not_found` | 404 | The line id is not on this order |
 
 ### Other rules
 
-1. **Reassign:** a manager can change the technician while the order is Assigned, In progress or Waiting for parts. The status stays the same. The new technician must be active, otherwise the answer is **409**. Reassigning to the same technician succeeds, with no new version and no history row.
+1. **Reassign:** a manager can change the technician while the order is Assigned, In progress or Waiting for parts. The status stays the same. The new technician must be active, otherwise the answer is **409**. Reassigning to the same technician succeeds, with no new version and no history row, also when that technician is no longer active.
 2. **Final orders are read-only:** no edits, notes, labour or parts.
-3. **Order details** (title, description, appliance, priority, due date) can be edited by a manager until the order is final. The customer can be changed only while the order is New.
+3. **Order details** (title, description, appliance, priority, due date) can be edited by a manager until the order is final. Saving the same values again succeeds with no new version. The customer can be changed only while the order is New, and not to an archived customer.
 4. **Labour and parts** can be changed while the order is In progress or Waiting for parts. A manager can also correct them when it is Completed. The last labour line of a Completed order can't be removed (**409**, `work_order.labour_required`). The kind of a line can't be changed: delete it and add a new one.
 5. **Completed date:** set on Complete, cleared on Reopen.
 6. **History:** each of these actions writes one row with who, when, from, to and comment: create, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel. Editing details, lines or notes writes no row. History can't be edited or deleted.
@@ -78,7 +94,7 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 | Table | Main columns |
 |---|---|
 | users | id, display_name, role, is_active |
-| login accounts (ASP.NET Core Identity) | the same id as the user, email, password hash, lockout. No role tables. |
+| login accounts (ASP.NET Core Identity) | the same id as the user, email, password hash, lockout. No role tables. The standard Identity tables for claims, external logins and tokens exist and stay empty. |
 | customers | id, name, email, phone, address, is_archived |
 | work_orders | id, number, customer_id, title, description, appliance, priority, status, assigned_technician_id, due_date, created_at, created_by, completed_at, version |
 | work_order_lines | id, work_order_id, kind (Labour or Part), description, quantity, unit_price |
@@ -109,6 +125,8 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 | Quantity | More than 0, up to 1,000, two decimals. More decimals return 400. |
 | Unit price | 0 to 100,000, two decimals. More decimals return 400. |
 | Page size | Default 25, maximum 100 |
+
+The limits are constants in Domain. Request validation uses them. The database repeats them as column lengths and check constraints (quantity above 0, unit price 0 or more), as a safety net.
 
 ## 5. Screens
 
@@ -168,10 +186,11 @@ All paths start with `/api`.
 - Changes to an order or its lines send `version`. A stale version returns 409. DELETE sends `version` in the query string.
 - Every change to an order, its lines or its notes returns the updated order details with the current `version` and `allowedActions`.
 - `allowedActions` is a list of `{ action, commentRequired }`. The action names are: edit, changeCustomer, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel, addNote, editLines. `POST /work-orders/{id}/status` sends the same names.
-- The customer is changed with `PUT /work-orders/{id}`. Changing it when the order is not New returns 409.
+- The customer is changed with `PUT /work-orders/{id}`. Changing it when the order is not New returns 409. The customer is checked before the details, so a refused request changes nothing.
 - Every POST, PUT, PATCH and DELETE needs the antiforgery token, also login. Without a valid token the answer is 400 with code `antiforgery.invalid`.
 - Status codes: 400 antiforgery or invalid input, 401 not logged in, 403 wrong role, 404 not found or not yours, 409 stale version or broken rule, 429 too many login attempts, with `Retry-After`.
 - Checks run in this order: 401, 403, 400 (antiforgery and the shape of the request, before any database read), 404, 409 stale version, 409 broken rule.
+- One exception: `work_order.role_not_allowed` is decided by the order itself, so the order is loaded first. A technician who tries a manager-only action on another technician's order still gets 404, not 403.
 - An unknown customer or technician id in a request body returns 400. So does an export above the limit. Both are checked after the 404.
 - A new order for an archived customer returns 409.
 - Login checks run in this order: 429, 400, 401. A wrong email, a wrong password, a locked account and an inactive user get the same 401 and the same message.
@@ -227,6 +246,7 @@ Api  ->  Application  ->  Domain
 - The API returns 401 or 403, never a redirect to a login page.
 - Angular asks for a new antiforgery token at start and after login and logout, because the token belongs to the user.
 - The same login error is shown for a wrong email, a wrong password, a locked account and an inactive user.
+- `is_active` is checked at login only, because the app has no way to deactivate a user.
 
 ### Running the app
 
