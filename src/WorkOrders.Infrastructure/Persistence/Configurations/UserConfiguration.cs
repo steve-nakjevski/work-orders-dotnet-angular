@@ -13,7 +13,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         // See WorkOrderConfiguration for the reason.
         builder.Property(user => user.Id).ValueGeneratedNever();
 
-        builder.Property(user => user.DisplayName).HasMaxLength(120);
+        builder.Property(user => user.DisplayName).HasMaxLength(Limits.UserDisplayNameMax);
         builder.Property(user => user.Role).HasConversion<string>().HasMaxLength(20);
     }
 }
