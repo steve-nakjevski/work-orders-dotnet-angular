@@ -20,9 +20,13 @@ internal static class AuthClient
             ?? throw new InvalidOperationException("The response has no antiforgery token cookie.");
     }
 
-    public static async Task<HttpResponseMessage> PostWithTokenAsync(this HttpClient client, string url, object? body = null)
+    public static async Task<HttpResponseMessage> PostWithTokenAsync(this HttpClient client, string url, object? body = null) =>
+        await client.PostWithTokenAsync(url, await client.GetAntiforgeryTokenAsync(), body);
+
+    /// <summary>Sends a token the caller already has, as a page does that did not fetch a new one.</summary>
+    public static async Task<HttpResponseMessage> PostWithTokenAsync(
+        this HttpClient client, string url, string token, object? body)
     {
-        var token = await client.GetAntiforgeryTokenAsync();
         using var request = new HttpRequestMessage(HttpMethod.Post, url);
         request.Headers.Add(TokenHeader, token);
         request.Content = body is null ? null : JsonContent.Create(body);

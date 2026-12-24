@@ -74,9 +74,11 @@ internal static class AuthSetup
     {
         var http = context.HttpContext;
 
-        // An endpoint that needs no login must not depend on this lookup.
-        // The health check has to answer 503, not fail, when the database is down.
-        if (http.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+        // A request that needs no login must not depend on this lookup: an endpoint that allows
+        // anonymous access, or a path with no endpoint at all. The health check has to answer 503
+        // and a wrong address 404, not fail, when the database is down.
+        var endpoint = http.GetEndpoint();
+        if (endpoint is null || endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)
         {
             return;
         }

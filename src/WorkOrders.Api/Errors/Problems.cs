@@ -16,7 +16,7 @@ internal static class Problems
         StatusCodes.Status400BadRequest => "request.invalid",
         StatusCodes.Status401Unauthorized => "auth.not_logged_in",
         StatusCodes.Status403Forbidden => "auth.forbidden",
-        StatusCodes.Status404NotFound => "not_found",
+        StatusCodes.Status404NotFound => "request.not_found",
         StatusCodes.Status429TooManyRequests => "auth.too_many_attempts",
         StatusCodes.Status500InternalServerError => "server.error",
         _ => null,
