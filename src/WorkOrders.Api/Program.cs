@@ -22,6 +22,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApplication(CompanyTimeZone.Read(builder.Configuration));
 builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddCookieLogin(builder.Environment);
+builder.Services.AddKeyStorage(builder.Configuration);
 builder.Services.AddLoginRateLimit(builder.Configuration);
 
 // Every error answer gets a code, also the ones the framework writes itself.
@@ -54,8 +55,11 @@ if (app.Environment.IsDevelopmentOrDemo())
 
 // The order of these lines is the order of the checks: 401, 403, 429, then 400 for the antiforgery token.
 // The 400 for the fields of a request comes after them, from the filter on the group below.
+app.UseSecurityHeaders();
+app.UseForwardedHeadersFromKnownProxies();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseWebApp();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

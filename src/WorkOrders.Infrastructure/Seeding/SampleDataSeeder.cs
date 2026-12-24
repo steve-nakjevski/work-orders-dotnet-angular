@@ -201,6 +201,7 @@ internal sealed class SampleDataSeeder(
         AddLabour(job, technician);
         if (job.Target != WorkOrderStatus.InProgress)
         {
+            AddPartFromStock(job, technician);
             Finish(job, technician);
         }
     }
@@ -262,6 +263,21 @@ internal sealed class SampleDataSeeder(
         var hours = Pick([0.5m, 0.75m, 1m, 1.25m, 1.5m, 2m, 2.5m]);
         Must(job.Order.AddLine(
             LineKind.Labour, Pick(job.Appliance.Work), hours, SampleCatalog.HourlyRate, technician));
+    }
+
+    /// <summary>
+    /// Not every part has to be ordered. Together with the orders that waited for one,
+    /// about half of the finished orders have a part line.
+    /// </summary>
+    private void AddPartFromStock(Job job, User technician)
+    {
+        if (job.Order.Lines.Any(line => line.Kind == LineKind.Part) || _random.Next(100) >= 30)
+        {
+            return;
+        }
+
+        var part = Pick(job.Appliance.Parts);
+        Must(job.Order.AddLine(LineKind.Part, part.Description, _random.Next(1, 3), part.Price, technician));
     }
 
     private static void Finish(Job job, User technician)
