@@ -10,6 +10,32 @@ export interface ApiError {
   retryAfterSeconds: number | null;
 }
 
+/**
+ * A request for a file gets every answer as a file, also the problem of a refused one.
+ * This reads the problem out of it first.
+ */
+export async function apiErrorOfFile(error: unknown): Promise<ApiError> {
+  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) {
+    return apiErrorOf(error);
+  }
+
+  const problem = await error.error.text().then(
+    (text) => asJson(text),
+    () => null,
+  );
+  return apiErrorOf(
+    new HttpErrorResponse({ error: problem, headers: error.headers, status: error.status }),
+  );
+}
+
+function asJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 export function apiErrorOf(error: unknown): ApiError {
   if (!(error instanceof HttpErrorResponse)) {
     return { status: 0, code: null, message: null, fieldErrors: {}, retryAfterSeconds: null };
