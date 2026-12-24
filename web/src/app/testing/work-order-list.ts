@@ -10,10 +10,12 @@ import { of } from 'rxjs';
 import { provideApi } from '../core/api';
 import { Paged } from '../core/paged.model';
 import { CurrentUser } from '../core/user.model';
+import { Customer } from '../customers/customer.model';
 import { Technician, WorkOrderListItem } from '../work-orders/work-order.model';
 import { WorkOrderList } from '../work-orders/work-order-list';
 import {
   BlankPage,
+  CUSTOMERS_URL,
   manager,
   nextRequestTo,
   ORDERS_URL,
@@ -30,6 +32,15 @@ export const staff: Technician[] = [
   { id: NORA, displayName: 'Nora Falk' },
   { id: TIMO, displayName: 'Timo Berg' },
 ];
+
+export const bakery: Customer = {
+  id: BAKERY,
+  name: 'Bakery Sommer',
+  phone: '030 555 01 01',
+  email: null,
+  address: null,
+  isArchived: false,
+};
 
 export const order = (changes: Partial<WorkOrderListItem> = {}): WorkOrderListItem => ({
   id: '5c1f0a9e-8d7c-4b6a-9f5e-4d3c2b1a0f9e',
@@ -83,12 +94,14 @@ export class ListPage extends Page {
 
   /**
    * Opens the list and leaves its request for orders open. A manager's page also asks for the
-   * technicians. Pass null as the answer to leave that request open too.
+   * technicians, and for the customer when the address names one. Pass null as an answer to
+   * leave that request open too.
    */
   static async open(
     url = '/work-orders',
     user: CurrentUser = manager,
     technicians: Technician[] | null = staff,
+    customer: Customer | null = bakery,
   ): Promise<ListPage> {
     await startLoggedIn(user);
     // The app does this when it starts. Without it the Back button changes the address in a test
@@ -97,6 +110,9 @@ export class ListPage extends Page {
     const list = new ListPage(await RouterTestingHarness.create(url));
     if (user.role === 'manager' && technicians) {
       (await nextRequestTo(TECHNICIANS_URL)).flush(technicians);
+    }
+    if (user.role === 'manager' && customer) {
+      await answerCustomerOf(url, customer);
     }
     return list;
   }
@@ -130,8 +146,10 @@ export class ListPage extends Page {
     return request;
   }
 
+  /** Goes to another address as a manager, whose page looks up a customer the address names. */
   async goTo(url: string): Promise<TestRequest> {
     await this.harness.navigateByUrl(url);
+    await answerCustomerOf(url, bakery);
     return this.answer();
   }
 
@@ -155,6 +173,13 @@ export class ListPage extends Page {
     return Array.from(
       this.root.querySelectorAll('.message[role="status"], .message [role="status"]'),
     ).map((item) => textOf(item));
+  }
+}
+
+async function answerCustomerOf(url: string, customer: Customer): Promise<void> {
+  const id = new URLSearchParams(url.split('?')[1]).get('customerId');
+  if (id) {
+    (await nextRequestTo(`${CUSTOMERS_URL}/${id}`)).flush(customer);
   }
 }
 

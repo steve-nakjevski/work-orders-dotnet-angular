@@ -97,14 +97,6 @@
     </mat-form-field>
   }
 
-  @for (date of dates; track date.name) {
-    <mat-form-field>
-      <mat-label>{{ date.label }}</mat-label>
-      <input matInput type="date" [formControlName]="date.name" min="2000-01-01" max="2100-12-31" />
-      <mat-error>Enter a date from 2000 to 2100.</mat-error>
-    </mat-form-field>
-  }
-
   <mat-checkbox formControlName="overdue">Overdue only</mat-checkbox>
 
   <button
@@ -116,4 +108,23 @@
   >
     Clear filters
   </button>
+
+  <details class="more" [open]="moreOpen()">
+    <summary>More filters</summary>
+    <div class="dates">
+      @for (date of dates; track date.name) {
+        <mat-form-field>
+          <mat-label>{{ date.label }}</mat-label>
+          <input
+            matInput
+            type="date"
+            [formControlName]="date.name"
+            min="2000-01-01"
+            max="2100-12-31"
+          />
+          <mat-error>Enter a date from 2000 to 2100.</mat-error>
+        </mat-form-field>
+      }
+    </div>
+  </details>
 </form>

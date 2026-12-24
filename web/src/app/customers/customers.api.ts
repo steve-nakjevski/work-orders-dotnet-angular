@@ -19,4 +19,9 @@ export class CustomersApi {
       })
       .pipe(map((page) => page.items));
   }
+
+  /** Only a manager may ask. */
+  get(id: string): Observable<Customer> {
+    return this.http.get<Customer>(`/api/customers/${id}`);
+  }
 }
