@@ -9,7 +9,10 @@ export interface ArchiveDialogData {
   send: () => Promise<Outcome>;
 }
 
-/** Asks before a customer is archived. It sends the change itself and stays open until it worked. */
+/**
+ * Asks before a customer is archived. It sends the change itself and stays open until it worked.
+ * It closes with true when the customer is archived or gone.
+ */
 @Component({
   selector: 'app-archive-dialog',
   imports: [MatButtonModule, MatDialogModule, SaveProblem],
@@ -29,7 +32,7 @@ export interface ArchiveDialogData {
 })
 export class ArchiveDialog {
   protected readonly data = inject<ArchiveDialogData>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<ArchiveDialog>);
+  private readonly ref = inject(MatDialogRef<ArchiveDialog, boolean>);
 
   protected readonly sending = signal(false);
   protected readonly problem = signal<Outcome | null>(null);
@@ -45,7 +48,7 @@ export class ArchiveDialog {
     this.sending.set(false);
 
     if (outcome.kind === 'ok' || outcome.kind === 'gone') {
-      this.ref.close();
+      this.ref.close(true);
     } else {
       this.problem.set(problemOf(outcome));
     }

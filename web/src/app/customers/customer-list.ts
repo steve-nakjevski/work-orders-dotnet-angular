@@ -1,4 +1,13 @@
-import { Component, computed, DestroyRef, effect, inject, linkedSignal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -45,6 +54,8 @@ export class CustomerList {
 
   protected readonly filters = computed(() => fromParams(this.params()));
   private readonly searchInAddress = computed(() => this.filters().search);
+
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly searchMax = SEARCH_MAX;
@@ -114,7 +125,18 @@ export class CustomerList {
 
   protected askToArchive(customer: Customer): void {
     const data: ArchiveDialogData = { name: customer.name, send: () => this.archive(customer) };
-    this.dialog.open(ArchiveDialog, { data, width: '420px' });
+    const question = this.dialog.open<ArchiveDialog, ArchiveDialogData, boolean>(ArchiveDialog, {
+      data,
+      width: '420px',
+    });
+
+    // The dialog gives the focus back to the Archive button, and that button goes with the
+    // customer. The heading stays.
+    question.afterClosed().subscribe((archived) => {
+      if (archived) {
+        this.heading().nativeElement.focus();
+      }
+    });
   }
 
   /** A customer that is gone is not in the next list either, so that loads again too. */

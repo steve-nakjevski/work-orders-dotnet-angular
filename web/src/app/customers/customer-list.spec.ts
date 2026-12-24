@@ -355,6 +355,8 @@ describe('CustomerList', () => {
   describe('Archive', () => {
     beforeEach(async () => {
       page = await CustomersPage.show();
+      // A click of a user puts the focus on the button. A click from code does not.
+      page.actions('Bakery Sommer')['Archive'].focus();
       page.actions('Bakery Sommer')['Archive'].click();
       await page.rest();
     });
@@ -370,6 +372,22 @@ describe('CustomerList', () => {
       await page.dialog.click('Back');
 
       expect(page.dialog.isOpen).toBe(false);
+    });
+
+    it('moves the focus to the heading after archiving, because the button is gone', async () => {
+      await page.press(page.dialog.button('Archive'));
+      (await nextRequestTo(ARCHIVE_URL)).flush({ ...bakery, isArchived: true });
+      await settle();
+      await page.answer(customers([hotel]));
+
+      expect(document.activeElement).toBe(page.root.querySelector('h1'));
+    });
+
+    it('leaves the focus on the button when the question is left with Back', async () => {
+      await page.dialog.click('Back');
+      await page.rest();
+
+      expect(document.activeElement).toBe(page.actions('Bakery Sommer')['Archive']);
     });
 
     it('archives the customer, closes the question and loads the list again', async () => {
