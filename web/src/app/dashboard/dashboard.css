@@ -3,10 +3,10 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-/* Two cards fit next to each other on a phone, and six on a wide screen. */
+/* Two cards fit next to each other on a phone. On a wide screen the cards share the full width. */
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
