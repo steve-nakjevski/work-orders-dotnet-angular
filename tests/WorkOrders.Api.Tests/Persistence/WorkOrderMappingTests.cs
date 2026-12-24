@@ -50,9 +50,11 @@ public sealed class WorkOrderMappingTests(ApiFixture fixture)
         var note = Assert.Single(loaded.Notes);
         Assert.Equal("The customer is in after 14:00.", note.Text);
         Assert.Equal(data.Manager.Id, note.AuthorId);
+
+        // All rows of this order have the same time, so only the set is compared, not the order.
         Assert.Equal(
-            [HistoryAction.Create, HistoryAction.Assign, HistoryAction.Start, HistoryAction.Complete],
-            loaded.History.OrderBy(entry => entry.Id).Select(entry => entry.Action));
+            new[] { HistoryAction.Create, HistoryAction.Assign, HistoryAction.Start, HistoryAction.Complete }.Order(),
+            loaded.History.Select(entry => entry.Action).Order());
         var assigned = loaded.History.Single(entry => entry.Action == HistoryAction.Assign);
         Assert.Equal(WorkOrderStatus.New, assigned.FromStatus);
         Assert.Equal(WorkOrderStatus.Assigned, assigned.ToStatus);
