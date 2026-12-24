@@ -109,7 +109,17 @@ internal sealed class Shop(ApiFixture fixture, TestLogin manager, TestLogin tech
         return order;
     }
 
-    public Task SaveAsync(params object[] entities) => fixture.SaveAsync(entities);
+    /// <summary>
+    /// Saves one entity at a time. The database hands out the order numbers, and one save
+    /// for all of them doesn't promise that they follow the order of the arguments.
+    /// </summary>
+    public async Task SaveAsync(params object[] entities)
+    {
+        foreach (var entity in entities)
+        {
+            await fixture.SaveAsync(entity);
+        }
+    }
 
     public static void Must(Result result) => Assert.True(result.IsSuccess, result.Error?.Code);
 }
