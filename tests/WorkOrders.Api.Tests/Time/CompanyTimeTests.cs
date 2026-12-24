@@ -41,9 +41,4 @@ public sealed class CompanyTimeTests
 
         Assert.Equal(TimeSpan.FromHours(hours), length);
     }
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }
