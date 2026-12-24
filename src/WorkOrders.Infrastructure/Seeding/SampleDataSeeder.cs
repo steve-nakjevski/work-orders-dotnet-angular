@@ -29,6 +29,8 @@ internal sealed class SampleDataSeeder(
 
     // A fixed seed gives the same data on every run. Only the dates move, because they count back from today.
     private readonly Random _random = new(4711);
+    private int _openOrders;
+    private int _overdueOwed;
 
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
@@ -131,19 +133,48 @@ internal sealed class SampleDataSeeder(
         var appliance = withLongTitle ? SampleCatalog.Appliances[0] : Pick(SampleCatalog.Appliances);
         var title = withLongTitle ? SampleCatalog.LongTitle : Pick(appliance.Problems);
         var manager = Pick(managers);
-        DateOnly? dueDate = _random.Next(100) < 15
-            ? null
-            : DateOnly.FromDateTime(createdAt.UtcDateTime).AddDays(_random.Next(2, 15));
+        var target = PickStatus((hours.Latest - createdAt).TotalDays);
 
         var order = Must(WorkOrder.Create(
             customer, title, Pick(SampleCatalog.Descriptions), Pick(appliance.Models),
-            Pick(Enum.GetValues<Priority>()), dueDate, manager, createdAt));
+            Pick(Enum.GetValues<Priority>()), DueDate(createdAt, hours.Latest, target), manager, createdAt));
 
-        var target = PickStatus((hours.Latest - createdAt).TotalDays);
         var cancelAfter = _random.Next(3);
         WorkOn(new Job(order, appliance, manager, target, cancelAfter, new StepClock(createdAt, hours, _random)), technicians);
 
         return order;
+    }
+
+    /// <summary>
+    /// An order that is still open is due around today, and every fourth one of them is overdue.
+    /// With a due date a few days after the creation, every open order older than two weeks would be late.
+    /// A due date is never before the day the order was created.
+    /// </summary>
+    private DateOnly? DueDate(DateTimeOffset createdAt, DateTimeOffset now, WorkOrderStatus target)
+    {
+        var created = DateOnly.FromDateTime(company.ClockAt(createdAt));
+        var today = DateOnly.FromDateTime(company.ClockAt(now));
+        var staysOpen = target is not (WorkOrderStatus.Completed or WorkOrderStatus.Closed or WorkOrderStatus.Cancelled);
+
+        if (staysOpen && ++_openOrders % 4 == 0)
+        {
+            _overdueOwed++;
+        }
+
+        // An order created today can't be overdue. The next open order is overdue in its place.
+        if (staysOpen && _overdueOwed > 0 && created < today)
+        {
+            _overdueOwed--;
+            var earliest = created > today.AddDays(-10) ? created : today.AddDays(-10);
+            return earliest.AddDays(_random.Next(today.DayNumber - earliest.DayNumber));
+        }
+
+        if (_random.Next(100) < 15)
+        {
+            return null;
+        }
+
+        return staysOpen ? today.AddDays(_random.Next(15)) : created.AddDays(_random.Next(2, 15));
     }
 
     /// <summary>Takes the order step by step to its target status and stops there.</summary>
