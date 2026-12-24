@@ -41,12 +41,27 @@ public sealed class ApiFixture : IAsyncLifetime
             }
         });
 
+    /// <summary>A new empty database in the same container, for tests that need to start from nothing.</summary>
+    public async Task<string> CreateDatabaseAsync(string name)
+    {
+        var created = await _database.ExecScriptAsync(
+            $"CREATE DATABASE {name};", TestContext.Current.CancellationToken);
+        Assert.True(created.ExitCode == 0, created.Stderr);
+
+        const string defaultDatabase = "Database=postgres";
+        Assert.Contains(defaultDatabase, ConnectionString);
+        return ConnectionString.Replace(defaultDatabase, $"Database={name}");
+    }
+
     public async ValueTask InitializeAsync()
     {
         await _database.StartAsync(TestContext.Current.CancellationToken);
 
         // All tests reach the API from the same address, so the default of 10 logins a minute would stop them.
-        _factory = CreateFactory(ConnectionString, settings: ("Login:AttemptsPerMinute", "100000"));
+        // The tests bring their own data, so the shared database starts without the sample data.
+        _factory = CreateFactory(
+            ConnectionString,
+            settings: [("Login:AttemptsPerMinute", "100000"), ("SampleData:Enabled", "false")]);
 
         // Starts the API now, so the database has its tables before the first test runs.
         _ = _factory.Server;

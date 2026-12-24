@@ -7,6 +7,7 @@ using WorkOrders.Application;
 using WorkOrders.Application.Auth;
 using WorkOrders.Infrastructure.Identity;
 using WorkOrders.Infrastructure.Persistence;
+using WorkOrders.Infrastructure.Seeding;
 
 namespace WorkOrders.Infrastructure;
 
@@ -31,6 +32,7 @@ public static class DependencyInjection
             })
             .AddEntityFrameworkStores<AppDbContext>();
         services.AddScoped<ICredentialCheck, IdentityCredentialCheck>();
+        services.AddScoped<SampleDataSeeder>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: TimeSpan.FromSeconds(3));

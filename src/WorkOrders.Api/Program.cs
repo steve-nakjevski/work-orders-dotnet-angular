@@ -38,6 +38,10 @@ var isLocal = app.Environment.IsDevelopment() || app.Environment.IsEnvironment("
 if (isLocal)
 {
     await app.Services.ApplyMigrationsAsync(app.Lifetime.ApplicationStopping);
+    if (app.Configuration.GetValue("SampleData:Enabled", true))
+    {
+        await app.Services.SeedSampleDataAsync(app.Environment.EnvironmentName, app.Lifetime.ApplicationStopping);
+    }
 }
 
 // The order of these lines is the order of the checks: 401, 403, 429, then 400 for the antiforgery token.

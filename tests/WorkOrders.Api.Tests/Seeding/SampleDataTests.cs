@@ -1,0 +1,230 @@
+using System.Net;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using WorkOrders.Api.Tests.Auth;
+using WorkOrders.Domain;
+using WorkOrders.Infrastructure.Persistence;
+using WorkOrders.Infrastructure.Seeding;
+
+namespace WorkOrders.Api.Tests.Seeding;
+
+/// <summary>One API on its own empty database. Starting it in Development applies the migrations and adds the sample data.</summary>
+public sealed class SeededApi(ApiFixture fixture) : IAsyncLifetime
+{
+    private WebApplicationFactory<Program>? _factory;
+
+    public WebApplicationFactory<Program> Factory =>
+        _factory ?? throw new InvalidOperationException("The fixture is not started.");
+
+    public async ValueTask InitializeAsync()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync("seeded");
+        _factory = fixture.CreateFactory(connectionString);
+        _ = _factory.Server;
+    }
+
+    public ValueTask DisposeAsync() => _factory?.DisposeAsync() ?? ValueTask.CompletedTask;
+}
+
+public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassFixture<SeededApi>
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Has_2_managers_5_technicians_40_customers_and_300_orders()
+    {
+        await using var scope = api.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.Equal(2, await db.DomainUsers.CountAsync(user => user.Role == Role.Manager, Cancellation));
+        Assert.Equal(5, await db.DomainUsers.CountAsync(user => user.Role == Role.Technician, Cancellation));
+        Assert.Equal(7, await db.Users.CountAsync(Cancellation));
+        Assert.Equal(40, await db.Customers.CountAsync(Cancellation));
+        Assert.Equal(300, await db.WorkOrders.CountAsync(Cancellation));
+    }
+
+    [Fact]
+    public async Task Every_login_email_is_an_example_address()
+    {
+        await using var scope = api.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var emails = await db.Users.Select(account => account.Email!).ToListAsync(Cancellation);
+        var customerEmails = await db.Customers
+            .Where(customer => customer.Email != null)
+            .Select(customer => customer.Email!)
+            .ToListAsync(Cancellation);
+
+        Assert.All(emails.Concat(customerEmails), email => Assert.EndsWith("example.com", email));
+    }
+
+    [Fact]
+    public async Task Has_orders_in_every_status()
+    {
+        var orders = await LoadOrdersAsync();
+
+        foreach (var status in Enum.GetValues<WorkOrderStatus>())
+        {
+            Assert.Contains(orders, order => order.Status == status);
+        }
+    }
+
+    [Fact]
+    public async Task The_orders_cover_the_last_12_months_up_to_this_week()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var orders = await LoadOrdersAsync();
+
+        Assert.All(orders, order => Assert.InRange(order.CreatedAt, now.AddDays(-366), now));
+        Assert.Contains(orders, order => order.CreatedAt < now.AddDays(-330));
+        Assert.Contains(orders, order => order.CreatedAt > now.AddDays(-7));
+        Assert.Contains(orders, order => order.CompletedAt > now.AddDays(-30));
+    }
+
+    [Fact]
+    public async Task The_order_numbers_follow_the_creation_dates()
+    {
+        var orders = await LoadOrdersAsync();
+
+        var byNumber = orders.OrderBy(order => order.Number).Select(order => order.CreatedAt).ToList();
+
+        Assert.Equal(byNumber.Order(), byNumber);
+    }
+
+    [Fact]
+    public async Task Nothing_in_the_history_is_in_the_future_or_before_the_order()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var orders = await LoadOrdersAsync();
+
+        Assert.All(orders, order =>
+            Assert.All(order.History, entry => Assert.InRange(entry.ChangedAt, order.CreatedAt, now)));
+    }
+
+    [Fact]
+    public async Task Some_orders_are_overdue_some_unassigned_and_some_have_no_due_date()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var orders = await LoadOrdersAsync();
+
+        Assert.InRange(orders.Count(order => order.IsOverdue(today)), 5, 60);
+        Assert.InRange(orders.Count(order => order.IsOpen && order.AssignedTechnicianId is null), 5, 60);
+        Assert.InRange(orders.Count(order => order.DueDate is null), 10, 100);
+    }
+
+    [Fact]
+    public async Task One_order_has_a_title_of_the_full_length()
+    {
+        var orders = await LoadOrdersAsync();
+
+        Assert.Single(orders, order => order.Title.Length == Limits.TitleMax);
+    }
+
+    [Fact]
+    public async Task Every_technician_has_orders_and_some_customers_are_archived()
+    {
+        await using var scope = api.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var orders = await LoadOrdersAsync();
+
+        var technicians = await db.DomainUsers
+            .Where(user => user.Role == Role.Technician)
+            .Select(user => user.Id)
+            .ToListAsync(Cancellation);
+
+        Assert.All(technicians, id => Assert.Contains(orders, order => order.AssignedTechnicianId == id));
+        Assert.InRange(await db.Customers.CountAsync(customer => customer.IsArchived, Cancellation), 1, 5);
+    }
+
+    [Theory]
+    [InlineData("manager@example.com", "manager")]
+    [InlineData("technician@example.com", "technician")]
+    public async Task The_demo_logins_work(string email, string role)
+    {
+        using var client = api.Factory.CreateClient();
+
+        using var response = await client.LoginAsync(email, SampleDataSeeder.DemoPassword);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(role, (await response.ReadJsonAsync()).GetProperty("role").GetString());
+    }
+
+    [Fact]
+    public async Task A_second_run_adds_nothing()
+    {
+        await api.Factory.Services.SeedSampleDataAsync("Development", Cancellation);
+
+        await using var scope = api.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(7, await db.DomainUsers.CountAsync(Cancellation));
+        Assert.Equal(300, await db.WorkOrders.CountAsync(Cancellation));
+    }
+
+    [Fact]
+    public async Task Another_database_gets_the_same_orders()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync("seeded_again");
+        await using var second = fixture.CreateFactory(connectionString);
+
+        var expected = await SummaryAsync(api.Factory.Services);
+        var actual = await SummaryAsync(second.Services);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    public async Task Is_refused_outside_development_and_demo(string environment)
+    {
+        var connectionString = await fixture.CreateDatabaseAsync($"not_seeded_{environment.ToLowerInvariant()}");
+        await using var factory = fixture.CreateFactory(connectionString, environment);
+        await factory.Services.ApplyMigrationsAsync(Cancellation);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => factory.Services.SeedSampleDataAsync(environment, Cancellation));
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.False(await db.DomainUsers.AnyAsync(Cancellation));
+    }
+
+    [Fact]
+    public async Task Starting_in_production_adds_no_data()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync("production_start");
+        await using var factory = fixture.CreateFactory(connectionString, environment: "Production");
+        _ = factory.Server;
+        await factory.Services.ApplyMigrationsAsync(Cancellation);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.False(await db.DomainUsers.AnyAsync(Cancellation));
+    }
+
+    private async Task<List<WorkOrder>> LoadOrdersAsync()
+    {
+        await using var scope = api.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.WorkOrders
+            .AsNoTracking()
+            .Include(order => order.History)
+            .AsSplitQuery()
+            .ToListAsync(Cancellation);
+    }
+
+    private static async Task<List<string>> SummaryAsync(IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var orders = await db.WorkOrders
+            .AsNoTracking()
+            .Include(order => order.Lines)
+            .OrderBy(order => order.Number)
+            .ToListAsync(Cancellation);
+        return orders
+            .Select(order => $"{order.Number} {order.Title} {order.Status} {order.Priority} {order.Total}")
+            .ToList();
+    }
+}
