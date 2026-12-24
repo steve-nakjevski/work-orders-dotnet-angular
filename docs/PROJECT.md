@@ -206,14 +206,14 @@ All paths start with `/api`.
 | GET /health | Health check, including the database (no login needed) |
 
 - Changes to an order or its lines send `version`. A stale version returns 409. DELETE sends `version` in the query string.
-- Every change to an order, its lines or its notes returns the updated order details with the current `version` and `allowedActions`.
+- Every change to an order, its lines or its notes returns the updated order details with the current `version` and `allowedActions`. Creating an order answers 201, every other change 200.
 - `allowedActions` is a list of `{ action, commentRequired }`. The action names are: edit, changeCustomer, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel, addNote, editLines. `POST /work-orders/{id}/status` sends the same names.
 - The customer is changed with `PUT /work-orders/{id}`. Changing it when the order is not New returns 409. The customer is checked before the details, so a refused request changes nothing.
 - Every POST, PUT, PATCH and DELETE needs the antiforgery token, also login. Without a valid token the answer is 400 with code `antiforgery.invalid`.
 - Status codes: 400 antiforgery or invalid input, 401 not logged in, 403 wrong role, 404 not found or not yours, 409 stale version or broken rule, 429 too many login attempts, with `Retry-After`.
 - Checks run in this order: 401, 403, 400 (antiforgery and the shape of the request, before any database read), 404, 409 stale version, 409 broken rule.
 - One exception: `work_order.role_not_allowed` is decided by the order itself, so the order is loaded first. A technician who tries a manager-only action on another technician's order still gets 404, not 403.
-- An unknown customer or technician id in a request body returns 400. So does an export above the limit. Both are checked after the 404.
+- An unknown customer or technician id in a request body returns 400, with the field in `errors`. So does an export above the limit. Both are checked after the 404. For a change to an order, the id is also checked after the stale version, because the 404 and the stale version come from the same step, loading the order.
 - A new order for an archived customer returns 409.
 - An address that doesn't exist returns 401 without a login and 404 with one.
 - Login checks run in this order: 429, 400, 401. A wrong email, a wrong password, a locked account and an inactive user get the same 401 and the same message.
