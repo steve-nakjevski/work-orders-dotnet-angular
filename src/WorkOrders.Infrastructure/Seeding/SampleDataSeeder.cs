@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using WorkOrders.Application;
 using WorkOrders.Domain;
 using WorkOrders.Infrastructure.Identity;
 using WorkOrders.Infrastructure.Persistence;
+using WorkOrders.Infrastructure.Persistence.Configurations;
 
 namespace WorkOrders.Infrastructure.Seeding;
 
@@ -17,12 +19,14 @@ internal sealed class SampleDataSeeder(
     UserManager<LoginAccount> accounts,
     TimeProvider time,
     CompanyTime company,
-    IHostEnvironment environment)
+    IHostEnvironment environment,
+    IConfiguration configuration)
 {
     /// <summary>The password of every sample login. It opens nothing but sample data.</summary>
     public const string DemoPassword = "Demo-1234";
 
-    private const int OrderCount = 300;
+    private const int DefaultOrderCount = 300;
+    private const int OrdersPerSave = 1000;
     private const int CustomerCount = 40;
     private const int ArchivedCustomers = 3;
     private const int DaysBack = 365;
@@ -45,6 +49,7 @@ internal sealed class SampleDataSeeder(
             return;
         }
 
+        var orderCount = configuration.GetValue("SampleData:Orders", DefaultOrderCount);
         var now = time.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
@@ -57,24 +62,37 @@ internal sealed class SampleDataSeeder(
 
         var hours = new WorkingHours(company, now);
         var today = DateOnly.FromDateTime(company.ClockAt(now));
-        var createdDates = Enumerable.Range(0, OrderCount)
+        var createdDates = Enumerable.Range(0, orderCount)
             .Select(_ => hours.On(today.AddDays(-_random.Next(DaysBack)), _random.Next(WorkingHours.Minutes)))
             .Order()
             .ToList();
-        var longTitleAt = OrderCount - 20;
+        var longTitleAt = orderCount - 20;
 
-        for (var index = 0; index < OrderCount; index++)
+        foreach (var indexes in Enumerable.Range(0, orderCount).Chunk(OrdersPerSave))
         {
-            var order = NewOrder(
-                createdDates[index], hours, Pick(customers), managers, technicians, withLongTitle: index == longTitleAt);
+            foreach (var index in indexes)
+            {
+                var order = NewOrder(
+                    createdDates[index], hours, Pick(customers), managers, technicians, withLongTitle: index == longTitleAt);
 
-            // One save for each order. In one batch the database would hand out the numbers
-            // in an order of its own, and they should follow the creation dates.
-            db.WorkOrders.Add(order);
+                // The numbers follow the creation dates. In one save the database would hand them out
+                // in an order of its own, so they are set here.
+                db.Entry(order).Property(added => added.Number).CurrentValue = index + 1;
+                db.WorkOrders.Add(order);
+            }
+
             await db.SaveChangesAsync(cancellationToken);
+
+            // Without this every save would look through all the orders of the saves before it.
+            db.ChangeTracker.Clear();
         }
 
+        // The next order goes on after the last number set above.
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT setval({WorkOrderConfiguration.NumberSequence}, {orderCount})", cancellationToken);
+
         // Archived last, because an archived customer can't get a new order.
+        db.Customers.AttachRange(customers);
         foreach (var customer in customers.Take(ArchivedCustomers))
         {
             customer.Archive();

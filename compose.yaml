@@ -24,6 +24,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Demo
       ConnectionStrings__Default: Host=db;Port=5432;Database=workorders;Username=workorders;Password=workorders
       DataProtection__KeysPath: /keys
+      SampleData__Orders: ${SAMPLE_ORDERS:-300}
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
     volumes:
