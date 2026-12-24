@@ -56,6 +56,7 @@ if (app.Environment.IsDevelopmentOrDemo())
 // The 400 for the fields of a request comes after them, from the filter on the group below.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseWebApp();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
