@@ -14,7 +14,8 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("The connection string 'Default' is not set.");
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddApplication();
+builder.Services.AddApplication(
+    TimeZoneInfo.FindSystemTimeZoneById(builder.Configuration["Company:TimeZone"] ?? "Europe/Berlin"));
 builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddCookieLogin(builder.Environment);
 builder.Services.AddLoginRateLimit(builder.Configuration);
