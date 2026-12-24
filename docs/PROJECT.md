@@ -330,7 +330,7 @@ Api  ->  Application  ->  Domain
 - Lockout after 5 failed attempts, for 15 minutes.
 - Rate limit on the login endpoint: 10 attempts per minute for each IP address, then 429.
 - Both limits are settings.
-- The rate limit counts by the address the request comes from. Behind a proxy that is the address of the proxy. Reading the forwarded headers is open for Phase 7, together with the full Compose setup.
+- The rate limit counts by the address the request comes from. Behind a proxy that is the address of the proxy, unless the proxy is named in `ForwardedHeaders:KnownProxies`. Only then the app reads `X-Forwarded-For` and `X-Forwarded-Proto`, and only the last address, the one the proxy wrote. The list is empty by default, so a made-up header changes nothing.
 - Cookie: HttpOnly, SameSite=Strict. Secure follows the request only in Development and Demo. In every other environment it is always Secure. The two antiforgery cookies follow the same rule.
 - The login lasts 8 hours and is renewed while the user works. It ends after 8 hours without use.
 - The API returns 401 or 403, never a redirect to a login page.
@@ -348,10 +348,15 @@ Api  ->  Application  ->  Domain
 ### Running the app
 
 - One Docker image: ASP.NET Core serves the API and the built Angular files.
-- Every address needs a login unless it says otherwise, also one that doesn't exist. The Angular files and the page addresses must open without a login, so they need an exception from that rule. This is open for Phase 7.
-- The date filters and the overdue rule need the time zone data for `Company:TimeZone`. The container must have it. This is open for Phase 7, with a test or a check that `Europe/Berlin` works in the container.
-- The container has no fonts installed. The Excel export uses fixed column widths so that it doesn't need any. This is open for Phase 7: test the export in the container, without fonts.
-- `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data.
+- Every address needs a login unless it says otherwise, also one that doesn't exist. The Angular files and the page addresses are the exception: a GET outside `/api` is answered before the login check. An address without a file ending gets `index.html`, so a page opens from its address. A missing file answers 404, and an unknown `/api` address answers 401 or 404 as JSON. Neither ever gets the Angular page.
+- `index.html` and files without a hash in the name are sent with `no-cache`. Files with a hash in the name are cached for a year.
+- Every answer has `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options`. Outside Development it also has a Content-Security-Policy that allows scripts, styles, images and requests from the app's own address only. Inline styles are allowed, because Angular adds the component styles that way. Inline scripts are not. Development leaves the policy out, because the API page loads its script from another host.
+- The app doesn't send HSTS and doesn't redirect to HTTPS. TLS ends at the proxy in front of it, and both belong there.
+- The Data Protection keys sign the login cookie. With `DataProtection:KeysPath` set they are kept in that folder, and Compose puts a volume there, so a new container doesn't log everyone out. They are not encrypted in the volume.
+- The container runs as a user without root rights.
+- The date filters and the overdue rule need the time zone data for `Company:TimeZone`. The app refuses to start when .NET or PostgreSQL doesn't know the zone, so a container that starts has it. The Playwright tests open the monthly report in the container.
+- The container has no fonts installed. The Excel export uses fixed column widths so that it doesn't need any. A Playwright test downloads the export from the container.
+- `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data. The app waits until the database is healthy. It is on http://localhost:8080, open on 127.0.0.1 only.
 - Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off.
 - Applying migrations at startup is only for Development and Demo. The README explains using a migration bundle in production.
 
@@ -387,7 +392,7 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 | API integration tests | Main path, permissions, validation, stale version, filters and paging for each endpoint |
 | Report tests | Month borders in the company time zone, reopened orders, several lines per order, technicians with no orders |
 | Angular unit tests | Filters to URL and back, form validation, error states |
-| Playwright | Against the real app with the real API and database. Manager creates and assigns an order. Technician starts and completes it. Manager closes it. Technician can't open another technician's order. |
+| Playwright | Against the real app with the real API and database. Manager creates and assigns an order. Technician starts and completes it. Manager closes it. Technician can't open another technician's order. The Excel file downloads. A page opens from its address. Every test makes its own order, and any error in the browser console fails it. |
 | Browser demo smoke test | The demo build opens and shows the work order list |
 
 There is no coverage target. Every rule in this document has a test.

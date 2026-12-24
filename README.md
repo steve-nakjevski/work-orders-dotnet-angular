@@ -30,15 +30,28 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 - The dashboard as the start page: open orders by status, overdue, and completed this month. Each number opens the list it counts. A technician gets the numbers of their own orders.
 - The Excel export of the work order list, for managers. It takes the filters and the sort of the screen, up to 10,000 orders.
 - The monthly report, for managers: per technician the completed orders, the average hours from created to completed, the late ones, and the labour and parts totals. The query is hand-written SQL.
-- GitHub Actions that run build, tests, lint and format checks.
-
-## What you need
-
-- .NET SDK 11
-- Node 26
-- Docker
+- The whole app in Docker: one image with the API and the built Angular files, started with one command.
+- Security headers with a Content-Security-Policy on every answer.
+- Playwright tests that drive the app in Docker through a real browser.
+- GitHub Actions that run build, tests, lint, format checks and the Playwright tests.
 
 ## Run it
+
+You need Docker.
+
+```
+docker compose up --build
+```
+
+Open http://localhost:8080 and log in with one of the logins below.
+
+This builds one image with the API and the Angular app, starts PostgreSQL, waits until it is healthy and starts the app in the Demo environment. The first start creates the tables and adds the sample data. Both happen only in the Development and Demo environments. `docker compose down -v` removes the data, and the next start creates it again.
+
+The app and the database are open on 127.0.0.1 and nowhere else. The database password in `compose.yaml` is for local use only.
+
+## Work on it
+
+You need .NET SDK 11, Node 26 and Docker.
 
 ```
 docker compose up -d db
@@ -49,10 +62,6 @@ npm --prefix web start
 
 The API listens on http://localhost:5080 and the Angular app on http://localhost:4200. The Angular dev server passes `/api` on to the API, so http://localhost:4200/api/health answers `Healthy`.
 
-The first start creates the tables and adds the sample data. Both happen only in the Development and Demo environments. `docker compose down -v` removes the data, and the next start creates it again.
-
-The database password in `compose.yaml` is for local use only. The database port is open on 127.0.0.1 and nowhere else.
-
 ## Log in
 
 | Email | Role |
@@ -62,7 +71,6 @@ The database password in `compose.yaml` is for local use only. The database port
 
 The password for all sample logins is `Demo-1234`. It exists only in the sample data, and the seeder refuses to run outside Development and Demo.
 
-Open http://localhost:4200 and log in with one of them.
 
 ## Endpoints
 
@@ -116,6 +124,43 @@ dotnet ef migrations add <Name> --project src/WorkOrders.Infrastructure --startu
 
 In Development and Demo the app applies migrations when it starts. In every other environment it does not.
 
+## Production
+
+The Compose file is for a demo on one machine. For a real installation I would change these things.
+
+**Migrations.** The app doesn't change the database by itself. Build a migration bundle, one program that holds all migrations:
+
+```
+dotnet tool restore
+dotnet ef migrations bundle --project src/WorkOrders.Infrastructure --startup-project src/WorkOrders.Infrastructure --self-contained --target-runtime linux-x64 --output migrate
+```
+
+Run it against the database before the new version of the app starts. It applies only the migrations the database doesn't have yet:
+
+```
+./migrate --connection "$CONNECTION_STRING"
+```
+
+The connection string comes from the environment of the release job and is not stored in the repository. The database user of the bundle may change tables. The user of the app only needs to read and write rows.
+
+**Settings.** They are set as environment variables, with `__` in place of `:`.
+
+| Setting | Purpose |
+|---|---|
+| `ConnectionStrings:Default` | The database. |
+| `DataProtection:KeysPath` | A folder that outlives the container. The keys in it sign the login cookie. Without it every new container logs everyone out. The keys are not encrypted there, so only the app may read the folder. |
+| `ForwardedHeaders:KnownProxies` | The IP addresses of the proxy in front of the app, as `ForwardedHeaders__KnownProxies__0`. Only from these the app accepts `X-Forwarded-For` and `X-Forwarded-Proto`. Empty by default. Without it the login limit counts all users as one address, the proxy's. |
+| `Company:TimeZone` | The time zone for due dates and the monthly report. |
+
+**HTTPS.** The app speaks HTTP on port 8080. TLS ends at the proxy, and the proxy sends the HSTS header and the redirect to HTTPS. Outside Development and Demo the cookies are always Secure, so the login works only over HTTPS.
+
+## Headers and caching
+
+- `index.html` is sent with `no-cache`, so a new version shows up at the next load. Files with a hash in the name are cached for a year.
+- An address the server doesn't know gets `index.html` when it looks like a page. A missing file answers 404, and an unknown `/api` address answers 401 or 404 as JSON.
+- Every answer has `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`.
+- Outside Development every answer has a Content-Security-Policy: everything comes from the app's own address. Inline styles are allowed, because Angular adds component styles that way. Inline scripts are not.
+
 ## Checks
 
 ```
@@ -126,9 +171,14 @@ npm --prefix web run lint
 npm --prefix web run format:check
 npm --prefix web test
 npm --prefix web run build
+npm --prefix e2e ci
+npm --prefix e2e exec playwright install chromium
+npm --prefix e2e test
 ```
 
 `dotnet test` starts its own PostgreSQL in Docker, so Docker must be running.
+
+`npm --prefix e2e test` builds the image and starts the whole app in Docker under its own project name, on port 8081 with its own database. Then it runs the Playwright tests against it and removes everything again. The database of `docker compose up` is never touched. Each test makes its own order, and an error in the browser console fails the test. The two install lines are needed once.
 
 ## Decisions
 
