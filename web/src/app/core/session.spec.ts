@@ -1,4 +1,3 @@
-import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { NavigationStart, provideRouter, Router } from '@angular/router';
@@ -11,8 +10,10 @@ import {
   manager,
   ME_URL,
   settle,
+  startLoggedIn,
   TOKEN_URL,
 } from '../testing/http';
+import { provideApi } from './api';
 import { Session } from './session';
 
 describe('Session', () => {
@@ -23,7 +24,7 @@ describe('Session', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(),
+        provideApi(),
         provideHttpClientTesting(),
         provideRouter([
           { path: 'login', component: BlankPage },
@@ -38,14 +39,6 @@ describe('Session', () => {
   });
 
   afterEach(() => http.verify());
-
-  async function startLoggedIn(): Promise<void> {
-    const started = session.start();
-    answerToken();
-    await settle();
-    http.expectOne(ME_URL).flush(manager);
-    await started;
-  }
 
   describe('start', () => {
     it('asks for a token and then for the user', async () => {

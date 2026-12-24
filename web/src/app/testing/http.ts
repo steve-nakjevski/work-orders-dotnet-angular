@@ -1,6 +1,7 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Component } from '@angular/core';
+import { Session } from '../core/session';
 
 export const TOKEN_URL = '/api/auth/antiforgery';
 export const ME_URL = '/api/auth/me';
@@ -24,3 +25,25 @@ export function answerToken(): void {
 export function fail(request: TestRequest, status: number, body: object | null = null): void {
   request.flush(body, { status, statusText: 'Error' });
 }
+
+/** Starts the session the way the app does, with this user logged in. */
+export async function startLoggedIn(user: object = manager): Promise<void> {
+  const http = TestBed.inject(HttpTestingController);
+  const started = TestBed.inject(Session).start();
+  answerToken();
+  await settle();
+  http.expectOne(ME_URL).flush(user);
+  await started;
+}
+
+/** Starts the session with nobody logged in. */
+export async function startLoggedOut(): Promise<void> {
+  const http = TestBed.inject(HttpTestingController);
+  const started = TestBed.inject(Session).start();
+  answerToken();
+  await settle();
+  fail(http.expectOne(ME_URL), 401, { code: 'auth.not_logged_in' });
+  await started;
+}
+
+export const technician = { id: 'b2', displayName: 'Timo Berg', role: 'technician' } as const;
