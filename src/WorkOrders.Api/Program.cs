@@ -22,6 +22,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApplication(CompanyTimeZone.Read(builder.Configuration));
 builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddCookieLogin(builder.Environment);
+builder.Services.AddKeyStorage(builder.Configuration);
 builder.Services.AddLoginRateLimit(builder.Configuration);
 
 // Every error answer gets a code, also the ones the framework writes itself.
