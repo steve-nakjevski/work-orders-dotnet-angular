@@ -64,6 +64,19 @@ public sealed class LockoutTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Wrong_passwords_sent_at_the_same_moment_are_all_counted()
+    {
+        var login = await TestLogin.CreateAsync(fixture, Role.Technician);
+        var clients = Enumerable.Range(0, 5).Select(_ => fixture.CreateClient()).ToList();
+
+        var responses = await Task.WhenAll(clients.Select(client => client.LoginAsync(login.Email, WrongPassword)));
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
+        Assert.NotNull(await ReadLockEndAsync(login));
+        clients.ForEach(client => client.Dispose());
+    }
+
+    [Fact]
     public async Task A_successful_login_starts_the_count_again()
     {
         var login = await TestLogin.CreateAsync(fixture, Role.Technician);
