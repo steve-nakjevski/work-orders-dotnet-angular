@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -83,10 +82,8 @@ internal static class AuthSetup
             return;
         }
 
-        var principal = context.Principal;
         var stillGood =
-            Guid.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
-            && Enum.TryParse<Role>(principal?.FindFirstValue(ClaimTypes.Role), out var role)
+            SessionClaims.Read(context.Principal) is var (userId, role)
             && await http.RequestServices
                 .GetRequiredService<CheckSessionHandler>()
                 .HandleAsync(userId, role, http.RequestAborted);
@@ -97,13 +94,4 @@ internal static class AuthSetup
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         }
     }
-
-    /// <summary>What goes into the cookie: who the user is and the role.</summary>
-    public static ClaimsPrincipal ToPrincipal(this CurrentUserResponse user) =>
-        new(new ClaimsIdentity(
-            [
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Role, user.Role.ToString()),
-            ],
-            CookieAuthenticationDefaults.AuthenticationScheme));
 }
