@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Scalar.AspNetCore;
 using WorkOrders.Api.Auth;
 using WorkOrders.Api.Customers;
 using WorkOrders.Api.Errors;
@@ -35,6 +36,8 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
+builder.Services.AddOpenApi();
+
 var app = builder.Build();
 
 // Production gets its schema from a migration bundle, not from the app.
@@ -62,5 +65,13 @@ api.MapAuthEndpoints();
 api.MapTechnicianEndpoints();
 api.MapCustomerEndpoints();
 api.MapWorkOrderEndpoints();
+
+// The API description and a page to try the endpoints, for development only. They need no login,
+// but the endpoints they call do.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
+}
 
 app.Run();
