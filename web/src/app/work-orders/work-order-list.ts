@@ -27,7 +27,7 @@ import { priorityNames, WorkOrderListItem } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
 
 /** Under this width the eight columns of the table get too narrow to read. */
-const NARROW = '(max-width: 899px)';
+const NARROW = '(max-width: 1023px)';
 
 interface SortChoice {
   sort: SortField;
