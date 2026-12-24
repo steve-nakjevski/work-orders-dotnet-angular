@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { Session } from '../core/session';
 import { StatusLabel } from './status-label';
 import { priorityNames, WorkOrderListItem } from './work-order.model';
 
@@ -11,7 +12,11 @@ import { priorityNames, WorkOrderListItem } from './work-order.model';
   styleUrl: './work-order-cards.css',
 })
 export class WorkOrderCards {
+  private readonly session = inject(Session);
+
   readonly orders = input.required<WorkOrderListItem[]>();
 
+  /** A technician's list has only their own orders, so the technician row says nothing. */
+  protected readonly isManager = computed(() => this.session.user()?.role === 'manager');
   protected readonly priorityNames = priorityNames;
 }

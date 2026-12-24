@@ -79,8 +79,10 @@ export class WorkOrderList {
    */
   protected readonly filters = computed(() => {
     const filters = fromParams(this.params());
-    return this.session.user()?.role === 'manager' ? filters : { ...filters, technicianId: null };
+    return this.isManager() ? filters : { ...filters, technicianId: null };
   });
+  /** A technician's list has only their own orders, so the technician column says nothing. */
+  protected readonly isManager = computed(() => this.session.user()?.role === 'manager');
   protected readonly activeFilters = computed(() => countActive(this.filters()));
 
   /** A narrow screen gets cards in place of the table. */

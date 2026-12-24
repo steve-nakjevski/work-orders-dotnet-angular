@@ -11,16 +11,18 @@
           <dt>Customer</dt>
           <dd>{{ order.customerName }}</dd>
         </div>
-        <div>
-          <dt>Technician</dt>
-          <dd>
-            @if (order.technicianName) {
-              {{ order.technicianName }}
-            } @else {
-              <span class="quiet">Not assigned</span>
-            }
-          </dd>
-        </div>
+        @if (isManager()) {
+          <div>
+            <dt>Technician</dt>
+            <dd>
+              @if (order.technicianName) {
+                {{ order.technicianName }}
+              } @else {
+                <span class="quiet">Not assigned</span>
+              }
+            </dd>
+          </div>
+        }
         <div>
           <dt>Priority</dt>
           <dd [class.urgent]="order.priority === 'urgent'">{{ priorityNames[order.priority] }}</dd>

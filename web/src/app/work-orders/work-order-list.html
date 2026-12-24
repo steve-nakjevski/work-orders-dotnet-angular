@@ -48,7 +48,9 @@
               <th mat-sort-header="number">Number</th>
               <th>Title</th>
               <th>Customer</th>
-              <th>Technician</th>
+              @if (isManager()) {
+                <th>Technician</th>
+              }
               <th mat-sort-header="priority">Priority</th>
               <th>Status</th>
               <th mat-sort-header="dueDate">Due date</th>
@@ -61,13 +63,15 @@
                 <td class="nowrap">{{ order.number }}</td>
                 <td>{{ order.title }}</td>
                 <td>{{ order.customerName }}</td>
-                <td class="nowrap">
-                  @if (order.technicianName) {
-                    {{ order.technicianName }}
-                  } @else {
-                    <span class="quiet">Not assigned</span>
-                  }
-                </td>
+                @if (isManager()) {
+                  <td class="nowrap">
+                    @if (order.technicianName) {
+                      {{ order.technicianName }}
+                    } @else {
+                      <span class="quiet">Not assigned</span>
+                    }
+                  </td>
+                }
                 <td [class.urgent]="order.priority === 'urgent'">
                   {{ priorityNames[order.priority] }}
                 </td>

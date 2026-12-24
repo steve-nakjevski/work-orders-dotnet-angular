@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatPaginatorHarness } from '@angular/material/paginator/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { Router } from '@angular/router';
+import { technician } from '../testing/http';
 import {
   ListPage,
   order,
@@ -54,6 +55,14 @@ describe('WorkOrderList on a narrow screen', () => {
 
     expect(list.cards()[0]).toContain('Not assigned');
     expect(list.cards()[0]).not.toContain('Due date');
+  });
+
+  it('has no technician row for a technician', async () => {
+    list = await ListPage.show(paged([order()]), '/work-orders', technician);
+
+    expect(list.cards()[0]).not.toContain('Technician');
+    expect(list.cards()[0]).not.toContain('Timo Berg');
+    expect(list.cards()[0]).toContain('Customer');
   });
 
   it('turns the pages like the table does', async () => {
