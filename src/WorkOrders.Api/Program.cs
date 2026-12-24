@@ -6,6 +6,7 @@ using WorkOrders.Api.Auth;
 using WorkOrders.Api.Customers;
 using WorkOrders.Api.Dashboard;
 using WorkOrders.Api.Errors;
+using WorkOrders.Api.Reports;
 using WorkOrders.Api.Technicians;
 using WorkOrders.Api.WorkOrders;
 using WorkOrders.Application;
@@ -67,6 +68,7 @@ api.MapDashboardEndpoints();
 api.MapTechnicianEndpoints();
 api.MapCustomerEndpoints();
 api.MapWorkOrderEndpoints();
+api.MapReportEndpoints();
 
 // The API description and a page to try the endpoints, for development only. They need no login,
 // but the endpoints they call do.

@@ -5,10 +5,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using WorkOrders.Application;
 using WorkOrders.Application.Auth;
+using WorkOrders.Application.Reports;
 using WorkOrders.Application.WorkOrders;
 using WorkOrders.Infrastructure.Excel;
 using WorkOrders.Infrastructure.Identity;
 using WorkOrders.Infrastructure.Persistence;
+using WorkOrders.Infrastructure.Reports;
 using WorkOrders.Infrastructure.Seeding;
 
 namespace WorkOrders.Infrastructure;
@@ -41,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<ICredentialCheck, IdentityCredentialCheck>();
         services.AddScoped<SampleDataSeeder>();
         services.AddSingleton<IWorkOrderExporter, ExcelWorkOrderExporter>();
+        services.AddScoped<IMonthlyReportQuery, MonthlyReportQuery>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: TimeSpan.FromSeconds(3));
