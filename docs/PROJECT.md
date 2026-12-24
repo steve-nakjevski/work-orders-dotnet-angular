@@ -337,6 +337,7 @@ Api  ->  Application  ->  Domain
 - Angular asks for a new antiforgery token at start, after login and logout, and after a 401, because the token belongs to the user. A 401 can mean the server ended the login, and the old token is refused from then on.
 - A 401 from `/auth/me` at start means "not logged in". It opens the login page without a message.
 - If the API can't be reached at start, Angular shows a message with a Retry button, not an empty page.
+- The pages load on demand. If the file of a page can't be loaded, because a new version has replaced it or the connection is down, Angular shows "This page could not be loaded. Reload to try again." with a Reload button that loads the address the user wanted. The app never reloads by itself.
 - When a login ends while the user works, Angular opens the login page once, also when several requests get a 401 at the same moment. The page says that the login has ended. After the next login the user is back on the page they were on.
 - The return address after login must be inside the app. Anything else opens the start page.
 - Log out lands on the login page also when the login has already ended.
