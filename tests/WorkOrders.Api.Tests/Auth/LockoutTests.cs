@@ -76,6 +76,19 @@ public sealed class LockoutTests(ApiFixture fixture)
         clients.ForEach(client => client.Dispose());
     }
 
+    // Counting gives up after some tries. That is still a wrong password, not a server error.
+    [Fact]
+    public async Task Many_wrong_passwords_at_the_same_moment_all_get_401()
+    {
+        var login = await TestLogin.CreateAsync(fixture, Role.Technician);
+        var clients = Enumerable.Range(0, 40).Select(_ => fixture.CreateClient()).ToList();
+
+        var responses = await Task.WhenAll(clients.Select(client => client.LoginAsync(login.Email, WrongPassword)));
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
+        clients.ForEach(client => client.Dispose());
+    }
+
     [Fact]
     public async Task A_successful_login_starts_the_count_again()
     {
