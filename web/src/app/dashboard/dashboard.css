@@ -1,0 +1,51 @@
+.whose {
+  margin: 0 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* Two cards fit next to each other on a phone, and six on a wide screen. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  text-decoration: none;
+}
+
+a:hover {
+  border-color: var(--mat-sys-primary);
+}
+
+.name {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
+.count {
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-headline-medium);
+}
+
+.message {
+  margin: 24px 0;
+}
+
+.message p {
+  margin: 0 0 12px;
+}

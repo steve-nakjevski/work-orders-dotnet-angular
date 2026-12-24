@@ -15,7 +15,12 @@ export const routes: Routes = [
     component: Shell,
     canActivate: [loggedIn],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'work-orders' },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard),
+        title: title('Dashboard'),
+      },
       {
         path: 'work-orders',
         loadComponent: () => import('./work-orders/work-order-list').then((m) => m.WorkOrderList),

@@ -7,6 +7,7 @@ import { provideApi } from './core/api';
 import { Session } from './core/session';
 import {
   answerToken,
+  LOGIN_URL,
   manager,
   ME_URL,
   nextRequestTo,
@@ -52,6 +53,30 @@ describe('App', () => {
     await fixture.whenStable();
   }
 
+  const noNumbers = {
+    open: [],
+    overdue: 0,
+    completedThisMonth: 0,
+    monthStart: '2026-04-01',
+    monthEnd: '2026-04-30',
+  };
+
+  async function answerDashboard(): Promise<void> {
+    (await nextRequestTo('/api/dashboard')).flush(noNumbers);
+    await fixture.whenStable();
+  }
+
+  async function logIn(): Promise<void> {
+    await page.type('Email', 'manager@example.com');
+    await page.type('Password', 'Demo-1234');
+    await page.click('Log in');
+    await settle();
+    http.expectOne(LOGIN_URL).flush(manager);
+    await settle();
+    answerToken();
+    await settle();
+  }
+
   async function startUnreachable(): Promise<void> {
     const started = TestBed.inject(Session).start();
     http.expectOne(TOKEN_URL).error(new ProgressEvent('error'));
@@ -65,18 +90,52 @@ describe('App', () => {
     await open('/');
     await fixture.whenStable();
 
-    expect(router.url).toBe('/login?returnUrl=%2Fwork-orders');
+    expect(router.url).toBe('/login?returnUrl=%2Fdashboard');
     expect(page.root.querySelector('h1')?.textContent).toBe('Log in');
   });
 
-  it('opens the work orders inside the layout for a user', async () => {
+  it('opens the dashboard inside the layout for a user', async () => {
     await startLoggedIn();
     await open('/');
-    await answerList();
+    await answerDashboard();
 
-    expect(router.url).toBe('/work-orders');
+    expect(router.url).toBe('/dashboard');
     expect(page.root.querySelector('header')?.textContent).toContain('Mara Lind');
-    expect(page.root.querySelector('main h1')?.textContent).toBe('Work orders');
+    expect(page.root.querySelector('main h1')?.textContent).toBe('Dashboard');
+  });
+
+  it('opens the dashboard for a technician too', async () => {
+    await startLoggedIn(technician);
+    await open('/');
+    await answerDashboard();
+
+    expect(router.url).toBe('/dashboard');
+  });
+
+  describe('after a login', () => {
+    beforeEach(startLoggedOut);
+
+    it('opens the dashboard when the user asked for no page', async () => {
+      await open('/login');
+      await fixture.whenStable();
+
+      await logIn();
+      await answerDashboard();
+
+      expect(router.url).toBe('/dashboard');
+    });
+
+    it('opens the page the user asked for, not the dashboard', async () => {
+      await open('/work-orders?status=new');
+      await fixture.whenStable();
+      expect(router.url).toBe('/login?returnUrl=%2Fwork-orders%3Fstatus%3Dnew');
+
+      await logIn();
+      await answerList();
+
+      expect(router.url).toBe('/work-orders?status=new');
+      expect(page.root.querySelector('main h1')?.textContent).toBe('Work orders');
+    });
   });
 
   it('says that a page does not exist, inside the layout', async () => {

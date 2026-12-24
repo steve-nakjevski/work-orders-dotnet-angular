@@ -17,6 +17,9 @@ import { Page } from '../testing/page';
 import { FirstField } from '../core/first-field';
 import { Shell } from './shell';
 
+@Component({ template: '<h1>Dashboard</h1>' })
+class DashboardPage {}
+
 @Component({ template: '<h1>Work orders</h1>' })
 class OrdersPage {}
 
@@ -46,6 +49,7 @@ describe('Shell', () => {
             path: '',
             component: Shell,
             children: [
+              { path: 'dashboard', component: DashboardPage },
               { path: 'work-orders', component: OrdersPage },
               { path: 'customers', component: CustomersPage },
               { path: 'customers/new', component: FormPage },
@@ -90,6 +94,15 @@ describe('Shell', () => {
     expect(page.link('Work orders').getAttribute('aria-current')).toBe('page');
   });
 
+  const links = () =>
+    Array.from(page.root.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
+
+  it('starts the menu with the dashboard', () => {
+    expect(links()).toEqual(['Dashboard', 'Work orders', 'Customers']);
+    expect(page.link('Dashboard').getAttribute('href')).toBe('/dashboard');
+    expect(page.link('Dashboard').getAttribute('aria-current')).toBeNull();
+  });
+
   it('has a link to the customers for a manager', () => {
     expect(page.link('Customers').getAttribute('href')).toBe('/customers');
   });
@@ -98,8 +111,7 @@ describe('Shell', () => {
     await startLoggedIn(technician);
     await harness.fixture.whenStable();
 
-    const links = Array.from(page.root.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Work orders']);
+    expect(links()).toEqual(['Dashboard', 'Work orders']);
   });
 
   it('has a first button that jumps over the navigation to the content', async () => {

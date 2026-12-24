@@ -1,0 +1,29 @@
+<h1>Dashboard</h1>
+
+@if (numbers.status() === 'error') {
+  <div class="message">
+    <p role="alert">The dashboard could not be loaded.</p>
+    <button matButton="outlined" type="button" (click)="numbers.reload()">Retry</button>
+  </div>
+} @else if (numbers.hasValue()) {
+  <p class="whose">
+    @if (isManager()) {
+      All work orders of the company.
+    } @else {
+      Your work orders.
+    }
+  </p>
+
+  <ul class="cards">
+    @for (card of cards(); track card.name) {
+      <li>
+        <a routerLink="/work-orders" [queryParams]="card.list">
+          <span class="name">{{ card.name }}</span>
+          <span class="count">{{ card.count }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="message" role="status">Loading...</p>
+}
