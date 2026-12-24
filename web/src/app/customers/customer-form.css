@@ -1,0 +1,27 @@
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 640px;
+}
+
+p {
+  margin: 0;
+}
+
+:host > button,
+:host > a {
+  display: inline-block;
+  margin-top: 12px;
+}
+
+.note {
+  margin-bottom: 12px;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
