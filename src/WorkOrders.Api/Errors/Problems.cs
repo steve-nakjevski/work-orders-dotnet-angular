@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using WorkOrders.Application;
+using WorkOrders.Application.Auth;
 using WorkOrders.Domain;
 
 namespace WorkOrders.Api.Errors;
@@ -8,7 +10,8 @@ internal static class Problems
 {
     public const string CodeKey = "code";
 
-    public const string AntiforgeryInvalid = "antiforgery.invalid";
+    public static readonly Error AntiforgeryInvalid = new(
+        "antiforgery.invalid", "The antiforgery token is missing or not valid. Reload the page and try again.");
 
     /// <summary>The code for answers that come from the framework, such as a 401 for a missing cookie.</summary>
     public static string? DefaultCode(int? status) => status switch
@@ -22,11 +25,40 @@ internal static class Problems
         _ => null,
     };
 
-    public static ProblemHttpResult FromError(int status, Error error) =>
+    public static ProblemHttpResult FromError(Error error) =>
         TypedResults.Problem(
             detail: error.Message,
-            statusCode: status,
+            statusCode: StatusOf(error),
             extensions: new Dictionary<string, object?> { [CodeKey] = error.Code });
+
+    /// <summary>
+    /// The one place that turns an error into a status, so no endpoint picks its own.
+    /// Everything not named here is a rule the request broke, which is a 409.
+    /// </summary>
+    private static int StatusOf(Error error)
+    {
+        if (error == AntiforgeryInvalid)
+        {
+            return StatusCodes.Status400BadRequest;
+        }
+
+        if (error == AuthErrors.InvalidCredentials)
+        {
+            return StatusCodes.Status401Unauthorized;
+        }
+
+        if (error == WorkOrderErrors.RoleNotAllowed)
+        {
+            return StatusCodes.Status403Forbidden;
+        }
+
+        if (error == RequestErrors.NotFound || error == WorkOrderErrors.LineNotFound)
+        {
+            return StatusCodes.Status404NotFound;
+        }
+
+        return StatusCodes.Status409Conflict;
+    }
 
     /// <summary>400 with the messages for each field, so the form can show them next to it.</summary>
     public static ValidationProblem Validation(IDictionary<string, string[]> errors) =>

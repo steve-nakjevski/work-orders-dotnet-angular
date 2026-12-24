@@ -23,7 +23,7 @@ internal static class AuthEndpoints
             var result = await handler.HandleAsync(request, cancellationToken);
             if (!result.IsSuccess)
             {
-                return Problems.FromError(StatusCodes.Status401Unauthorized, result.Error);
+                return Problems.FromError(result.Error);
             }
 
             await context.SignInAsync(

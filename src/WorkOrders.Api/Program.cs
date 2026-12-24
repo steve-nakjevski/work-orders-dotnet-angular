@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using WorkOrders.Api.Auth;
+using WorkOrders.Api.Customers;
 using WorkOrders.Api.Errors;
 using WorkOrders.Api.Technicians;
 using WorkOrders.Application;
@@ -57,5 +58,6 @@ var api = app.MapGroup("/api").AddEndpointFilter<ValidationFilter>();
 api.MapHealthChecks("/health").AllowAnonymous();
 api.MapAuthEndpoints();
 api.MapTechnicianEndpoints();
+api.MapCustomerEndpoints();
 
 app.Run();

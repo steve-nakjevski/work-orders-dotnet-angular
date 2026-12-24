@@ -26,4 +26,10 @@ public static class Limits
     public const decimal QuantityMax = 1_000m;
     public const decimal UnitPriceMax = 100_000m;
     public const int DecimalPlaces = 2;
+
+    public const int SearchMax = 100;
+
+    public const int PageMax = 10_000;
+    public const int PageSizeDefault = 25;
+    public const int PageSizeMax = 100;
 }

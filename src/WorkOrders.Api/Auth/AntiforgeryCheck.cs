@@ -29,11 +29,7 @@ internal static class AntiforgeryCheck
                 }
                 catch (AntiforgeryValidationException)
                 {
-                    await Problems
-                        .FromError(StatusCodes.Status400BadRequest, new(
-                            Problems.AntiforgeryInvalid,
-                            "The antiforgery token is missing or not valid. Reload the page and try again."))
-                        .ExecuteAsync(context);
+                    await Problems.FromError(Problems.AntiforgeryInvalid).ExecuteAsync(context);
                     return;
                 }
             }
