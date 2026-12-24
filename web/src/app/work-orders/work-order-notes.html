@@ -1,0 +1,30 @@
+<section class="surface">
+  <h2>Notes</h2>
+
+  @if (order().notes.length > 0) {
+    <ul>
+      @for (note of order().notes; track note.id) {
+        <li>
+          <p class="quiet">{{ note.authorName }}, {{ note.createdAt | date: 'MMM d, y, HH:mm' }}</p>
+          <p class="text">{{ note.text }}</p>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="quiet">No notes yet.</p>
+  }
+
+  @if (canAdd()) {
+    <form #noteForm="ngForm" [formGroup]="form" (ngSubmit)="add(noteForm)" novalidate>
+      <mat-form-field hideRequiredMarker>
+        <mat-label>New note</mat-label>
+        <textarea matInput formControlName="text" rows="3" maxlength="2000"></textarea>
+        @if (error(); as error) {
+          <mat-error>{{ error }}</mat-error>
+        }
+      </mat-form-field>
+      <app-change-problem [outcome]="problem()" (reloaded)="problem.set(null)" />
+      <button matButton="outlined" type="submit" [disabled]="changes.sending()">Add note</button>
+    </form>
+  }
+</section>

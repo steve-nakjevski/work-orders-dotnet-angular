@@ -19,6 +19,12 @@ export const routes: Routes = [
         loadComponent: () => import('./work-orders/work-order-list').then((m) => m.WorkOrderList),
         title: title('Work orders'),
       },
+      {
+        path: 'work-orders/:id',
+        loadComponent: () =>
+          import('./work-orders/work-order-detail').then((m) => m.WorkOrderDetail),
+        title: title('Work order'),
+      },
       { path: '**', component: NotFound, title: title('Page not found') },
     ],
   },

@@ -2,10 +2,22 @@ import { ComponentFixture } from '@angular/core/testing';
 
 /** Small helpers that read and use a page the way a user does: by its text and labels. */
 export class Page {
-  constructor(private readonly fixture: ComponentFixture<unknown>) {}
+  /** A dialog opens outside the page, so a test names where to look for it. */
+  constructor(
+    private readonly fixture: ComponentFixture<unknown>,
+    private readonly within: () => HTMLElement | null = () => fixture.nativeElement,
+  ) {}
 
   get root(): HTMLElement {
-    return this.fixture.nativeElement as HTMLElement;
+    const root = this.within();
+    if (!root) {
+      throw new Error('This part of the page is not open');
+    }
+    return root;
+  }
+
+  get isOpen(): boolean {
+    return this.within() !== null;
   }
 
   get text(): string {

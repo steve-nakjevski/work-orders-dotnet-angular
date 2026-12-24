@@ -1,0 +1,77 @@
+<section class="surface">
+  <h2>Labour and parts</h2>
+
+  @if (order().lines.length > 0) {
+    <ul>
+      @for (line of order().lines; track line.id) {
+        <li>
+          <p class="what">
+            {{ line.description }}
+            <span class="quiet">{{ kindNames[line.kind] }}</span>
+          </p>
+          <p class="amount">
+            {{ line.quantity | number: '1.0-2' }} x {{ line.unitPrice | currency: 'EUR' }}
+            <strong>{{ line.total | currency: 'EUR' }}</strong>
+          </p>
+          @if (canEdit()) {
+            <p class="buttons">
+              <button
+                matButton
+                type="button"
+                [attr.aria-label]="'Edit ' + line.description"
+                [disabled]="changes.sending()"
+                (click)="edit(line)"
+              >
+                Edit
+              </button>
+              <button
+                matButton
+                type="button"
+                [attr.aria-label]="'Remove ' + line.description"
+                [disabled]="changes.sending()"
+                (click)="remove(line)"
+              >
+                Remove
+              </button>
+            </p>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="quiet">No lines yet.</p>
+  }
+
+  <div class="totals">
+    <p>
+      Labour <span>{{ order().labourTotal | currency: 'EUR' }}</span>
+    </p>
+    <p>
+      Parts <span>{{ order().partsTotal | currency: 'EUR' }}</span>
+    </p>
+    <p class="total">
+      Total <span>{{ order().total | currency: 'EUR' }}</span>
+    </p>
+  </div>
+
+  @if (canEdit()) {
+    <p class="add">
+      <button
+        matButton="outlined"
+        type="button"
+        [disabled]="changes.sending()"
+        (click)="add('labour')"
+      >
+        Add labour
+      </button>
+      <button
+        matButton="outlined"
+        type="button"
+        [disabled]="changes.sending()"
+        (click)="add('part')"
+      >
+        Add part
+      </button>
+    </p>
+  }
+</section>

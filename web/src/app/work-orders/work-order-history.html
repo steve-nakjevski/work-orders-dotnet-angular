@@ -1,0 +1,22 @@
+<section class="surface">
+  <h2>History</h2>
+
+  <ol>
+    @for (entry of entries(); track entry.id) {
+      <li>
+        <p class="quiet">
+          {{ entry.changedAt | date: 'MMM d, y, HH:mm' }}, {{ entry.changedByName }}
+        </p>
+        <p>
+          {{ describe(entry) }}
+          @if (entry.toStatus && entry.toStatus !== entry.fromStatus) {
+            <app-status-label [status]="entry.toStatus" />
+          }
+        </p>
+        @if (entry.comment) {
+          <p class="comment">{{ entry.comment }}</p>
+        }
+      </li>
+    }
+  </ol>
+</section>
