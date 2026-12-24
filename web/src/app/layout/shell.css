@@ -15,6 +15,7 @@ header {
 
 nav {
   flex: 1;
+  white-space: nowrap;
 }
 
 .open {
@@ -28,6 +29,17 @@ nav {
 .role {
   margin-left: 4px;
   color: var(--mat-sys-on-surface-variant);
+}
+
+/* On a phone the user and Log out get their own row. */
+@media (max-width: 600px) {
+  nav {
+    flex-basis: 60%;
+  }
+
+  .user {
+    flex: 1;
+  }
 }
 
 main {
