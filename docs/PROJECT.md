@@ -264,6 +264,7 @@ Api  ->  Application  ->  Domain
 ### Running the app
 
 - One Docker image: ASP.NET Core serves the API and the built Angular files.
+- Every address needs a login unless it says otherwise, also one that doesn't exist. The Angular files and the page addresses must open without a login, so they need an exception from that rule. This is open for Phase 7.
 - `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data.
 - Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off.
 - Applying migrations at startup is only for Development and Demo. The README explains using a migration bundle in production.
