@@ -19,7 +19,7 @@ Query strings go the same way. The filters of a list are one record with `[AsPar
 I looked at two other ways:
 
 - Data annotation attributes with the built-in validation. Rules like "two decimals" or "not only spaces" need custom attributes, and the rule is then far from the request.
-- A validation library. It is one more package for something that forty lines do here.
+- A validation library. It is one more package for something that about 140 lines do here: about a hundred in `Rules`, the rest in the filter and the interface.
 
 ## What I give up
 

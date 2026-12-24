@@ -144,9 +144,10 @@ The limits are constants in Domain. Request validation uses them. The database r
 
 **Login.** Email and password. The browser demo also has two buttons: "Enter as manager" and "Enter as technician".
 
-**Dashboard.** Open orders by status, overdue, unassigned (manager only), completed this month. Each number opens the matching filtered list. "Completed this month" opens the list with the completed from and to filters.
+**Dashboard.** Open orders by status, overdue, completed this month. There is no separate number for orders without a technician: a New order never has one, and every other open order has one, so New is that number. Each number opens the matching filtered list. "Completed this month" opens the list with the completed from and to filters.
 
 **Work order list.** Number, title, customer, technician, priority, status, due date.
+- Every item says if the order is overdue, in `isOverdue`. Angular doesn't work that out itself.
 - Filters: status (several), priority, technician (manager only), customer, overdue only, created from and to, completed from and to, and text search in number, title and customer name.
 - Date filters include both days and use the company time zone. A day runs from midnight to the next midnight at the company, which is 23 or 25 hours when the clock changes.
 - A technician who sends the technician filter gets it on top of their own orders. Another technician's id gives an empty list.
@@ -281,6 +282,7 @@ Api  ->  Application  ->  Domain
 
 - One Docker image: ASP.NET Core serves the API and the built Angular files.
 - Every address needs a login unless it says otherwise, also one that doesn't exist. The Angular files and the page addresses must open without a login, so they need an exception from that rule. This is open for Phase 7.
+- The date filters and the overdue rule need the time zone data for `Company:TimeZone`. The container must have it. This is open for Phase 7, with a test or a check that `Europe/Berlin` works in the container.
 - `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data.
 - Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off.
 - Applying migrations at startup is only for Development and Demo. The README explains using a migration bundle in production.
@@ -307,7 +309,7 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 - 2 managers, 5 technicians, 40 customers, 300 work orders over the last 12 months, in every status.
 - Realistic repairs: washing machines, coffee machines, printers, fridges, air conditioners.
 - Same data on every run (fixed random seed), with dates relative to the day the data is created, so the dashboard looks alive. `docker compose down -v` removes the data, and the next start creates it again.
-- Some orders overdue, some unassigned, some without a due date, and one with a very long title.
+- Some orders overdue, some New with no technician yet, some without a due date, and one with a very long title.
 
 ## 10. Tests
 
