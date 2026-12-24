@@ -59,12 +59,3 @@ form > button {
   gap: 12px;
   margin-top: 8px;
 }
-
-/* Material gives the input a line as high as the letters. The date field of the browser
-   needs more, or it cuts off the bottom of "yyyy". The margin keeps the field as high as
-   the others. */
-input[type='date'] {
-  height: 24px;
-  margin: -4px 0;
-  line-height: 24px;
-}
