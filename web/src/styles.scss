@@ -31,7 +31,7 @@ body {
 
 body {
   margin: 0;
-  background: var(--mat-sys-surface-container-lowest);
+  background: var(--mat-sys-surface-container);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
 }
@@ -67,4 +67,18 @@ h1:focus {
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
   font: var(--mat-sys-label-medium);
+}
+
+/* The page is grey. What the user reads or fills in sits on white. */
+.surface {
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.surface h2 {
+  margin: 0 0 12px;
+  font: var(--mat-sys-title-medium);
 }

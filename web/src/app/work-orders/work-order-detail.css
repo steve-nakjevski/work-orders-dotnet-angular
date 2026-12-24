@@ -15,7 +15,7 @@ p {
   margin: 0;
 }
 
-button {
+:host > button {
   margin-top: 12px;
 }
 
@@ -32,7 +32,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 12px;
 }
 
 .columns {

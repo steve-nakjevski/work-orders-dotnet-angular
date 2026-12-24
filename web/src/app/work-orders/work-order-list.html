@@ -1,6 +1,6 @@
 <h1>Work orders</h1>
 
-<details [open]="filtersOpen">
+<details class="surface" [open]="filtersOpen">
   <summary>
     Filters
     @if (activeFilters() > 0) {
@@ -35,7 +35,11 @@
         <app-work-order-cards [orders]="result.items" />
       </div>
     } @else {
-      <div class="table" [class.loading]="orders.isLoading()" [attr.aria-busy]="orders.isLoading()">
+      <div
+        class="table surface"
+        [class.loading]="orders.isLoading()"
+        [attr.aria-busy]="orders.isLoading()"
+      >
         <table
           matSort
           matSortDisableClear

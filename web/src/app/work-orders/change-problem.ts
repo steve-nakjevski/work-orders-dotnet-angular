@@ -27,6 +27,23 @@ import { OrderChanges, Outcome } from './order-changes';
       </div>
     }
   `,
+  styles: `
+    .problem {
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+    }
+
+    p {
+      margin: 0;
+    }
+
+    button {
+      margin-top: 8px;
+    }
+  `,
 })
 export class ChangeProblem {
   protected readonly changes = inject(OrderChanges);
