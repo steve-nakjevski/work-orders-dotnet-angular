@@ -55,6 +55,7 @@ if (app.Environment.IsDevelopmentOrDemo())
 // The order of these lines is the order of the checks: 401, 403, 429, then 400 for the antiforgery token.
 // The 400 for the fields of a request comes after them, from the filter on the group below.
 app.UseSecurityHeaders();
+app.UseForwardedHeadersFromKnownProxies();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseWebApp();
