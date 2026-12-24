@@ -1,5 +1,19 @@
 <h1>Work orders</h1>
 
+<details open>
+  <summary>
+    Filters
+    @if (activeFilters() > 0) {
+      ({{ activeFilters() }} active)
+    }
+  </summary>
+  <app-work-order-filters
+    [filters]="filters()"
+    [rows]="shown()?.items ?? []"
+    (changed)="apply($event)"
+  />
+</details>
+
 @if (orders.status() === 'error') {
   <div class="message">
     <p role="alert">The work orders could not be loaded.</p>

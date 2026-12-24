@@ -14,8 +14,11 @@ import {
   SortField,
   toParams,
 } from './list-filters';
+import { Paged } from '../core/paged.model';
+import { Session } from '../core/session';
 import { StatusLabel } from './status-label';
-import { Paged, priorityNames, WorkOrderListItem } from './work-order.model';
+import { WorkOrderFilters } from './work-order-filters';
+import { priorityNames, WorkOrderListItem } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
 
 /**
@@ -24,16 +27,31 @@ import { WorkOrdersApi } from './work-orders.api';
  */
 @Component({
   selector: 'app-work-order-list',
-  imports: [DatePipe, MatButtonModule, MatPaginatorModule, MatSortModule, StatusLabel],
+  imports: [
+    DatePipe,
+    MatButtonModule,
+    MatPaginatorModule,
+    MatSortModule,
+    StatusLabel,
+    WorkOrderFilters,
+  ],
   templateUrl: './work-order-list.html',
   styleUrl: './work-order-list.css',
 })
 export class WorkOrderList {
   private readonly api = inject(WorkOrdersApi);
   private readonly router = inject(Router);
+  private readonly session = inject(Session);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
 
-  protected readonly filters = computed(() => fromParams(this.params()));
+  /**
+   * A technician has no technician filter on the page. One in the address is left out, because
+   * a list must not be filtered by something the user can't see or take away.
+   */
+  protected readonly filters = computed(() => {
+    const filters = fromParams(this.params());
+    return this.session.user()?.role === 'manager' ? filters : { ...filters, technicianId: null };
+  });
   protected readonly activeFilters = computed(() => countActive(this.filters()));
 
   /** Loads again when the filters change, and drops a request that is still under way. */
@@ -54,10 +72,16 @@ export class WorkOrderList {
   protected readonly pageSizes = PAGE_SIZES;
   protected readonly priorityNames = priorityNames;
 
-  /** Any change but a change of page starts at the first page again. */
+  /**
+   * Any change but a change of page starts at the first page again.
+   * The search box reports after every pause in the typing. The first text adds a step to the
+   * browser history and later texts replace it, so Back leaves the search in one step.
+   */
   protected apply(change: Partial<ListFilters>): void {
-    const next = { ...this.filters(), page: 1, ...change };
-    void this.router.navigate([], { queryParams: toParams(next) });
+    const now = this.filters();
+    const next = { ...now, page: 1, ...change };
+    const moreTyping = now.search !== '' && next.search !== '' && next.search !== now.search;
+    void this.router.navigate([], { queryParams: toParams(next), replaceUrl: moreTyping });
   }
 
   /** The names of the sorted columns are the names the API sorts by. */

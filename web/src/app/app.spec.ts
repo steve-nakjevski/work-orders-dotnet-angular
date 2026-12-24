@@ -14,6 +14,7 @@ import {
   settle,
   startLoggedIn,
   startLoggedOut,
+  TECHNICIANS_URL,
   TOKEN_URL,
 } from './testing/http';
 import { Page } from './testing/page';
@@ -40,8 +41,12 @@ describe('App', () => {
     await router.navigateByUrl(url);
   }
 
-  /** The list asks for its orders as soon as it opens, and the page is at rest after the answer. */
-  async function answerOrders(): Promise<void> {
+  /**
+   * A manager's list asks for the technicians and the orders as soon as it opens, and the page is
+   * at rest after the answers.
+   */
+  async function answerList(): Promise<void> {
+    (await nextRequestTo(TECHNICIANS_URL)).flush([]);
     (await nextRequestTo(ORDERS_URL)).flush({ items: [], page: 1, pageSize: 25, total: 0 });
     await fixture.whenStable();
   }
@@ -66,7 +71,7 @@ describe('App', () => {
   it('opens the work orders inside the layout for a user', async () => {
     await startLoggedIn();
     await open('/');
-    await answerOrders();
+    await answerList();
 
     expect(router.url).toBe('/work-orders');
     expect(page.root.querySelector('header')?.textContent).toContain('Mara Lind');
@@ -109,7 +114,7 @@ describe('App', () => {
       answerToken();
       await settle();
       http.expectOne(ME_URL).flush(manager);
-      await answerOrders();
+      await answerList();
 
       expect(router.url).toBe('/work-orders?status=new');
       expect(page.root.querySelector('main h1')?.textContent).toBe('Work orders');

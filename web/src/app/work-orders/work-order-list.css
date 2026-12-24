@@ -1,3 +1,11 @@
+summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+}
+
 .table {
   overflow-x: auto;
 }

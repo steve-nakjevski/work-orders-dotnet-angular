@@ -46,13 +46,6 @@ export interface WorkOrderListItem {
   completedAt: string | null;
 }
 
-export interface Paged<T> {
-  items: T[];
-  page: number;
-  pageSize: number;
-  total: number;
-}
-
 export interface Technician {
   id: string;
   displayName: string;
