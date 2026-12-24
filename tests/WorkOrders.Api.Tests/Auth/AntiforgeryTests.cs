@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace WorkOrders.Api.Tests.Auth;
 
@@ -32,6 +33,31 @@ public sealed class AntiforgeryTests(ApiFixture fixture)
         Assert.Contains("; samesite=strict", token);
         Assert.Contains("; httponly", partner);
         Assert.Contains("; samesite=strict", partner);
+    }
+
+    // The login cookie has the same two tests in LoginTests.
+    [Fact]
+    public async Task Both_token_cookies_are_always_secure_outside_development_and_demo()
+    {
+        await using var factory = fixture.CreateFactory(fixture.ConnectionString, environment: "Production");
+        using var client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+        using var response = await client.GetAsync("/api/auth/antiforgery", Cancellation);
+
+        Assert.Contains("; secure", AuthClient.SetCookie(response, AuthClient.TokenCookie)?.ToLowerInvariant());
+        Assert.Contains("; secure", AuthClient.SetCookie(response, "workorders.antiforgery")?.ToLowerInvariant());
+    }
+
+    [Fact]
+    public async Task Both_token_cookies_follow_the_request_in_development()
+    {
+        using var client = fixture.CreateClient();
+
+        using var response = await client.GetAsync("/api/auth/antiforgery", Cancellation);
+
+        Assert.DoesNotContain("; secure", AuthClient.SetCookie(response, AuthClient.TokenCookie)?.ToLowerInvariant());
+        Assert.DoesNotContain("; secure", AuthClient.SetCookie(response, "workorders.antiforgery")?.ToLowerInvariant());
     }
 
     [Fact]

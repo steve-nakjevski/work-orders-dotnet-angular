@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.Extensions.Options;
 using WorkOrders.Api.Errors;
 
 namespace WorkOrders.Api.Auth;
@@ -42,17 +43,16 @@ internal static class AntiforgeryCheck
 
     /// <summary>
     /// Puts the token in a cookie that scripts can read. The Angular app sends it back in a header,
-    /// which a page from another site can't do.
+    /// which a page from another site can't do. Apart from that the cookie is set like its partner,
+    /// the antiforgery cookie, so the rule for Secure stays in AddCookieLogin.
     /// </summary>
-    public static void IssueToken(HttpContext context, IAntiforgery antiforgery)
+    public static void IssueToken(HttpContext context)
     {
-        var tokens = antiforgery.GetAndStoreTokens(context);
-        context.Response.Cookies.Append(TokenCookieName, tokens.RequestToken!, new CookieOptions
-        {
-            HttpOnly = false,
-            SameSite = SameSiteMode.Strict,
-            Secure = context.Request.IsHttps,
-            Path = "/",
-        });
+        var services = context.RequestServices;
+        var tokens = services.GetRequiredService<IAntiforgery>().GetAndStoreTokens(context);
+
+        var cookie = services.GetRequiredService<IOptions<AntiforgeryOptions>>().Value.Cookie.Build(context);
+        cookie.HttpOnly = false;
+        context.Response.Cookies.Append(TokenCookieName, tokens.RequestToken!, cookie);
     }
 }

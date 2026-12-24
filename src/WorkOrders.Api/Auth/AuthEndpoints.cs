@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using WorkOrders.Api.Errors;
@@ -12,9 +11,9 @@ internal static class AuthEndpoints
     {
         var auth = api.MapGroup("/auth");
 
-        auth.MapGet("/antiforgery", (HttpContext context, IAntiforgery antiforgery) =>
+        auth.MapGet("/antiforgery", (HttpContext context) =>
         {
-            AntiforgeryCheck.IssueToken(context, antiforgery);
+            AntiforgeryCheck.IssueToken(context);
             return TypedResults.NoContent();
         }).AllowAnonymous();
 
