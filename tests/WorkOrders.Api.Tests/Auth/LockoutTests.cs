@@ -90,6 +90,32 @@ public sealed class LockoutTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task The_number_of_tries_and_the_length_of_the_lock_come_from_the_settings()
+    {
+        var login = await TestLogin.CreateAsync(fixture, Role.Technician);
+        await using var factory = fixture.CreateFactory(
+            fixture.ConnectionString,
+            settings:
+            [
+                ("Login:MaxFailedAttempts", "2"),
+                ("Login:LockoutMinutes", "30"),
+                ("Login:AttemptsPerMinute", "100000"),
+                ("SampleData:Enabled", "false"),
+            ]);
+        using var client = factory.CreateClient();
+        var before = DateTimeOffset.UtcNow;
+        await FailAsync(client, login, times: 2);
+        var after = DateTimeOffset.UtcNow;
+
+        using var response = await client.LoginAsync(login.Email, login.Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var lockEnd = await ReadLockEndAsync(login);
+        Assert.NotNull(lockEnd);
+        Assert.InRange(lockEnd.Value, before.AddMinutes(30), after.AddMinutes(30));
+    }
+
+    [Fact]
     public async Task A_successful_login_starts_the_count_again()
     {
         var login = await TestLogin.CreateAsync(fixture, Role.Technician);

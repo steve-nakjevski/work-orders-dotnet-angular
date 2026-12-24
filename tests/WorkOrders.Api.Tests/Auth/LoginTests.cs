@@ -120,13 +120,37 @@ public sealed class LoginTests(ApiFixture fixture)
     }
 
     [Fact]
-    public async Task Returns_400_for_a_password_too_long_to_be_real()
+    public async Task Returns_400_with_the_field_for_a_password_too_long_to_be_real()
     {
         using var client = fixture.CreateClient();
 
         using var response = await client.LoginAsync("someone@example.com", new string('x', 129));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await response.ReadJsonAsync()).GetProperty("errors").TryGetProperty("password", out _));
+    }
+
+    [Fact]
+    public async Task Returns_400_with_the_field_for_an_email_longer_than_254_characters()
+    {
+        using var client = fixture.CreateClient();
+        var email = new string('a', 255 - "@example.com".Length) + "@example.com";
+
+        using var response = await client.LoginAsync(email, "Right-Pass-1");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await response.ReadJsonAsync()).GetProperty("errors").TryGetProperty("email", out _));
+    }
+
+    [Fact]
+    public async Task An_email_of_254_characters_is_not_too_long()
+    {
+        using var client = fixture.CreateClient();
+        var email = new string('a', 254 - "@example.com".Length) + "@example.com";
+
+        using var response = await client.LoginAsync(email, "Right-Pass-1");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
