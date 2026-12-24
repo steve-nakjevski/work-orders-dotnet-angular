@@ -4,7 +4,7 @@ import { MatSortHarness } from '@angular/material/sort/testing';
 import { Router } from '@angular/router';
 import { answerToken, fail, nextRequestTo, ORDERS_URL, settle, technician } from '../testing/http';
 import { BAKERY, ListPage, order, paged, provideListPage, TIMO } from '../testing/work-order-list';
-import { ListAddress } from './list-address';
+import { ListAddress } from '../core/list-address';
 
 describe('WorkOrderList', () => {
   let router: Router;
@@ -28,6 +28,20 @@ describe('WorkOrderList', () => {
       expect(list.root.querySelector('.cards')).toBeNull();
       expect(list.root.querySelector('.sort')).toBeNull();
       expect(list.root.querySelector('details')?.open).toBe(true);
+    });
+  });
+
+  describe('New order', () => {
+    it('is a link to the form for a manager', async () => {
+      list = await ListPage.show();
+
+      expect(list.link('New order').getAttribute('href')).toBe('/work-orders/new');
+    });
+
+    it('is not there for a technician', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders', technician);
+
+      expect(list.text).not.toContain('New order');
     });
   });
 
@@ -135,7 +149,7 @@ describe('WorkOrderList', () => {
     it('remembers its filters for the way back from an order', async () => {
       list = await ListPage.show(paged([order()]), '/work-orders?status=new&page=2');
 
-      expect(TestBed.inject(ListAddress).params()).toEqual({ status: ['new'], page: '2' });
+      expect(TestBed.inject(ListAddress).of('workOrders')).toEqual({ status: ['new'], page: '2' });
     });
 
     it('has no technician column for a technician, who only sees their own orders', async () => {

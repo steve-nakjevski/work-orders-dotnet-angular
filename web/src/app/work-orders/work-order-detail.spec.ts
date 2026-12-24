@@ -18,13 +18,14 @@ import {
   LINE_URL,
   LINES_URL,
   NOTES_URL,
+  ORDER_ID,
   ORDER_URL,
   provideDetailPage,
   STALE,
   STATUS_URL,
 } from '../testing/work-order-detail';
 import { NORA, staff } from '../testing/work-order-list';
-import { ListAddress } from './list-address';
+import { ListAddress } from '../core/list-address';
 
 describe('WorkOrderDetail', () => {
   let http: HttpTestingController;
@@ -126,6 +127,18 @@ describe('WorkOrderDetail', () => {
       page = await DetailPage.show(detail({ allowedActions: [] }));
 
       expect(page.actions()).toEqual([]);
+    });
+
+    it('links to the edit page when the order may be edited', async () => {
+      page = await DetailPage.show(detail({ status: 'closed', allowedActions: allowed('edit') }));
+
+      expect(page.link('Edit').getAttribute('href')).toBe(`/work-orders/${ORDER_ID}/edit`);
+    });
+
+    it('has no Edit link without the edit action', async () => {
+      page = await DetailPage.show(detail({ status: 'new', allowedActions: allowed('start') }));
+
+      expect(page.root.querySelector('.actions a')).toBeNull();
     });
 
     it('shows nothing for an action name it does not know', async () => {
@@ -657,7 +670,7 @@ describe('WorkOrderDetail', () => {
 
     it('keeps the filters of the list the user came from', async () => {
       page = await DetailPage.open(manager);
-      TestBed.inject(ListAddress).remember({ status: 'new', page: '2' });
+      TestBed.inject(ListAddress).remember('workOrders', { status: 'new', page: '2' });
       await page.answer(ORDER_URL, detail());
 
       expect(page.link('Back to the list').getAttribute('href')).toBe(

@@ -1,10 +1,14 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BlankPage, startLoggedIn, startLoggedOut } from '../testing/http';
+import { BlankPage, startLoggedIn, startLoggedOut, technician } from '../testing/http';
 import { provideApi } from './api';
-import { loggedIn, loggedOut } from './guards';
+import { loggedIn, loggedOut, managerOnly } from './guards';
+
+@Component({ template: 'Not found' })
+class NotFoundPage {}
 
 describe('guards', () => {
   let router: Router;
@@ -18,6 +22,8 @@ describe('guards', () => {
           { path: 'login', component: BlankPage, canActivate: [loggedOut] },
           { path: '', component: BlankPage, pathMatch: 'full' },
           { path: 'work-orders', component: BlankPage, canActivate: [loggedIn] },
+          { path: 'customers', component: BlankPage, canMatch: [managerOnly] },
+          { path: '**', component: NotFoundPage },
         ]),
       ],
     });
@@ -61,6 +67,23 @@ describe('guards', () => {
       await RouterTestingHarness.create('/login?returnUrl=https:%2F%2Fexample.com');
 
       expect(router.url).toBe('/');
+    });
+
+    it('opens a page for managers', async () => {
+      const harness = await RouterTestingHarness.create('/customers');
+
+      expect(harness.routeNativeElement?.textContent).toBe('');
+    });
+  });
+
+  describe('with a technician', () => {
+    beforeEach(() => startLoggedIn(technician));
+
+    it('has no page for managers, so the address is not found', async () => {
+      const harness = await RouterTestingHarness.create('/customers');
+
+      expect(router.url).toBe('/customers');
+      expect(harness.routeNativeElement?.textContent).toBe('Not found');
     });
   });
 });

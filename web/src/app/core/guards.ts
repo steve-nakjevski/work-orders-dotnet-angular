@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
 import { safeReturnUrl } from './return-url';
 import { Session } from './session';
 
@@ -17,3 +17,9 @@ export const loggedOut: CanActivateFn = (route) =>
   inject(Session).user()
     ? inject(Router).parseUrl(safeReturnUrl(route.queryParamMap.get('returnUrl')))
     : true;
+
+/**
+ * For the pages of a manager. For anyone else the route is not there, so the address ends at the
+ * "not found" page and the page behind it is never loaded.
+ */
+export const managerOnly: CanMatchFn = () => inject(Session).user()?.role === 'manager';

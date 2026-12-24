@@ -14,6 +14,7 @@ import {
   settle,
   startLoggedIn,
   startLoggedOut,
+  technician,
   TECHNICIANS_URL,
   TOKEN_URL,
 } from './testing/http';
@@ -93,6 +94,45 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(router.url).toBe('/login?returnUrl=%2Fnothing-here');
+  });
+
+  describe('pages for managers', () => {
+    const id = '5c1f0a9e-8d7c-4b6a-9f5e-4d3c2b1a0f9e';
+    const addresses = [
+      '/customers',
+      '/customers/new',
+      `/customers/${id}/edit`,
+      '/work-orders/new',
+      `/work-orders/${id}/edit`,
+    ];
+
+    // afterEach checks that no request was sent.
+    for (const address of addresses) {
+      it(`are not found by a technician at ${address}`, async () => {
+        await startLoggedIn(technician);
+        await open(address);
+        await fixture.whenStable();
+
+        expect(router.url).toBe(address);
+        expect(page.root.querySelector('main h1')?.textContent).toBe('Page not found');
+      });
+    }
+
+    it('open the form for a new order for a manager', async () => {
+      await startLoggedIn();
+      await open('/work-orders/new');
+      await fixture.whenStable();
+
+      expect(page.root.querySelector('main h1')?.textContent).toBe('New work order');
+    });
+
+    it('open the form for a new customer for a manager', async () => {
+      await startLoggedIn();
+      await open('/customers/new');
+      await fixture.whenStable();
+
+      expect(page.root.querySelector('main h1')?.textContent).toBe('New customer');
+    });
   });
 
   describe('when the API can not be reached at start', () => {

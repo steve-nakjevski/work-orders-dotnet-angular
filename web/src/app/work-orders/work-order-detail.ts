@@ -5,12 +5,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
+import { Outcome, problemOf } from '../core/outcome';
 import { AssignDialog, AssignDialogData } from './assign-dialog';
 import { ChangeProblem } from './change-problem';
 import { CommentDialog, CommentDialogData } from './comment-dialog';
 import { ConfirmDialog, ConfirmDialogData } from './confirm-dialog';
-import { ListAddress } from './list-address';
-import { OrderChanges, Outcome, problemOf } from './order-changes';
+import { ListAddress } from '../core/list-address';
+import { OrderChanges } from './order-changes';
 import { StatusLabel } from './status-label';
 import { WorkOrderHistory } from './work-order-history';
 import { WorkOrderLines } from './work-order-lines';
@@ -30,8 +31,8 @@ const statusButtons: Record<StatusAction, string> = {
 
 /**
  * The actions that get a button, with its text. An action that is not here shows nothing:
- * addNote and editLines open their sections, edit and changeCustomer have no page yet, and a
- * name the server adds later is unknown.
+ * addNote and editLines open their sections, edit is a link to the form, changeCustomer is a
+ * field of that form, and a name the server adds later is unknown.
  */
 const buttonNames = new Map<string, string>([
   ['assign', 'Assign'],
@@ -89,6 +90,11 @@ export class WorkOrderDetail {
       const name = buttonNames.get(allowed.action);
       return name ? [{ ...allowed, name }] : [];
     }),
+  );
+
+  protected readonly canEdit = computed(
+    () =>
+      this.changes.order()?.allowedActions.some((allowed) => allowed.action === 'edit') ?? false,
   );
 
   constructor() {

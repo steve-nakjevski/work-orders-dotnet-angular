@@ -1,0 +1,111 @@
+<div class="heading">
+  <h1 #heading tabindex="-1">Customers</h1>
+  <a matButton="filled" routerLink="/customers/new">New customer</a>
+</div>
+
+<div class="filters surface">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Search by name</mat-label>
+    <input matInput type="search" [formControl]="search" [maxLength]="searchMax" />
+  </mat-form-field>
+  <mat-checkbox
+    [checked]="filters().includeArchived"
+    (change)="apply({ includeArchived: $event.checked })"
+  >
+    Show archived
+  </mat-checkbox>
+</div>
+
+@if (customers.status() === 'error') {
+  <div class="message">
+    <p role="alert">The customers could not be loaded.</p>
+    <button matButton="outlined" type="button" (click)="customers.reload()">Retry</button>
+  </div>
+} @else if (shown(); as result) {
+  @if (result.items.length > 0) {
+    <ul
+      class="customers surface"
+      [class.loading]="customers.isLoading()"
+      [attr.aria-busy]="customers.isLoading()"
+    >
+      @for (customer of result.items; track customer.id) {
+        <li>
+          <div class="who">
+            <p class="name">
+              {{ customer.name }}
+              @if (customer.isArchived) {
+                <span class="quiet">(archived)</span>
+              }
+            </p>
+            <p class="contact quiet">
+              <span>{{ customer.phone }}</span>
+              @if (customer.email) {
+                <span>{{ customer.email }}</span>
+              }
+              @if (customer.address) {
+                <span>{{ customer.address }}</span>
+              }
+            </p>
+          </div>
+          <div class="actions">
+            <a
+              matButton
+              [routerLink]="['/customers', customer.id, 'edit']"
+              [attr.aria-label]="'Edit ' + customer.name"
+              >Edit</a
+            >
+            <a
+              matButton
+              routerLink="/work-orders"
+              [queryParams]="{ customerId: customer.id }"
+              [attr.aria-label]="'Orders of ' + customer.name"
+              >Orders</a
+            >
+            @if (!customer.isArchived) {
+              <button
+                matButton
+                type="button"
+                [attr.aria-label]="'Archive ' + customer.name"
+                (click)="askToArchive(customer)"
+              >
+                Archive
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+
+    <mat-paginator
+      aria-label="Pages of the list"
+      showFirstLastButtons
+      [length]="result.total"
+      [pageIndex]="result.page - 1"
+      [pageSize]="result.pageSize"
+      [pageSizeOptions]="pageSizes"
+      (page)="turn($event)"
+    />
+  } @else if (result.total > 0) {
+    <div class="message">
+      <p role="status">
+        Page {{ result.page }} does not exist. The list has {{ result.total }} customers on
+        {{ lastPage(result) }} pages.
+      </p>
+      <button matButton="outlined" type="button" (click)="apply({ page: 1 })">
+        Go to the first page
+      </button>
+    </div>
+  } @else {
+    <p class="message" role="status">
+      @if (filters().search) {
+        No customers match this search.
+      } @else if (filters().includeArchived) {
+        There are no customers yet.
+      } @else {
+        There are no active customers.
+      }
+    </p>
+  }
+} @else {
+  <p class="message" role="status">Loading...</p>
+}

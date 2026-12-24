@@ -176,6 +176,18 @@ describe('WorkOrderFilters', () => {
       expect(request.request.params.get(name)).toBe('2026-03-01');
     });
 
+    it('keeps the date of the address while only a part of a new one is typed, and says why', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders?createdFrom=2026-03-01&page=2');
+
+      list.typeHalfDate('Created from');
+      list.input('Created from').dispatchEvent(new Event('blur'));
+      await list.harness.fixture.whenStable();
+
+      expect(router.url).toBe('/work-orders?createdFrom=2026-03-01&page=2');
+      expect(list.text).toContain('Enter a full date.');
+      expect(list.text).not.toContain('Enter a date from 2000 to 2100.');
+    });
+
     it('does not send a date the API would refuse, and says why', async () => {
       list = await ListPage.show(paged([order()]), '/work-orders?page=2');
 

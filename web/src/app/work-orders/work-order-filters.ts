@@ -24,10 +24,13 @@ import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule } from '@angular/mat
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
+import { DateField, HALF_DATE } from '../core/date-field';
+import { SEARCH_MAX } from '../core/paging';
 import { Session } from '../core/session';
+import { TYPING_PAUSE } from '../core/typing';
 import { Customer } from '../customers/customer.model';
 import { CustomersApi } from '../customers/customers.api';
-import { countActive, isDay, ListFilters, noFilters, SEARCH_MAX } from './list-filters';
+import { countActive, isDay, ListFilters, noFilters } from './list-filters';
 import {
   PRIORITIES,
   Priority,
@@ -39,9 +42,6 @@ import {
   WorkOrderStatus,
 } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
-
-/** Long enough that a word is typed, short enough that the list feels direct. */
-const TYPING_PAUSE = 300;
 
 const dayOrEmpty: ValidatorFn = (control) => {
   const text = control.value as string;
@@ -55,6 +55,7 @@ const dayOrEmpty: ValidatorFn = (control) => {
 @Component({
   selector: 'app-work-order-filters',
   imports: [
+    DateField,
     MatAutocompleteModule,
     MatButtonModule,
     MatCheckboxModule,
@@ -140,7 +141,7 @@ export class WorkOrderFilters {
 
   protected readonly customers = rxResource({
     params: () => this.customerSearch() || undefined,
-    stream: ({ params }) => this.customersApi.search(params),
+    stream: ({ params }) => this.customersApi.search(params, true),
   });
 
   private readonly picked = signal<Customer | null>(null);
@@ -236,6 +237,12 @@ export class WorkOrderFilters {
 
   protected nameOf(choice: string | Customer): string {
     return typeof choice === 'string' ? choice : choice.name;
+  }
+
+  protected dateError(name: (typeof this.dates)[number]['name']): string {
+    return this.form.controls[name].hasError('halfDate')
+      ? HALF_DATE
+      : 'Enter a date from 2000 to 2100.';
   }
 
   protected pick(customer: Customer): void {

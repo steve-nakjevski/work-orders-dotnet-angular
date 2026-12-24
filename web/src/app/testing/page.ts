@@ -52,6 +52,23 @@ export class Page {
     return link;
   }
 
+  /**
+   * Leaves a date field the way a browser does when only a part of the date is typed: the value
+   * is empty and the browser alone knows that something is there.
+   */
+  typeHalfDate(label: string): void {
+    const input = this.input(label);
+    Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true });
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+  }
+
+  /** The browser sees a whole date again. */
+  typeDate(label: string, value: string): void {
+    Reflect.deleteProperty(this.input(label), 'validity');
+    this.enter(label, value);
+  }
+
   alerts(): string[] {
     return Array.from(this.root.querySelectorAll('[role="alert"]')).map(
       (item) => item.textContent?.trim() ?? '',

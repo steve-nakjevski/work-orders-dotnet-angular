@@ -25,9 +25,11 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 - On a narrow screen the list shows cards instead of a table.
 - The order details in the web app: order and customer data, labour and parts with totals, notes and history. The buttons are the actions the server allows for this order and this user.
 - If someone else changed the order first, the page says so and offers Reload. It doesn't send the change again by itself.
+- The form to create and edit an order in the web app. The customer is picked by typing a part of the name. An edit that someone else was faster with keeps the typed text and offers Reload.
+- The customers pages in the web app, for managers: list with search and paging, create, edit and archive.
 - GitHub Actions that run build, tests, lint and format checks.
 
-Creating and editing an order, the customers pages, the dashboard and the report are not built yet in the web app.
+The dashboard and the report are not built yet in the web app.
 
 ## What you need
 

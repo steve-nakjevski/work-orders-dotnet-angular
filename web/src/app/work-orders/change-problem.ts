@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { OrderChanges, Outcome } from './order-changes';
+import { Outcome } from '../core/outcome';
+import { OrderChanges } from './order-changes';
 
 /**
  * Says why a change did not go through, next to the place where the user started it.

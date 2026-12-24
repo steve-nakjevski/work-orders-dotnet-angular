@@ -1,0 +1,136 @@
+<h1>{{ heading() }}</h1>
+
+@switch (state()) {
+  @case ('loading') {
+    <p role="status">Loading...</p>
+  }
+  @case ('failed') {
+    <p role="alert">The work order could not be loaded.</p>
+    <button matButton="outlined" type="button" (click)="changes.retry()">Retry</button>
+  }
+  @case ('gone') {
+    <p>It does not exist.</p>
+    <a routerLink="/work-orders">Go to the work orders</a>
+  }
+  @case ('locked') {
+    <p>This work order can't be edited.</p>
+    <a [routerLink]="['/work-orders', id]">Back to the work order</a>
+  }
+  @case ('ready') {
+    <form class="surface" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (fixedCustomer(); as customer) {
+        <p class="customer">
+          <span class="quiet">Customer</span>
+          {{ customer.name }}
+          @if (customer.isArchived) {
+            <span class="quiet">(archived)</span>
+          }
+        </p>
+      } @else {
+        <mat-form-field>
+          <mat-label>Customer</mat-label>
+          <input
+            matInput
+            appFirstField
+            type="text"
+            formControlName="customer"
+            [matAutocomplete]="matches"
+            maxlength="120"
+          />
+          <mat-autocomplete #matches="matAutocomplete" [displayWith]="nameOf">
+            @if (customers.hasValue()) {
+              @for (customer of customers.value(); track customer.id) {
+                <mat-option [value]="customer">{{ customer.name }}</mat-option>
+              } @empty {
+                <mat-option disabled>No customer matches.</mat-option>
+              }
+            }
+          </mat-autocomplete>
+          @if (errorOf('customer'); as error) {
+            <mat-error>{{ error }}</mat-error>
+          }
+          @if (customers.status() === 'error') {
+            <mat-hint>The customers could not be loaded.</mat-hint>
+          } @else if (archivedChoice()) {
+            <mat-hint>This customer is archived. The order can keep it.</mat-hint>
+          } @else {
+            <mat-hint>Type a part of the name</mat-hint>
+          }
+        </mat-form-field>
+      }
+
+      <mat-form-field>
+        <mat-label>Title</mat-label>
+        <input
+          matInput
+          [appFirstField]="fixedCustomer() !== null"
+          formControlName="title"
+          maxlength="120"
+        />
+        @if (errorOf('title'); as error) {
+          <mat-error>{{ error }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Appliance</mat-label>
+        <input matInput formControlName="appliance" maxlength="120" />
+        @if (errorOf('appliance'); as error) {
+          <mat-error>{{ error }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Description</mat-label>
+        <textarea matInput formControlName="description" rows="4" maxlength="2000"></textarea>
+        @if (errorOf('description'); as error) {
+          <mat-error>{{ error }}</mat-error>
+        }
+      </mat-form-field>
+
+      <div class="pair">
+        <mat-form-field>
+          <mat-label>Priority</mat-label>
+          <mat-select formControlName="priority">
+            @for (priority of priorities; track priority) {
+              <mat-option [value]="priority">{{ priorityNames[priority] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Due date</mat-label>
+          <input
+            matInput
+            appDateField
+            type="date"
+            formControlName="dueDate"
+            min="2000-01-01"
+            max="2100-12-31"
+          />
+          @if (errorOf('dueDate'); as error) {
+            <mat-error>{{ error }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      @if (id) {
+        <app-change-problem [outcome]="problem()" (reloaded)="afterReload()" />
+      } @else {
+        <app-save-problem [outcome]="problem()" [list]="orderList" />
+      }
+      @if (loadedAgain()) {
+        <p class="note" role="status">
+          The order was loaded again. Your changes are still in the form. Check them and save.
+        </p>
+      }
+
+      <div class="buttons">
+        <a matButton [routerLink]="cancel.link" [queryParams]="cancel.params">Cancel</a>
+        <button matButton="filled" type="submit" [disabled]="sending() || changes.sending()">
+          Save
+        </button>
+      </div>
+    </form>
+  }
+}

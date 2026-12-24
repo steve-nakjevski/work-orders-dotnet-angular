@@ -1,8 +1,8 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideApi } from '../core/api';
-import { Session } from '../core/session';
+import { provideApi } from './api';
+import { Session } from './session';
 import { answerToken, BlankPage, LOGOUT_URL, settle, startLoggedIn } from '../testing/http';
 import { ListAddress } from './list-address';
 
@@ -17,18 +17,19 @@ describe('ListAddress', () => {
     });
   });
 
-  it('is the plain list until a list was open', async () => {
+  it('is the plain list until that list was open', async () => {
     await startLoggedIn();
 
-    expect(TestBed.inject(ListAddress).params()).toEqual({});
+    expect(TestBed.inject(ListAddress).of('workOrders')).toEqual({});
   });
 
   it('forgets the filters when the user logs out', async () => {
     await startLoggedIn();
     const address = TestBed.inject(ListAddress);
-    address.remember({ search: 'pump' });
+    address.remember('workOrders', { search: 'pump' });
+    address.remember('customers', { page: '2' });
     TestBed.tick();
-    expect(address.params()).toEqual({ search: 'pump' });
+    expect(address.of('workOrders')).toEqual({ search: 'pump' });
 
     const loggedOut = TestBed.inject(Session).logout();
     TestBed.inject(HttpTestingController)
@@ -39,6 +40,7 @@ describe('ListAddress', () => {
     await loggedOut;
     TestBed.tick();
 
-    expect(address.params()).toEqual({});
+    expect(address.of('workOrders')).toEqual({});
+    expect(address.of('customers')).toEqual({});
   });
 });

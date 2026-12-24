@@ -7,6 +7,11 @@
     <a matButton routerLink="/work-orders" routerLinkActive="open" ariaCurrentWhenActive="page"
       >Work orders</a
     >
+    @if (isManager()) {
+      <a matButton routerLink="/customers" routerLinkActive="open" ariaCurrentWhenActive="page"
+        >Customers</a
+      >
+    }
   </nav>
 
   @if (session.user(); as user) {

@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { ChangeProblem } from './change-problem';
-import { Outcome, problemOf } from './order-changes';
+import { Outcome, problemOf } from '../core/outcome';
 
 export interface ConfirmDialogData {
   /** One sentence on what will happen. */

@@ -6,6 +6,7 @@ import { Paged } from '../core/paged.model';
 import {
   LineKind,
   LineValues,
+  OrderValues,
   StatusAction,
   Technician,
   WorkOrder,
@@ -33,6 +34,14 @@ export class WorkOrdersApi {
 
   get(id: string): Observable<WorkOrder> {
     return this.http.get<WorkOrder>(`/api/work-orders/${id}`);
+  }
+
+  create(values: OrderValues): Observable<WorkOrder> {
+    return this.http.post<WorkOrder>('/api/work-orders', values);
+  }
+
+  update(id: string, values: OrderValues, version: number): Observable<WorkOrder> {
+    return this.http.put<WorkOrder>(`/api/work-orders/${id}`, { ...values, version });
   }
 
   changeStatus(

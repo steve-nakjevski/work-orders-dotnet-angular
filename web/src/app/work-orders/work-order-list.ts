@@ -14,13 +14,13 @@ import {
   Direction,
   fromParams,
   ListFilters,
-  PAGE_SIZES,
   SortField,
   toParams,
 } from './list-filters';
 import { Paged } from '../core/paged.model';
+import { PAGE_SIZES } from '../core/paging';
 import { Session } from '../core/session';
-import { ListAddress } from './list-address';
+import { ListAddress } from '../core/list-address';
 import { StatusLabel } from './status-label';
 import { WorkOrderCards } from './work-order-cards';
 import { WorkOrderFilters } from './work-order-filters';
@@ -127,7 +127,7 @@ export class WorkOrderList {
   constructor() {
     // The details page links back to the list as the user left it.
     const listAddress = inject(ListAddress);
-    effect(() => listAddress.remember(toParams(this.filters())));
+    effect(() => listAddress.remember('workOrders', toParams(this.filters())));
   }
 
   protected readonly priorityNames = priorityNames;

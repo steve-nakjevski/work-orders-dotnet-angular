@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   ElementRef,
   inject,
   Injector,
@@ -31,12 +32,13 @@ export class Shell {
   protected readonly session = inject(Session);
 
   protected readonly roleNames = roleNames;
+  protected readonly isManager = computed(() => this.session.user()?.role === 'manager');
   protected readonly loggingOut = signal(false);
   protected readonly logoutFailed = signal(false);
 
   constructor() {
     // A screen reader says nothing when Angular swaps the page, so the focus goes to the new
-    // heading. A change of filters keeps the path, and the focus stays in the filter.
+    // heading, or to the first field when the page is a form. A change of filters keeps the path, and the focus stays in the filter.
     // The page the app opens on is left alone, because the browser announces that one itself.
     // After a login the router has been somewhere before, so the first page counts as new.
     let path = this.router.navigated ? null : pathOf(this.router.url);
@@ -49,7 +51,7 @@ export class Shell {
         const next = pathOf(event.urlAfterRedirects);
         if (next !== path) {
           path = next;
-          afterNextRender(() => this.focusHeading(), { injector: this.injector });
+          afterNextRender(() => this.focusPage(), { injector: this.injector });
         }
       });
   }
@@ -71,10 +73,10 @@ export class Shell {
     }
   }
 
-  private focusHeading(): void {
+  private focusPage(): void {
     const main = this.main().nativeElement;
     const heading = main.querySelector('h1');
     heading?.setAttribute('tabindex', '-1');
-    (heading ?? main).focus();
+    (main.querySelector<HTMLElement>('[data-first-field]') ?? heading ?? main).focus();
   }
 }

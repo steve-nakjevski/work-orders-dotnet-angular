@@ -14,6 +14,7 @@ import {
   technician,
 } from '../testing/http';
 import { Page } from '../testing/page';
+import { FirstField } from '../core/first-field';
 import { Shell } from './shell';
 
 @Component({ template: '<h1>Work orders</h1>' })
@@ -21,6 +22,12 @@ class OrdersPage {}
 
 @Component({ template: '<h1>Customers</h1>' })
 class CustomersPage {}
+
+@Component({
+  imports: [FirstField],
+  template: '<h1>New customer</h1><input aria-label="Name" appFirstField />',
+})
+class FormPage {}
 
 describe('Shell', () => {
   let http: HttpTestingController;
@@ -41,6 +48,7 @@ describe('Shell', () => {
             children: [
               { path: 'work-orders', component: OrdersPage },
               { path: 'customers', component: CustomersPage },
+              { path: 'customers/new', component: FormPage },
             ],
           },
         ]),
@@ -82,6 +90,18 @@ describe('Shell', () => {
     expect(page.link('Work orders').getAttribute('aria-current')).toBe('page');
   });
 
+  it('has a link to the customers for a manager', () => {
+    expect(page.link('Customers').getAttribute('href')).toBe('/customers');
+  });
+
+  it('has no link to the customers for a technician', async () => {
+    await startLoggedIn(technician);
+    await harness.fixture.whenStable();
+
+    const links = Array.from(page.root.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
+    expect(links).toEqual(['Work orders']);
+  });
+
   it('has a first button that jumps over the navigation to the content', async () => {
     const first = page.root.querySelector('button');
 
@@ -97,6 +117,13 @@ describe('Shell', () => {
       await settle();
 
       expect(document.activeElement?.textContent).toBe('Customers');
+    });
+
+    it('moves to the first field of a new page that has a form', async () => {
+      await harness.navigateByUrl('/customers/new');
+      await settle();
+
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Name');
     });
 
     it('moves to the heading of the first page after the login', async () => {

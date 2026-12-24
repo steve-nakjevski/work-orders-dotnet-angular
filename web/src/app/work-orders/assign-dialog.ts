@@ -6,7 +6,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { ChangeProblem } from './change-problem';
-import { Outcome, problemOf } from './order-changes';
+import { Outcome, problemOf } from '../core/outcome';
 import { WorkOrdersApi } from './work-orders.api';
 
 export interface AssignDialogData {

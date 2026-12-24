@@ -1,8 +1,10 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using WorkOrders.Api.Tests.Auth;
+using WorkOrders.Api.Tests.Time;
 using WorkOrders.Domain;
 using WorkOrders.Infrastructure.Persistence;
 using WorkOrders.Infrastructure.Seeding;
@@ -118,6 +120,25 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
         Assert.All(times, time => Assert.InRange(time, new TimeOnly(8, 0), new TimeOnly(18, 0)));
     }
 
+    /// <summary>The shop is closed at these times, so the last thing happened at the closing time before.</summary>
+    [Theory]
+    [InlineData("early_morning", "2026-03-10T05:30:00Z")]
+    [InlineData("late_evening", "2026-03-10T21:15:00Z")]
+    [InlineData("just_after_midnight", "2026-07-01T22:05:00Z")]
+    public async Task Data_created_at_night_has_nothing_in_the_future_or_outside_the_hours(string name, string night)
+    {
+        var now = DateTimeOffset.Parse(night);
+        var connectionString = await fixture.CreateDatabaseAsync($"seeded_{name}");
+        await using var factory = fixture.CreateFactory(connectionString).WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedTime(now))));
+
+        var times = await TimesAsync(factory.Services);
+
+        Assert.NotEmpty(times);
+        Assert.All(times, at => Assert.True(at <= now, $"{at:u} is after {now:u}."));
+        Assert.All(times.Select(CompanyTimeOfDay), time => Assert.InRange(time, new TimeOnly(8, 0), new TimeOnly(18, 0)));
+    }
+
     [Fact]
     public async Task Some_orders_are_overdue_some_unassigned_and_some_have_no_due_date()
     {
@@ -229,6 +250,28 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
             .Include(order => order.Notes)
             .AsSplitQuery()
             .ToListAsync(Cancellation);
+    }
+
+    private static TimeOnly CompanyTimeOfDay(DateTimeOffset at) =>
+        TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")).DateTime);
+
+    /// <summary>Every moment the sample data has: created, completed, each history entry and each note.</summary>
+    private static async Task<List<DateTimeOffset>> TimesAsync(IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var orders = await db.WorkOrders
+            .AsNoTracking()
+            .Include(order => order.History)
+            .Include(order => order.Notes)
+            .AsSplitQuery()
+            .ToListAsync(Cancellation);
+        return orders
+            .SelectMany(order => order.History.Select(entry => entry.ChangedAt)
+                .Concat(order.Notes.Select(note => note.CreatedAt))
+                .Append(order.CreatedAt)
+                .Append(order.CompletedAt ?? order.CreatedAt))
+            .ToList();
     }
 
     private static async Task<List<string>> SummaryAsync(IServiceProvider services)

@@ -1,3 +1,15 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.heading a {
+  margin-bottom: 16px;
+}
+
 details {
   margin-bottom: 16px;
   padding: 8px 16px;

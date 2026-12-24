@@ -129,6 +129,16 @@ export interface WorkOrder {
   allowedActions: AllowedAction[];
 }
 
+/** What the form of an order sends. */
+export interface OrderValues {
+  customerId: string;
+  title: string;
+  description: string | null;
+  appliance: string;
+  priority: Priority;
+  dueDate: string | null;
+}
+
 /** What the user types for a line. The kind is set when the line is added and stays. */
 export interface LineValues {
   description: string;
