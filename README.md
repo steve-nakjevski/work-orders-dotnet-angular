@@ -8,15 +8,14 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 
 ## What works today
 
-Only the foundation:
-
-- A solution with four projects (Domain, Application, Infrastructure, Api) and two test projects.
-- An Angular app with one empty page.
-- PostgreSQL in Docker Compose.
+- The database: tables for users, customers and work orders with their lines, notes and history.
+- Sample data: 2 managers, 5 technicians, 40 customers and 300 work orders over the last 12 months.
+- Login and logout with a cookie, and an endpoint that returns the current user.
+- The business rules for work orders, as tested code in the Domain project.
 - A health check at `/api/health` that queries the database.
 - GitHub Actions that run build, tests, lint and format checks.
 
-There are no work orders yet.
+There are no endpoints for work orders yet, and the Angular app is one empty page.
 
 ## What you need
 
@@ -35,7 +34,40 @@ npm --prefix web start
 
 The API listens on http://localhost:5080 and the Angular app on http://localhost:4200. The Angular dev server passes `/api` on to the API, so http://localhost:4200/api/health answers `Healthy`.
 
+The first start creates the tables and adds the sample data. Both happen only in the Development and Demo environments. `docker compose down -v` removes the data, and the next start creates it again.
+
 The database password in `compose.yaml` is for local use only. The database port is open on 127.0.0.1 and nowhere else.
+
+## Log in
+
+| Email | Role |
+|---|---|
+| `manager@example.com` | Manager |
+| `technician@example.com` | Technician |
+
+The password for all sample logins is `Demo-1234`. It exists only in the sample data, and the seeder refuses to run outside Development and Demo.
+
+There is no login page yet. The endpoints are:
+
+| Method and path | Purpose |
+|---|---|
+| GET /api/auth/antiforgery | Sets the `XSRF-TOKEN` cookie. Send its value back in the `X-XSRF-TOKEN` header with every POST, PUT, PATCH and DELETE. |
+| POST /api/auth/login | Takes `email` and `password`, sets the login cookie |
+| POST /api/auth/logout | Removes the login cookie |
+| GET /api/auth/me | The current user: id, name and role |
+
+Five wrong passwords lock an account for 15 minutes. The login endpoint accepts 10 attempts a minute from one address. Both numbers are in the `Login` section of `appsettings.json`.
+
+## Database changes
+
+After a change to an entity or its mapping, add a migration:
+
+```
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/WorkOrders.Infrastructure --startup-project src/WorkOrders.Infrastructure --output-dir Persistence/Migrations
+```
+
+In Development and Demo the app applies migrations when it starts. In every other environment it does not.
 
 ## Checks
 

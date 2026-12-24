@@ -21,6 +21,8 @@ public static class Limits
     public const int CustomerEmailMax = 254;
     public const int CustomerAddressMax = 300;
 
+    public const int UserDisplayNameMax = 120;
+
     public const decimal QuantityMax = 1_000m;
     public const decimal UnitPriceMax = 100_000m;
     public const int DecimalPlaces = 2;
