@@ -1,0 +1,78 @@
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+import { Session } from '../core/session';
+import { Role } from '../core/user.model';
+
+const roleNames: Record<Role, string> = { manager: 'Manager', technician: 'Technician' };
+const pathOf = (url: string) => url.split(/[?#]/)[0];
+
+/** The frame around every page behind the login: name, navigation, user and Log out. */
+@Component({
+  selector: 'app-shell',
+  imports: [MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet],
+  templateUrl: './shell.html',
+  styleUrl: './shell.css',
+})
+export class Shell {
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  protected readonly session = inject(Session);
+
+  protected readonly roleNames = roleNames;
+  protected readonly loggingOut = signal(false);
+  protected readonly logoutFailed = signal(false);
+
+  constructor() {
+    // A screen reader says nothing when Angular swaps the page, so the focus goes to the new
+    // heading. A change of filters keeps the path, and the focus stays in the filter.
+    let path = pathOf(this.router.url);
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((event) => {
+        const next = pathOf(event.urlAfterRedirects);
+        if (next !== path) {
+          path = next;
+          afterNextRender(() => this.focusHeading(), { injector: this.injector });
+        }
+      });
+  }
+
+  protected skipToContent(): void {
+    this.main().nativeElement.focus();
+  }
+
+  protected async logout(): Promise<void> {
+    this.loggingOut.set(true);
+    this.logoutFailed.set(false);
+
+    try {
+      await this.session.logout();
+    } catch {
+      this.logoutFailed.set(true);
+    } finally {
+      this.loggingOut.set(false);
+    }
+  }
+
+  private focusHeading(): void {
+    const main = this.main().nativeElement;
+    const heading = main.querySelector('h1');
+    heading?.setAttribute('tabindex', '-1');
+    (heading ?? main).focus();
+  }
+}
