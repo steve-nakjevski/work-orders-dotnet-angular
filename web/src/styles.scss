@@ -41,6 +41,11 @@ h1 {
   font: var(--mat-sys-headline-small);
 }
 
+/* A link keeps one colour, also after a visit. */
+a {
+  color: var(--mat-sys-primary);
+}
+
 :focus-visible {
   outline: 2px solid var(--mat-sys-primary);
   outline-offset: 2px;
