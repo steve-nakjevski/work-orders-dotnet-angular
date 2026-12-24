@@ -70,6 +70,30 @@ public sealed class AssigneeTests(ApiFixture fixture)
         Assert.Null((await fixture.SavedAsync(order.Id)).AssignedTechnicianId);
     }
 
+    /// <summary>
+    /// Only a null that was written takes the technician off. A field that is left out or
+    /// misspelled looks the same after reading, so the request must be refused before that.
+    /// </summary>
+    [Theory]
+    [InlineData("{ \"version\": 0 }")]
+    [InlineData("{ \"technicanId\": null, \"version\": 0 }")]
+    public async Task A_request_without_the_technician_field_returns_400_and_unassigns_nobody(string json)
+    {
+        var shop = await Shop.OpenAsync(fixture);
+        var order = shop.OrderIn(WorkOrderStatus.Assigned);
+        await shop.SaveAsync(order);
+        using var client = await shop.ManagerClientAsync();
+        var body = JsonSerializer.Deserialize<Dictionary<string, object?>>(json)!.With("version", order.Version);
+
+        using var response = await client.PutWithTokenAsync(Orders.AssigneeUrl(order.Id), body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("request.invalid", await response.ReadCodeAsync());
+        var saved = await fixture.SavedAsync(order.Id);
+        Assert.Equal(shop.Technician.Id, saved.AssignedTechnicianId);
+        Assert.Equal(order.Version, saved.Version);
+    }
+
     [Fact]
     public async Task The_same_technician_again_keeps_the_version_and_the_history()
     {

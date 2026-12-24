@@ -214,6 +214,7 @@ All paths start with `/api`.
 - Checks run in this order: 401, 403, 400 (antiforgery and the shape of the request, before any database read), 404, 409 stale version, 409 broken rule.
 - One exception: `work_order.role_not_allowed` is decided by the order itself, so the order is loaded first. A technician who tries a manager-only action on another technician's order still gets 404, not 403.
 - An unknown customer or technician id in a request body returns 400, with the field in `errors`. So does an export above the limit. Both are checked after the 404. For a change to an order, the id is also checked after the stale version, because the 404 and the stale version come from the same step, loading the order.
+- `PUT /work-orders/{id}/assignee` must send the field `technicianId`. Only a written `null` unassigns. A request without the field returns 400.
 - A new order for an archived customer returns 409.
 - An address that doesn't exist returns 401 without a login and 404 with one.
 - Login checks run in this order: 429, 400, 401. A wrong email, a wrong password, a locked account and an inactive user get the same 401 and the same message.
