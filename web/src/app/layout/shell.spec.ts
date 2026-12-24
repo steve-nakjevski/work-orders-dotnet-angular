@@ -60,7 +60,7 @@ describe('Shell', () => {
   });
 
   it('shows the app name, the user with the role, and the page', () => {
-    expect(page.root.querySelector('header')?.textContent).toContain('Work Orders');
+    expect(page.root.querySelector('header')?.textContent).toContain('Repair Shop');
     expect(page.root.querySelector('header')?.textContent).toContain('Mara Lind');
     expect(page.root.querySelector('header')?.textContent).toContain('Manager');
     expect(page.root.querySelector('main h1')?.textContent).toBe('Work orders');

@@ -103,7 +103,7 @@ describe('App', () => {
     });
 
     it('shows a message with Retry instead of an empty page', () => {
-      expect(page.root.querySelector('h1')?.textContent).toBe('Work Orders');
+      expect(page.root.querySelector('h1')?.textContent).toBe('Repair Shop');
       expect(page.alerts()).toEqual(['The server can not be reached. Check your connection.']);
       expect(page.button('Retry')).toBeTruthy();
       expect(page.text).not.toContain('Log in');

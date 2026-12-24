@@ -4,7 +4,7 @@ import { NotFound } from './layout/not-found';
 import { Shell } from './layout/shell';
 import { Login } from './login/login';
 
-const title = (page: string) => `${page} - Work Orders`;
+const title = (page: string) => `${page} - Repair Shop`;
 
 export const routes: Routes = [
   { path: 'login', component: Login, canActivate: [loggedOut], title: title('Log in') },
