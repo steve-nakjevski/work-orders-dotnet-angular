@@ -153,7 +153,7 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
     [Fact]
     public async Task A_second_run_adds_nothing()
     {
-        await api.Factory.Services.SeedSampleDataAsync("Development", Cancellation);
+        await api.Factory.Services.SeedSampleDataAsync(Cancellation);
 
         await using var scope = api.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -183,7 +183,7 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
         await factory.Services.ApplyMigrationsAsync(Cancellation);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => factory.Services.SeedSampleDataAsync(environment, Cancellation));
+            () => factory.Services.SeedSampleDataAsync(Cancellation));
 
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

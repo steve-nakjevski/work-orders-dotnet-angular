@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using WorkOrders.Application;
 using WorkOrders.Application.Auth;
 using WorkOrders.Domain;
+using WorkOrders.Infrastructure;
 
 namespace WorkOrders.Api.Auth;
 
@@ -15,7 +16,7 @@ internal static class AuthSetup
     public static IServiceCollection AddCookieLogin(this IServiceCollection services, IHostEnvironment environment)
     {
         // Over plain http a browser drops a Secure cookie, and local runs use http.
-        var secure = environment.IsDevelopment() || environment.IsEnvironment("Demo")
+        var secure = environment.IsDevelopmentOrDemo()
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
 

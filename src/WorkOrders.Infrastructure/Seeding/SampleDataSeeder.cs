@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using WorkOrders.Domain;
 using WorkOrders.Infrastructure.Identity;
 using WorkOrders.Infrastructure.Persistence;
@@ -10,7 +11,8 @@ namespace WorkOrders.Infrastructure.Seeding;
 /// Fills an empty database with invented data for Development and Demo.
 /// The orders are built with the same methods the app uses, so the sample data can't break a rule.
 /// </summary>
-internal sealed class SampleDataSeeder(AppDbContext db, UserManager<LoginAccount> accounts, TimeProvider time)
+internal sealed class SampleDataSeeder(
+    AppDbContext db, UserManager<LoginAccount> accounts, TimeProvider time, IHostEnvironment environment)
 {
     /// <summary>The password of every sample login. It opens nothing but sample data.</summary>
     public const string DemoPassword = "Demo-1234";
@@ -25,6 +27,12 @@ internal sealed class SampleDataSeeder(AppDbContext db, UserManager<LoginAccount
 
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
+        // The sample logins share one known password, so they must never reach a real installation.
+        if (!environment.IsDevelopmentOrDemo())
+        {
+            throw new InvalidOperationException("Sample data is only for the Development and Demo environments.");
+        }
+
         if (await db.DomainUsers.AnyAsync(cancellationToken))
         {
             return;

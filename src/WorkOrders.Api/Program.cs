@@ -34,13 +34,12 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 var app = builder.Build();
 
 // Production gets its schema from a migration bundle, not from the app.
-var isLocal = app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Demo");
-if (isLocal)
+if (app.Environment.IsDevelopmentOrDemo())
 {
     await app.Services.ApplyMigrationsAsync(app.Lifetime.ApplicationStopping);
     if (app.Configuration.GetValue("SampleData:Enabled", true))
     {
-        await app.Services.SeedSampleDataAsync(app.Environment.EnvironmentName, app.Lifetime.ApplicationStopping);
+        await app.Services.SeedSampleDataAsync(app.Lifetime.ApplicationStopping);
     }
 }
 
