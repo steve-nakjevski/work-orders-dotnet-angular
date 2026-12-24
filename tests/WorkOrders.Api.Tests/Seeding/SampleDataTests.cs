@@ -163,6 +163,19 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
         Assert.InRange((double)overdue / open.Count, 0.15, 0.35);
     }
 
+    /// <summary>Many repairs need a part, so the parts column of the report is not empty.</summary>
+    [Fact]
+    public async Task About_half_of_the_finished_orders_have_a_part_line()
+    {
+        var finished = (await LoadOrdersAsync())
+            .Where(order => order.Status is WorkOrderStatus.Completed or WorkOrderStatus.Closed)
+            .ToList();
+
+        var withPart = finished.Count(order => order.Lines.Any(line => line.Kind == LineKind.Part));
+
+        Assert.InRange((double)withPart / finished.Count, 0.4, 0.6);
+    }
+
     [Fact]
     public async Task Some_open_orders_have_no_due_date()
     {
@@ -281,6 +294,7 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
             .AsNoTracking()
             .Include(order => order.History)
             .Include(order => order.Notes)
+            .Include(order => order.Lines)
             .AsSplitQuery()
             .ToListAsync(Cancellation);
     }
@@ -300,6 +314,7 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
             .AsNoTracking()
             .Include(order => order.History)
             .Include(order => order.Notes)
+            .Include(order => order.Lines)
             .AsSplitQuery()
             .ToListAsync(Cancellation);
         return orders
