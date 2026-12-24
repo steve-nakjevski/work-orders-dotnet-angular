@@ -44,7 +44,9 @@ public sealed class ApiFixture : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await _database.StartAsync(TestContext.Current.CancellationToken);
-        _factory = CreateFactory(ConnectionString);
+
+        // All tests reach the API from the same address, so the default of 10 logins a minute would stop them.
+        _factory = CreateFactory(ConnectionString, settings: ("Login:AttemptsPerMinute", "100000"));
 
         // Starts the API now, so the database has its tables before the first test runs.
         _ = _factory.Server;
