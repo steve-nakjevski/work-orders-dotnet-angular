@@ -1,5 +1,6 @@
 using WorkOrders.Api.Errors;
 using WorkOrders.Application.WorkOrders;
+using WorkOrders.Domain;
 
 namespace WorkOrders.Api.WorkOrders;
 
@@ -18,9 +19,13 @@ internal static class WorkOrderEndpoints
 
         orders.MapGet("/{id:guid}", async (
             Guid id, GetWorkOrderHandler handler, CancellationToken cancellationToken) =>
-        {
-            var result = await handler.HandleAsync(id, cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : Problems.FromError(result.Error);
-        });
+            Answer(await handler.HandleAsync(id, cancellationToken)));
+
+        orders.MapPut("/{id:guid}", async (
+            Guid id, UpdateWorkOrderRequest request, UpdateWorkOrderHandler handler, CancellationToken cancellationToken) =>
+            Answer(await handler.HandleAsync(id, request, cancellationToken)));
     }
+
+    private static IResult Answer(Result<WorkOrderResponse> result) =>
+        result.IsSuccess ? Results.Ok(result.Value) : Problems.FromError(result.Error);
 }
