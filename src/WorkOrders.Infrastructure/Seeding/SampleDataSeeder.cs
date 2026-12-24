@@ -132,89 +132,107 @@ internal sealed class SampleDataSeeder(
             customer, title, Pick(SampleCatalog.Descriptions), Pick(appliance.Models),
             Pick(Enum.GetValues<Priority>()), dueDate, manager, createdAt));
 
-        // Each step happens a while after the one before, and never in the future.
-        var age = now - createdAt;
-        var longestStep = Math.Clamp((int)(age.TotalMinutes / 8), 31, 36 * 60);
-        var at = createdAt;
-        DateTimeOffset Later()
-        {
-            at = at.AddMinutes(_random.Next(30, longestStep));
-            return at = at > now ? now : at;
-        }
-
-        var target = PickStatus(age.TotalDays);
+        var target = PickStatus((now - createdAt).TotalDays);
         var cancelAfter = _random.Next(3);
-        void Cancel() =>
-            Must(order.ChangeStatus(StatusAction.Cancel, Pick(SampleCatalog.CancelReasons), manager, Later()));
+        WorkOn(new Job(order, appliance, manager, target, cancelAfter, new StepClock(createdAt, now, _random)), technicians);
 
-        if (target == WorkOrderStatus.New)
-        {
-            return order;
-        }
+        return order;
+    }
 
-        if (target == WorkOrderStatus.Cancelled && cancelAfter == 0)
+    /// <summary>Takes the order step by step to its target status and stops there.</summary>
+    private void WorkOn(Job job, List<User> technicians)
+    {
+        if (job.Target == WorkOrderStatus.New || CancelIfDue(job, afterStep: 0))
         {
-            Cancel();
-            return order;
+            return;
         }
 
         var technician = Pick(technicians);
-        Must(order.Assign(technician, manager, Later()));
-        if (target == WorkOrderStatus.Assigned)
+        Must(job.Order.Assign(technician, job.Manager, job.Clock.Later()));
+        if (job.Target == WorkOrderStatus.Assigned || CancelIfDue(job, afterStep: 1))
         {
-            return order;
+            return;
         }
 
-        if (target == WorkOrderStatus.Cancelled && cancelAfter == 1)
+        Start(job, technician);
+        if (CancelIfDue(job, afterStep: 2) || !GetParts(job, technician))
         {
-            Cancel();
-            return order;
+            return;
         }
 
-        Must(order.ChangeStatus(StatusAction.Start, null, technician, Later()));
+        AddLabour(job, technician);
+        if (job.Target != WorkOrderStatus.InProgress)
+        {
+            Finish(job, technician);
+        }
+    }
+
+    /// <summary>A cancelled order is cancelled while New, once assigned or once started.</summary>
+    private bool CancelIfDue(Job job, int afterStep)
+    {
+        if (job.Target != WorkOrderStatus.Cancelled || job.CancelAfter != afterStep)
+        {
+            return false;
+        }
+
+        Must(job.Order.ChangeStatus(
+            StatusAction.Cancel, Pick(SampleCatalog.CancelReasons), job.Manager, job.Clock.Later()));
+        return true;
+    }
+
+    private void Start(Job job, User technician)
+    {
+        Must(job.Order.ChangeStatus(StatusAction.Start, null, technician, job.Clock.Later()));
         if (_random.Next(100) < 35)
         {
-            Must(order.AddNote(Pick(SampleCatalog.Notes), manager, Later()));
+            Must(job.Order.AddNote(Pick(SampleCatalog.Notes), job.Manager, job.Clock.Later()));
         }
+    }
 
-        if (target == WorkOrderStatus.Cancelled)
+    /// <summary>
+    /// Some repairs wait for a part and go on when it arrives. Answers false when the order is still waiting.
+    /// </summary>
+    private bool GetParts(Job job, User technician)
+    {
+        var part = Pick(job.Appliance.Parts);
+        var staysWaiting = job.Target == WorkOrderStatus.WaitingForParts;
+        if (!staysWaiting && _random.Next(100) >= 30)
         {
-            Cancel();
-            return order;
+            return true;
         }
 
-        var part = Pick(appliance.Parts);
-        if (target == WorkOrderStatus.WaitingForParts || _random.Next(100) < 30)
+        Must(job.Order.ChangeStatus(
+            StatusAction.WaitForParts, $"Ordered: {part.Description}.", technician, job.Clock.Later()));
+        if (staysWaiting)
         {
-            Must(order.ChangeStatus(
-                StatusAction.WaitForParts, $"Ordered: {part.Description}.", technician, Later()));
-            if (target == WorkOrderStatus.WaitingForParts)
-            {
-                return order;
-            }
-
-            Must(order.ChangeStatus(StatusAction.Resume, null, technician, Later()));
-            Must(order.AddLine(LineKind.Part, part.Description, _random.Next(1, 3), part.Price, technician));
+            return false;
         }
 
-        if (target != WorkOrderStatus.InProgress || _random.Next(100) < 50)
+        Must(job.Order.ChangeStatus(StatusAction.Resume, null, technician, job.Clock.Later()));
+        Must(job.Order.AddLine(LineKind.Part, part.Description, _random.Next(1, 3), part.Price, technician));
+        return true;
+    }
+
+    /// <summary>A finished order always has its labour line. One that is still in progress has it half of the time.</summary>
+    private void AddLabour(Job job, User technician)
+    {
+        if (job.Target == WorkOrderStatus.InProgress && _random.Next(100) >= 50)
         {
-            var hours = Pick([0.5m, 0.75m, 1m, 1.25m, 1.5m, 2m, 2.5m]);
-            Must(order.AddLine(LineKind.Labour, Pick(appliance.Work), hours, SampleCatalog.HourlyRate, technician));
+            return;
         }
 
-        if (target == WorkOrderStatus.InProgress)
+        var hours = Pick([0.5m, 0.75m, 1m, 1.25m, 1.5m, 2m, 2.5m]);
+        Must(job.Order.AddLine(
+            LineKind.Labour, Pick(job.Appliance.Work), hours, SampleCatalog.HourlyRate, technician));
+    }
+
+    private static void Finish(Job job, User technician)
+    {
+        Must(job.Order.ChangeStatus(StatusAction.Complete, null, technician, job.Clock.Later()));
+        if (job.Target == WorkOrderStatus.Closed)
         {
-            return order;
+            Must(job.Order.ChangeStatus(StatusAction.Close, null, job.Manager, job.Clock.Later()));
         }
-
-        Must(order.ChangeStatus(StatusAction.Complete, null, technician, Later()));
-        if (target == WorkOrderStatus.Closed)
-        {
-            Must(order.ChangeStatus(StatusAction.Close, null, manager, Later()));
-        }
-
-        return order;
     }
 
     /// <summary>Old orders are finished. The open ones are among the recent orders, like in a real shop.</summary>
@@ -260,5 +278,27 @@ internal sealed class SampleDataSeeder(
     {
         Must((Result)result);
         return result.Value;
+    }
+
+    /// <summary>One sample order with what its steps need: who created it and how far it gets.</summary>
+    private sealed record Job(
+        WorkOrder Order,
+        SampleAppliance Appliance,
+        User Manager,
+        WorkOrderStatus Target,
+        int CancelAfter,
+        StepClock Clock);
+
+    /// <summary>Each step of an order happens a while after the one before, and never in the future.</summary>
+    private sealed class StepClock(DateTimeOffset createdAt, DateTimeOffset now, Random random)
+    {
+        private readonly int _longestStep = Math.Clamp((int)((now - createdAt).TotalMinutes / 8), 31, 36 * 60);
+        private DateTimeOffset _at = createdAt;
+
+        public DateTimeOffset Later()
+        {
+            _at = _at.AddMinutes(random.Next(30, _longestStep));
+            return _at = _at > now ? now : _at;
+        }
     }
 }
