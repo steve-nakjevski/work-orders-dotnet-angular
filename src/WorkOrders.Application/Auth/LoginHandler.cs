@@ -16,14 +16,12 @@ public sealed class LoginHandler(ICredentialCheck credentials, IAppDbContext db)
 
         var user = await db.Users
             .AsNoTracking()
-            .Where(user => user.Id == check.UserId && user.IsActive)
-            .Select(user => new CurrentUserResponse(user.Id, user.DisplayName, user.Role))
-            .SingleOrDefaultAsync(cancellationToken);
-        if (user is null)
+            .SingleOrDefaultAsync(user => user.Id == check.UserId, cancellationToken);
+        if (user is null || !user.CanLogIn)
         {
             return AuthErrors.InvalidCredentials;
         }
 
-        return user;
+        return new CurrentUserResponse(user.Id, user.DisplayName, user.Role);
     }
 }

@@ -4,12 +4,16 @@ using WorkOrders.Domain;
 namespace WorkOrders.Application.Auth;
 
 /// <summary>
-/// Answers whether a login cookie is still good: the user exists, is active and has the role the cookie says.
+/// Answers whether a login cookie is still good. The rule itself is in <see cref="User.CanKeepSession"/>.
 /// </summary>
 public sealed class CheckSessionHandler(IAppDbContext db)
 {
-    public async Task<bool> HandleAsync(Guid userId, Role role, CancellationToken cancellationToken) =>
-        await db.Users
+    public async Task<bool> HandleAsync(Guid userId, Role roleAtLogin, CancellationToken cancellationToken)
+    {
+        var user = await db.Users
             .AsNoTracking()
-            .AnyAsync(user => user.Id == userId && user.IsActive && user.Role == role, cancellationToken);
+            .SingleOrDefaultAsync(user => user.Id == userId, cancellationToken);
+
+        return user is not null && user.CanKeepSession(roleAtLogin);
+    }
 }
