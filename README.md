@@ -21,9 +21,11 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 - A health check at `/api/health` that queries the database.
 - The web app: a login page, and a layout with navigation, the name and role of the user, and Log out.
 - A login that ends while you work brings you to the login page, and after the next login back to the page you were on.
+- The work order list in the web app, with filters, search, sorting and paging. They live in the address, so a link, Back and reload give the same list.
+- On a narrow screen the list shows cards instead of a table.
 - GitHub Actions that run build, tests, lint and format checks.
 
-The work order list in the web app is a placeholder. The other pages are not built yet.
+The other pages of the web app are not built yet. The order number in the list becomes a link when the details page exists.
 
 ## What you need
 
