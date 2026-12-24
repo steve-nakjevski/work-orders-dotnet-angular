@@ -232,7 +232,12 @@ export class WorkOrderForm {
     };
 
     const controls = this.form.controls;
-    set(controls.customer, order.customer);
+    if (this.fixedCustomer()) {
+      // The field is not on the page then, so a choice made before must not stay in it.
+      controls.customer.reset(order.customer);
+    } else {
+      set(controls.customer, order.customer);
+    }
     set(controls.title, order.title);
     set(controls.appliance, order.appliance);
     set(controls.description, order.description ?? '');

@@ -503,6 +503,52 @@ describe('WorkOrderForm', () => {
       });
     });
 
+    describe('when a Reload shows that the customer can no longer be changed', () => {
+      const started = () => detail({ version: 9, allowedActions: allowed('edit') });
+
+      async function staleThenReload(): Promise<void> {
+        await page.press('Save');
+        fail(await nextRequestTo(ORDER_URL), 409, STALE);
+        await page.rest();
+        await page.press('Reload');
+        (await nextRequestTo(ORDER_URL)).flush(started());
+        await page.rest();
+      }
+
+      async function savedCustomer(): Promise<string> {
+        await page.press('Save');
+        const request = await nextRequestTo(ORDER_URL);
+        request.flush(started());
+        await page.rest();
+        return request.request.body.customerId;
+      }
+
+      it('sends the customer of the order, not the one that was picked before', async () => {
+        page = await FormPage.edit(editable());
+        await page.pick(hotel);
+        await staleThenReload();
+
+        expect(page.root.querySelector('.customer')?.textContent).toContain('Bakery Sommer');
+        expect(await savedCustomer()).toBe(BAKERY);
+      });
+
+      it('sends the customer of the order when only a part of a name was typed', async () => {
+        page = await FormPage.edit(editable());
+        await page.press('Save');
+        fail(await nextRequestTo(ORDER_URL), 409, STALE);
+        await page.rest();
+        await page.type('Customer', 'Hot');
+        await pause();
+        (await nextRequestTo(CUSTOMERS_URL)).flush({ items: [], page: 1, pageSize: 10, total: 0 });
+        await page.rest();
+        await page.press('Reload');
+        (await nextRequestTo(ORDER_URL)).flush(started());
+        await page.rest();
+
+        expect(await savedCustomer()).toBe(BAKERY);
+      });
+    });
+
     it('offers Reload after no answer, because the edit may be saved', async () => {
       page = await FormPage.edit(editable());
 
