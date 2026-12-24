@@ -1,12 +1,14 @@
+using WorkOrders.Application.Validation;
+
 namespace WorkOrders.Application.Auth;
 
-public sealed record LoginRequest(string? Email, string? Password)
+public sealed record LoginRequest(string? Email, string? Password) : IValidatedRequest
 {
     // Identity hashes whatever it gets. A limit keeps a huge password from costing CPU time.
     public const int EmailMax = 254;
     public const int PasswordMax = 128;
 
-    /// <summary>The problems with the shape of the request, by field. Empty when it is fine.</summary>
+    // The password is checked as it was typed. Spaces can be part of it.
     public Dictionary<string, string[]> Validate()
     {
         var errors = new Dictionary<string, string[]>();

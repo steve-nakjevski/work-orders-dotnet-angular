@@ -1,0 +1,129 @@
+using WorkOrders.Application.Validation;
+using WorkOrders.Domain;
+
+namespace WorkOrders.Api.Tests.Validation;
+
+public sealed class RulesTests
+{
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Required_text_that_is_missing_or_only_spaces_is_an_error(string? value)
+    {
+        var errors = new Rules().Required("title", value, 3, 120).Errors;
+
+        Assert.True(errors.ContainsKey("title"));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    [InlineData(120, true)]
+    [InlineData(121, false)]
+    public void Required_text_must_be_between_the_shortest_and_the_longest_length(int length, bool valid)
+    {
+        var errors = new Rules().Required("title", new string('a', length), 3, 120).Errors;
+
+        Assert.Equal(valid, errors.Count == 0);
+    }
+
+    [Fact]
+    public void Spaces_around_the_text_do_not_count()
+    {
+        var errors = new Rules().Required("title", "  ab  ", 3, 120).Errors;
+
+        Assert.True(errors.ContainsKey("title"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Second floor")]
+    public void Optional_text_can_be_missing(string? value)
+    {
+        var errors = new Rules().Optional("address", value, 300).Errors;
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Optional_text_can_not_be_longer_than_the_limit()
+    {
+        var errors = new Rules().Optional("address", new string('a', 301), 300).Errors;
+
+        Assert.True(errors.ContainsKey("address"));
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("office@lindenhof.example.com", true)]
+    [InlineData("office", false)]
+    [InlineData("office@", false)]
+    [InlineData("@example.com", false)]
+    [InlineData("office @example.com", false)]
+    [InlineData("Office <office@example.com>", false)]
+    public void Optional_email_must_look_like_an_email_when_it_is_there(string? value, bool valid)
+    {
+        var errors = new Rules().OptionalEmail("email", value, 254).Errors;
+
+        Assert.Equal(valid, errors.Count == 0);
+    }
+
+    [Fact]
+    public void Optional_email_can_not_be_longer_than_the_limit()
+    {
+        var email = new string('a', 255 - "@example.com".Length) + "@example.com";
+
+        var errors = new Rules().OptionalEmail("email", email, 254).Errors;
+
+        Assert.True(errors.ContainsKey("email"));
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(100, true)]
+    [InlineData(101, false)]
+    public void A_number_must_be_inside_its_range(int value, bool valid)
+    {
+        var errors = new Rules().Range("pageSize", value, 1, 100).Errors;
+
+        Assert.Equal(valid, errors.Count == 0);
+    }
+
+    [Fact]
+    public void A_value_that_is_not_one_of_the_names_of_its_list_is_an_error()
+    {
+        var errors = new Rules()
+            .Defined("priority", (Priority?)99)
+            .Defined("status", (WorkOrderStatus?)WorkOrderStatus.Closed)
+            .Defined("kind", (LineKind?)null)
+            .Errors;
+
+        Assert.Equal(["priority"], errors.Keys);
+    }
+
+    [Fact]
+    public void A_field_keeps_its_first_error_and_every_field_gets_its_own()
+    {
+        var errors = new Rules()
+            .Add("name", "First.")
+            .Add("name", "Second.")
+            .Add("phone", "Other.")
+            .Errors;
+
+        Assert.Equal(["First."], errors["name"]);
+        Assert.Equal(["Other."], errors["phone"]);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("  ", null)]
+    [InlineData("  Lindenweg 4 ", "Lindenweg 4")]
+    public void Trimmed_text_is_null_when_nothing_is_left(string? value, string? expected)
+    {
+        Assert.Equal(expected, Rules.TrimToNull(value));
+    }
+}
