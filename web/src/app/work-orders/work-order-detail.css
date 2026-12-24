@@ -1,0 +1,68 @@
+.back {
+  display: inline-block;
+  margin-bottom: 8px;
+}
+
+header,
+.columns,
+app-work-order-lines,
+app-work-order-notes {
+  display: block;
+  margin-bottom: 16px;
+}
+
+p {
+  margin: 0;
+}
+
+:host > button {
+  margin-top: 12px;
+}
+
+.title {
+  font: var(--mat-sys-title-large);
+  overflow-wrap: anywhere;
+}
+
+.marks {
+  margin-top: 8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+dl {
+  margin: 0;
+}
+
+dl div {
+  display: flex;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+dt {
+  flex: 0 0 96px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.long {
+  white-space: pre-line;
+}

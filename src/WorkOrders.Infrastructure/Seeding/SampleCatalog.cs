@@ -34,11 +34,11 @@ internal static class SampleCatalog
     public static readonly string[] Businesses =
     [
         "Cafe Lindenhof", "Bakery Sonnenkorn", "Hotel Am Stadtpark", "Laundry Blue Wave", "Bistro Kleine Pause",
-        "Copy Shop Nordring", "Dental Office Dr. Albrecht", "Law Office Winter and Partner", "Guesthouse Seeblick",
+        "Copy Shop Nordring", "Tax Office Albrecht", "Law Office Winter and Partner", "Guesthouse Seeblick",
         "Kindergarten Sternchen", "Fitness Studio Pulse", "Hair Salon Kamm und Schere", "Flower Shop Rosengarten",
         "Restaurant Alte Post", "Office Sharing Werkraum", "Ice Cream Parlour Venezia", "Bookshop Leselust",
         "Car Rental Stadtmobil", "Tax Office Berger", "Butcher Shop Hartmann", "Yoga Studio Atemraum",
-        "Print Studio Farbwerk", "Pharmacy Am Markt", "Travel Agency Fernweh",
+        "Print Studio Farbwerk", "Flower Shop Am Markt", "Travel Agency Fernweh",
     ];
 
     public static readonly string[] People =

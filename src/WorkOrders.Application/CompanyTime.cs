@@ -12,9 +12,15 @@ public sealed class CompanyTime(TimeProvider time, TimeZoneInfo zone)
     /// Midnight at the company, as a UTC time. A day runs from its start to the start of the next day.
     /// That is not always 24 hours: the day the clock changes has 23 or 25.
     /// </summary>
-    public DateTimeOffset StartOf(DateOnly day)
+    public DateTimeOffset StartOf(DateOnly day) => At(day, TimeOnly.MinValue);
+
+    /// <summary>A time of day at the company, as a UTC time.</summary>
+    public DateTimeOffset At(DateOnly day, TimeOnly timeOfDay)
     {
-        var midnight = day.ToDateTime(TimeOnly.MinValue);
-        return new DateTimeOffset(midnight, zone.GetUtcOffset(midnight)).ToUniversalTime();
+        var local = day.ToDateTime(timeOfDay);
+        return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
     }
+
+    /// <summary>What the clock at the company shows at this moment.</summary>
+    public DateTime ClockAt(DateTimeOffset moment) => TimeZoneInfo.ConvertTime(moment, zone).DateTime;
 }

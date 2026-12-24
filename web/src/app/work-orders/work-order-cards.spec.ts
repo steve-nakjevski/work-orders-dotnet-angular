@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatPaginatorHarness } from '@angular/material/paginator/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { Router } from '@angular/router';
+import { technician } from '../testing/http';
 import {
   ListPage,
   order,
@@ -47,6 +48,12 @@ describe('WorkOrderList on a narrow screen', () => {
     expect(list.cards()[1]).toContain('Mar 29, 2026');
   });
 
+  it('links the number of a card to the details of the order', async () => {
+    list = await ListPage.show(paged([order()]));
+
+    expect(list.link('WO-000123').getAttribute('href')).toBe(`/work-orders/${order().id}`);
+  });
+
   it('says when an order has no technician and leaves a missing due date out', async () => {
     list = await ListPage.show(
       paged([order({ technicianId: null, technicianName: null, dueDate: null })]),
@@ -54,6 +61,14 @@ describe('WorkOrderList on a narrow screen', () => {
 
     expect(list.cards()[0]).toContain('Not assigned');
     expect(list.cards()[0]).not.toContain('Due date');
+  });
+
+  it('has no technician row for a technician', async () => {
+    list = await ListPage.show(paged([order()]), '/work-orders', technician);
+
+    expect(list.cards()[0]).not.toContain('Technician');
+    expect(list.cards()[0]).not.toContain('Timo Berg');
+    expect(list.cards()[0]).toContain('Customer');
   });
 
   it('turns the pages like the table does', async () => {

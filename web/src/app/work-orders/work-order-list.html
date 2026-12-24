@@ -1,6 +1,6 @@
 <h1>Work orders</h1>
 
-<details [open]="filtersOpen">
+<details class="surface" [open]="filtersOpen">
   <summary>
     Filters
     @if (activeFilters() > 0) {
@@ -35,7 +35,11 @@
         <app-work-order-cards [orders]="result.items" />
       </div>
     } @else {
-      <div class="table" [class.loading]="orders.isLoading()" [attr.aria-busy]="orders.isLoading()">
+      <div
+        class="table surface"
+        [class.loading]="orders.isLoading()"
+        [attr.aria-busy]="orders.isLoading()"
+      >
         <table
           matSort
           matSortDisableClear
@@ -48,7 +52,9 @@
               <th mat-sort-header="number">Number</th>
               <th>Title</th>
               <th>Customer</th>
-              <th>Technician</th>
+              @if (isManager()) {
+                <th>Technician</th>
+              }
               <th mat-sort-header="priority">Priority</th>
               <th>Status</th>
               <th mat-sort-header="dueDate">Due date</th>
@@ -58,16 +64,20 @@
           <tbody>
             @for (order of result.items; track order.id) {
               <tr>
-                <td class="nowrap">{{ order.number }}</td>
+                <td class="nowrap">
+                  <a [routerLink]="['/work-orders', order.id]">{{ order.number }}</a>
+                </td>
                 <td>{{ order.title }}</td>
                 <td>{{ order.customerName }}</td>
-                <td class="nowrap">
-                  @if (order.technicianName) {
-                    {{ order.technicianName }}
-                  } @else {
-                    <span class="quiet">Not assigned</span>
-                  }
-                </td>
+                @if (isManager()) {
+                  <td class="nowrap">
+                    @if (order.technicianName) {
+                      {{ order.technicianName }}
+                    } @else {
+                      <span class="quiet">Not assigned</span>
+                    }
+                  </td>
+                }
                 <td [class.urgent]="order.priority === 'urgent'">
                   {{ priorityNames[order.priority] }}
                 </td>

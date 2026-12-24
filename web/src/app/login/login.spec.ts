@@ -73,6 +73,7 @@ describe('Login', () => {
     });
 
     it('has a heading, two labelled fields and no message', () => {
+      expect(page.root.querySelector('.app-name')?.textContent).toBe('Repair Shop');
       expect(page.root.querySelector('h1')?.textContent).toBe('Log in');
       expect(page.input('Email').type).toBe('email');
       expect(page.input('Email').autocomplete).toBe('username');

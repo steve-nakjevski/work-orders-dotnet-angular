@@ -39,3 +39,32 @@ form > button {
   align-self: center;
   justify-self: start;
 }
+
+.more,
+.dates {
+  grid-column: 1 / -1;
+}
+
+.more summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+}
+
+.dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/* Material gives the input a line as high as the letters. The date field of the browser
+   needs more, or it cuts off the bottom of "yyyy". The margin keeps the field as high as
+   the others. */
+input[type='date'] {
+  height: 24px;
+  margin: -4px 0;
+  line-height: 24px;
+}

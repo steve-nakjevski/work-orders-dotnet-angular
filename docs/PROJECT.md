@@ -142,6 +142,8 @@ The limits are constants in Domain. Request validation uses them. The database r
 
 ## 5. Screens
 
+The app is called "Repair Shop" in the header, on the login page and in the page titles. The menu item and the list page are called "Work orders".
+
 **Login.** Email and password. The browser demo also has two buttons: "Enter as manager" and "Enter as technician".
 
 **Dashboard.** Open orders by status, overdue, completed this month. There is no separate number for orders without a technician: a New order never has one, and every other open order has one, so New is that number. Each number opens the matching filtered list. "Completed this month" opens the list with the completed from and to filters.
@@ -163,8 +165,25 @@ The limits are constants in Domain. Request validation uses them. The database r
 - After a failed request, Retry and changing a filter load the list again.
 - Managers can export the filtered list to Excel.
 - On a phone, the table becomes cards and sorting becomes a select. The filters start closed there, unless one is set.
+- The four date filters sit under "More filters", closed unless one of them is set.
+- A technician doesn't get the technician column, because every order in the list is their own.
+- A manager who opens a link with a customer filter sees the customer's name, also when the list is empty. A technician sees "One customer".
+- Known limit: dates are shown in the browser's time zone, but the date filters use the company's. For a user in another time zone, an order near midnight can show one day and be found under the next.
 
 **Work order details.** Order and customer data, labour and parts with totals, notes, and the history as a timeline. A technician gets the customer's name, phone and address, but not the email. Buttons come from `allowedActions` in the response. The list depends only on status, role and assignment. So Complete is offered even without a labour line, and the server answers with a clear error.
+- All amounts are shown in EUR.
+- The list shows dates. Notes and history show the date and the time.
+- After every change the page shows the order from the answer, with its new version and buttons.
+- An action that needs a comment asks for it first. Close and Remove line ask "Are you sure?", because they can't be undone. The other actions are sent straight away.
+- Labour, parts and the note field show only when the order allows them. An action the app doesn't know gets no button.
+- If someone else changed the order in between, the page says so and offers Reload. It never sends the change again by itself, and typed text stays until the reload.
+- If a change gets no answer, the page doesn't say that it failed, because it may have been saved. It says "No answer from the server. Reload to see if it was saved."
+- A server error (5xx) on a change is treated the same way. The API saves first and then reads the order for the answer, so the change may be saved.
+- If Reload fails, the order, the open dialog and the typed text stay, and the page says that the server still can't be reached.
+- If the login ends while a dialog is open, the dialog closes and the login page shows.
+- Other refusals show the server's message next to the action, and errors for a field next to that field.
+- An order that is gone or not assigned to the user shows a "not found" page, also when it is reassigned while a technician has it open.
+- "Back to the list" opens the list with the filters it had. Logging out forgets them.
 
 **Create and edit work order.** Manager only.
 
@@ -320,7 +339,7 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 
 - 2 managers, 5 technicians, 40 customers, 300 work orders over the last 12 months, in every status.
 - Realistic repairs: washing machines, coffee machines, printers, fridges, air conditioners.
-- Same data on every run (fixed random seed), with dates relative to the day the data is created, so the dashboard looks alive. `docker compose down -v` removes the data, and the next start creates it again.
+- Same data on every run (fixed random seed), with dates relative to the day the data is created, so the dashboard looks alive. All times are between 08:00 and 18:00 company time. `docker compose down -v` removes the data, and the next start creates it again.
 - Some orders overdue, some New with no technician yet, some without a due date, and one with a very long title.
 
 ## 10. Tests

@@ -5,6 +5,7 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
@@ -144,14 +145,32 @@ export class WorkOrderFilters {
 
   private readonly picked = signal<Customer | null>(null);
 
+  /**
+   * A link can carry the customer's id alone, and the list may be empty. A manager may look the
+   * customer up. A technician may not, so their page sends no request.
+   */
+  private readonly linked = rxResource({
+    params: () => {
+      const id = this.filters().customerId;
+      return this.isManager() && id !== null && this.picked()?.id !== id ? id : undefined;
+    },
+    stream: ({ params }) => this.customersApi.get(params),
+  });
+
+  /** The dates are used less, so they stay folded away until one is set. They never fold by themselves. */
+  protected readonly moreOpen = linkedSignal<boolean, boolean>({
+    source: () => this.dates.some((date) => this.filters()[date.name] !== ''),
+    computation: (hasDate, previous) => hasDate || (previous?.value ?? false),
+  });
+
   private readonly searchBox = viewChild.required('searchBox', { read: ElementRef });
   private readonly customerBox = viewChild('customerBox', { read: ElementRef });
   private readonly removeButton = viewChild('removeButton', { read: ElementRef });
   private focusFollowsCustomer = false;
 
   /**
-   * The customer filter as text. An address can carry the id alone, and a technician may not look
-   * a customer up, so the name comes from the choice just made or from the orders on the screen.
+   * The customer filter as text: the choice just made, the customer a manager's page looked up,
+   * or the orders on the screen.
    */
   protected readonly customerName = computed(() => {
     const id = this.filters().customerId;
@@ -160,8 +179,14 @@ export class WorkOrderFilters {
     }
 
     const picked = this.picked();
-    const row = this.rows().find((order) => order.customerId === id);
-    return (picked?.id === id ? picked.name : row?.customerName) ?? null;
+    if (picked?.id === id) {
+      return picked.name;
+    }
+    if (this.linked.hasValue()) {
+      return this.linked.value().name;
+    }
+
+    return this.rows().find((order) => order.customerId === id)?.customerName ?? null;
   });
 
   private readonly searchInAddress = computed(() => this.filters().search);

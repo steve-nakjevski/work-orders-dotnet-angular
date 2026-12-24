@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
+using WorkOrders.Application;
 using WorkOrders.Domain;
 using WorkOrders.Infrastructure.Identity;
 using WorkOrders.Infrastructure.Persistence;
@@ -12,7 +13,11 @@ namespace WorkOrders.Infrastructure.Seeding;
 /// The orders are built with the same methods the app uses, so the sample data can't break a rule.
 /// </summary>
 internal sealed class SampleDataSeeder(
-    AppDbContext db, UserManager<LoginAccount> accounts, TimeProvider time, IHostEnvironment environment)
+    AppDbContext db,
+    UserManager<LoginAccount> accounts,
+    TimeProvider time,
+    CompanyTime company,
+    IHostEnvironment environment)
 {
     /// <summary>The password of every sample login. It opens nothing but sample data.</summary>
     public const string DemoPassword = "Demo-1234";
@@ -48,8 +53,10 @@ internal sealed class SampleDataSeeder(
         db.Customers.AddRange(customers);
         await db.SaveChangesAsync(cancellationToken);
 
+        var hours = new WorkingHours(company, now);
+        var today = DateOnly.FromDateTime(company.ClockAt(now));
         var createdDates = Enumerable.Range(0, OrderCount)
-            .Select(_ => now.AddMinutes(-_random.Next(1, DaysBack * 24 * 60)))
+            .Select(_ => hours.On(today.AddDays(-_random.Next(DaysBack)), _random.Next(WorkingHours.Minutes)))
             .Order()
             .ToList();
         var longTitleAt = OrderCount - 20;
@@ -57,7 +64,7 @@ internal sealed class SampleDataSeeder(
         for (var index = 0; index < OrderCount; index++)
         {
             var order = NewOrder(
-                createdDates[index], now, Pick(customers), managers, technicians, withLongTitle: index == longTitleAt);
+                createdDates[index], hours, Pick(customers), managers, technicians, withLongTitle: index == longTitleAt);
 
             // One save for each order. In one batch the database would hand out the numbers
             // in an order of its own, and they should follow the creation dates.
@@ -115,7 +122,7 @@ internal sealed class SampleDataSeeder(
 
     private WorkOrder NewOrder(
         DateTimeOffset createdAt,
-        DateTimeOffset now,
+        WorkingHours hours,
         Customer customer,
         List<User> managers,
         List<User> technicians,
@@ -132,9 +139,9 @@ internal sealed class SampleDataSeeder(
             customer, title, Pick(SampleCatalog.Descriptions), Pick(appliance.Models),
             Pick(Enum.GetValues<Priority>()), dueDate, manager, createdAt));
 
-        var target = PickStatus((now - createdAt).TotalDays);
+        var target = PickStatus((hours.Latest - createdAt).TotalDays);
         var cancelAfter = _random.Next(3);
-        WorkOn(new Job(order, appliance, manager, target, cancelAfter, new StepClock(createdAt, now, _random)), technicians);
+        WorkOn(new Job(order, appliance, manager, target, cancelAfter, new StepClock(createdAt, hours, _random)), technicians);
 
         return order;
     }
@@ -289,16 +296,67 @@ internal sealed class SampleDataSeeder(
         int CancelAfter,
         StepClock Clock);
 
-    /// <summary>Each step of an order happens a while after the one before, and never in the future.</summary>
-    private sealed class StepClock(DateTimeOffset createdAt, DateTimeOffset now, Random random)
+    /// <summary>Each step of an order happens a while after the one before, in the working hours.</summary>
+    private sealed class StepClock(DateTimeOffset createdAt, WorkingHours hours, Random random)
     {
-        private readonly int _longestStep = Math.Clamp((int)((now - createdAt).TotalMinutes / 8), 31, 36 * 60);
+        private readonly int _longestStep =
+            Math.Clamp((int)((hours.Latest - createdAt).TotalMinutes / 8), 31, 36 * 60);
         private DateTimeOffset _at = createdAt;
 
-        public DateTimeOffset Later()
+        public DateTimeOffset Later() =>
+            _at = hours.Within(_at.AddMinutes(random.Next(30, _longestStep)), random.Next(WorkingHours.Minutes));
+    }
+
+    /// <summary>
+    /// The sample shop works from 8 to 18 at the company.
+    /// Nothing in the sample data happens outside these hours or in the future.
+    /// </summary>
+    private sealed class WorkingHours(CompanyTime company, DateTimeOffset now)
+    {
+        public const int Minutes = 10 * 60;
+
+        private static readonly TimeOnly Opens = new(8, 0);
+        private static readonly TimeOnly Closes = new(18, 0);
+
+        /// <summary>The last moment at which something can have happened: now, or the last closing time.</summary>
+        public DateTimeOffset Latest { get; } = LatestAt(company, now);
+
+        public DateTimeOffset On(DateOnly day, int minutesAfterOpening)
         {
-            _at = _at.AddMinutes(random.Next(30, _longestStep));
-            return _at = _at > now ? now : _at;
+            var at = company.At(day, Opens.AddMinutes(minutesAfterOpening));
+            return at > Latest ? Latest : at;
+        }
+
+        /// <summary>A moment in the evening or at night moves to the next working day.</summary>
+        public DateTimeOffset Within(DateTimeOffset at, int minutesAfterOpening)
+        {
+            var clock = company.ClockAt(at);
+            var day = DateOnly.FromDateTime(clock);
+            var timeOfDay = TimeOnly.FromDateTime(clock);
+            if (timeOfDay < Opens)
+            {
+                return On(day, minutesAfterOpening);
+            }
+
+            if (timeOfDay > Closes)
+            {
+                return On(day.AddDays(1), minutesAfterOpening);
+            }
+
+            return at > Latest ? Latest : at;
+        }
+
+        private static DateTimeOffset LatestAt(CompanyTime company, DateTimeOffset now)
+        {
+            var clock = company.ClockAt(now);
+            var day = DateOnly.FromDateTime(clock);
+            var timeOfDay = TimeOnly.FromDateTime(clock);
+            if (timeOfDay < Opens)
+            {
+                return company.At(day.AddDays(-1), Closes);
+            }
+
+            return timeOfDay > Closes ? company.At(day, Closes) : now;
         }
     }
 }

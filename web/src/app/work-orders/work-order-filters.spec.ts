@@ -12,6 +12,7 @@ import {
   fail,
   manager,
   nextRequestTo,
+  ORDERS_URL,
   settle,
   technician,
   TECHNICIANS_URL,
@@ -23,6 +24,7 @@ import {
   order,
   paged,
   provideListPage,
+  staff,
   TIMO,
 } from '../testing/work-order-list';
 
@@ -189,6 +191,24 @@ describe('WorkOrderFilters', () => {
 
       expect(router.url).toBe('/work-orders?createdFrom=2026-03-01');
       expect(list.text).not.toContain('Enter a date from 2000 to 2100.');
+    });
+  });
+
+  describe('More filters', () => {
+    const more = () => list.root.querySelector('form details') as HTMLDetailsElement;
+
+    it('holds the four date filters and starts closed', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders?status=new');
+
+      expect(more().querySelector('summary')?.textContent?.trim()).toBe('More filters');
+      expect(more().querySelectorAll('input[type="date"]')).toHaveLength(4);
+      expect(more().open).toBe(false);
+    });
+
+    it('starts open when the address has a date', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders?completedTo=2026-04-30');
+
+      expect(more().open).toBe(true);
     });
   });
 
@@ -435,9 +455,32 @@ describe('WorkOrderFilters', () => {
       expect(summary()).toBe('Filters (1 active)');
     });
 
-    it('shows the filter without a name when no row has it', async () => {
-      list = await ListPage.show(paged([]), `/work-orders?customerId=${BAKERY}`);
+    it('loads the name for a manager, also when the list is empty', async () => {
+      list = await ListPage.open(`/work-orders?customerId=${BAKERY}`, manager, staff, null);
+      (await nextRequestTo(ORDERS_URL)).flush(paged([]));
 
+      (await nextRequestTo(`${CUSTOMERS_URL}/${BAKERY}`)).flush(customer({}));
+      await list.harness.fixture.whenStable();
+
+      expect(list.text).toContain('Customer: Bakery Sommer');
+      expect(list.button('Remove')).toBeTruthy();
+    });
+
+    it('shows the filter without a name when the customer can not be loaded', async () => {
+      list = await ListPage.open(`/work-orders?customerId=${BAKERY}`, manager, staff, null);
+      (await nextRequestTo(ORDERS_URL)).flush(paged([]));
+
+      fail(await nextRequestTo(`${CUSTOMERS_URL}/${BAKERY}`), 404);
+      await list.harness.fixture.whenStable();
+
+      expect(list.text).toContain('One customer');
+      expect(list.button('Remove')).toBeTruthy();
+    });
+
+    it('does not ask for the name as a technician, who may not look a customer up', async () => {
+      list = await ListPage.show(paged([]), `/work-orders?customerId=${BAKERY}`, technician);
+
+      http.expectNone(`${CUSTOMERS_URL}/${BAKERY}`);
       expect(list.text).toContain('One customer');
       expect(list.button('Remove')).toBeTruthy();
     });

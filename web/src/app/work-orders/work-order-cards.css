@@ -11,7 +11,7 @@ li {
   padding: 12px;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 8px;
-  background: var(--mat-sys-surface);
+  background: var(--mat-sys-surface-container-lowest);
 }
 
 p {

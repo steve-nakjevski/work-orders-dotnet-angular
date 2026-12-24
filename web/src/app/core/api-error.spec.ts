@@ -6,13 +6,18 @@ describe('apiErrorOf', () => {
     const error = apiErrorOf(
       new HttpErrorResponse({
         status: 400,
-        error: { code: 'request.invalid', errors: { email: ['Enter your email.'] } },
+        error: {
+          code: 'request.invalid',
+          detail: 'Some fields are not valid.',
+          errors: { email: ['Enter your email.'] },
+        },
       }),
     );
 
     expect(error).toEqual({
       status: 400,
       code: 'request.invalid',
+      message: 'Some fields are not valid.',
       fieldErrors: { email: ['Enter your email.'] },
       retryAfterSeconds: null,
     });
@@ -29,7 +34,7 @@ describe('apiErrorOf', () => {
   it('answers status 0 without a code when the server gave no problem answer', () => {
     expect(
       apiErrorOf(new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') })),
-    ).toEqual({ status: 0, code: null, fieldErrors: {}, retryAfterSeconds: null });
+    ).toEqual({ status: 0, code: null, message: null, fieldErrors: {}, retryAfterSeconds: null });
     expect(apiErrorOf(new Error('broken')).status).toBe(0);
     expect(apiErrorOf(new HttpErrorResponse({ status: 502, error: '<html>' })).code).toBeNull();
   });

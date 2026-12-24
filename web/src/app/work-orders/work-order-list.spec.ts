@@ -2,8 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { MatPaginatorHarness } from '@angular/material/paginator/testing';
 import { MatSortHarness } from '@angular/material/sort/testing';
 import { Router } from '@angular/router';
-import { answerToken, fail, nextRequestTo, ORDERS_URL, settle } from '../testing/http';
+import { answerToken, fail, nextRequestTo, ORDERS_URL, settle, technician } from '../testing/http';
 import { BAKERY, ListPage, order, paged, provideListPage, TIMO } from '../testing/work-order-list';
+import { ListAddress } from './list-address';
 
 describe('WorkOrderList', () => {
   let router: Router;
@@ -125,10 +126,34 @@ describe('WorkOrderList', () => {
       ]);
     });
 
-    it('shows the number as plain text until the details page exists', async () => {
+    it('links the number to the details of the order', async () => {
       list = await ListPage.show(paged([order()]));
 
-      expect(list.root.querySelector('table a')).toBeNull();
+      expect(list.link('WO-000123').getAttribute('href')).toBe(`/work-orders/${order().id}`);
+    });
+
+    it('remembers its filters for the way back from an order', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders?status=new&page=2');
+
+      expect(TestBed.inject(ListAddress).params()).toEqual({ status: ['new'], page: '2' });
+    });
+
+    it('has no technician column for a technician, who only sees their own orders', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders', technician);
+
+      const headers = Array.from(list.root.querySelectorAll('th')).map((header) =>
+        header.textContent?.trim(),
+      );
+      expect(headers).not.toContain('Technician');
+      expect(list.rows()[0]).toEqual([
+        'WO-000123',
+        'Washing machine does not drain',
+        'Bakery Sommer',
+        'High',
+        'In progress',
+        'Mar 29, 2026',
+        'Mar 10, 2026',
+      ]);
     });
 
     it('says when an order has no technician and leaves a missing due date empty', async () => {

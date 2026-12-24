@@ -1,0 +1,41 @@
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The line on the left ties the entries together as a timeline. */
+li {
+  position: relative;
+  padding: 0 0 16px 20px;
+  border-left: 2px solid var(--mat-sys-outline-variant);
+}
+
+li:last-child {
+  padding-bottom: 0;
+}
+
+li::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary);
+}
+
+p {
+  margin: 0;
+}
+
+app-status-label {
+  margin-left: 4px;
+}
+
+.comment {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

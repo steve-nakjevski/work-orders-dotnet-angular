@@ -1,0 +1,62 @@
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+p {
+  margin: 0;
+}
+
+.what {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.what span {
+  margin-left: 8px;
+}
+
+.amount {
+  white-space: nowrap;
+}
+
+.amount strong {
+  display: inline-block;
+  min-width: 96px;
+  text-align: right;
+}
+
+.totals {
+  width: fit-content;
+  min-width: 220px;
+  margin: 12px 0 0 auto;
+}
+
+.totals p {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 2px 0;
+}
+
+.totals .total {
+  font-weight: 600;
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
