@@ -2,7 +2,7 @@ import { ParamMap } from '@angular/router';
 import { PRIORITIES, Priority, STATUSES, WorkOrderStatus } from './work-order.model';
 
 export const SORTS = ['number', 'priority', 'dueDate', 'createdAt'] as const;
-export type Sort = (typeof SORTS)[number];
+export type SortField = (typeof SORTS)[number];
 
 export const DIRECTIONS = ['asc', 'desc'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
@@ -30,7 +30,7 @@ export interface ListFilters {
   completedFrom: string;
   completedTo: string;
   search: string;
-  sort: Sort;
+  sort: SortField;
   direction: Direction;
   page: number;
   pageSize: number;

@@ -1,0 +1,63 @@
+.table {
+  overflow-x: auto;
+}
+
+.table.loading {
+  opacity: 0.6;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  white-space: nowrap;
+}
+
+tbody tr + tr td {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.urgent {
+  font-weight: 600;
+}
+
+.quiet {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.overdue {
+  margin-left: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font: var(--mat-sys-label-medium);
+}
+
+mat-paginator {
+  --mat-paginator-container-background-color: transparent;
+}
+
+.message {
+  margin: 24px 0;
+}
+
+.message p {
+  margin: 0 0 12px;
+}
