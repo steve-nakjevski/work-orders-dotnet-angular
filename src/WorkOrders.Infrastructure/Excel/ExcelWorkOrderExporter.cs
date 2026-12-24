@@ -82,13 +82,17 @@ internal sealed class ExcelWorkOrderExporter : IWorkOrderExporter
     /// A text the users typed. Given as a string it is stored as text, never as a formula, also when it
     /// starts with = + - or @. Two things need help:
     /// the library reads a first apostrophe as Excel's "this is text" sign and drops it, so a second one
-    /// is put in front to keep the first. And control characters can't be in the file, so they are left out.
+    /// is put in front to keep the first. And control characters can't be in the file, so they are left out,
+    /// together with U+FFFE and U+FFFF, which the file format refuses too.
     /// </summary>
     private static XLCellValue Text(string value)
     {
-        var text = string.Concat(value.Where(character => !char.IsControl(character)));
+        var text = string.Concat(value.Where(CanBeInTheFile));
         return text.StartsWith('\'') ? "'" + text : text;
     }
+
+    private static bool CanBeInTheFile(char character) =>
+        !char.IsControl(character) && character is not ('\uFFFE' or '\uFFFF');
 
     private static XLCellValue Moment(DateTime? value) => value is { } moment ? moment : Blank.Value;
 
