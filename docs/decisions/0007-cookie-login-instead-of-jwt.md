@@ -1,0 +1,28 @@
+# 7. Cookie login instead of JWT
+
+## Context
+
+The Angular app and the API are served from one address. The only client is the browser.
+
+With JWT the browser has to keep the token somewhere. In `localStorage` any script on the page can read it, so one XSS bug gives away the login. Short-lived tokens with a refresh token fix part of that and add a second flow to build and test.
+
+## Decision
+
+Login sets a cookie with the ASP.NET Core cookie handler.
+
+- The cookie is HttpOnly, so scripts can't read it.
+- It is SameSite=Strict, so the browser doesn't send it with requests that start on another site.
+- It is always Secure, except in Development and Demo, where the app runs over plain http.
+- The API answers 401 or 403 and never redirects to a login page.
+
+A cookie is sent by the browser on its own, so every POST, PUT, PATCH and DELETE also needs an antiforgery token. The app gets it from `GET /api/auth/antiforgery` and sends it back in the `X-XSRF-TOKEN` header. Angular does this by default for a cookie named `XSRF-TOKEN`. Without a valid token the answer is 400 with the code `antiforgery.invalid`. The token belongs to the user, so the app asks for a new one after login and logout.
+
+ASP.NET Core Identity is used for three things only: the password hash, finding the account by email, and the lockout. The cookie holds the user id and the role. The role comes from the user in the domain, not from Identity role tables.
+
+I don't use `SignInManager` or the ready-made Identity endpoints. They bring registration, password reset and two-factor login, and none of that is in this app.
+
+## What I give up
+
+- A ready login for a mobile app or another API client. They would need a token endpoint.
+- The API and the Angular app have to stay on one site. On two sites SameSite=Strict would block the cookie.
+- A change of role is seen at the next login, because the role is stored in the cookie. The app has no screen that changes a role.
