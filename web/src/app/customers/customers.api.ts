@@ -10,12 +10,12 @@ export class CustomersApi {
 
   /**
    * The first customers with this text in the name, for a field that completes what is typed.
-   * Archived customers are in it, because their orders stay in the list.
+   * The filter of the order list asks for archived customers too, because their orders stay.
    */
-  search(text: string): Observable<Customer[]> {
+  search(text: string, includeArchived: boolean): Observable<Customer[]> {
     return this.http
       .get<Paged<Customer>>('/api/customers', {
-        params: { search: text, includeArchived: true, pageSize: 10 },
+        params: { search: text, includeArchived, pageSize: 10 },
       })
       .pipe(map((page) => page.items));
   }

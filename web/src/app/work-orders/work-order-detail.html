@@ -29,8 +29,11 @@
           }
         </p>
 
-        @if (buttons().length > 0) {
+        @if (buttons().length > 0 || canEdit()) {
           <div class="actions">
+            @if (canEdit()) {
+              <a matButton="outlined" [routerLink]="['/work-orders', order.id, 'edit']">Edit</a>
+            }
             @for (button of buttons(); track button.action) {
               <button
                 matButton="outlined"

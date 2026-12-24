@@ -31,8 +31,8 @@ const statusButtons: Record<StatusAction, string> = {
 
 /**
  * The actions that get a button, with its text. An action that is not here shows nothing:
- * addNote and editLines open their sections, edit and changeCustomer have no page yet, and a
- * name the server adds later is unknown.
+ * addNote and editLines open their sections, edit is a link to the form, changeCustomer is a
+ * field of that form, and a name the server adds later is unknown.
  */
 const buttonNames = new Map<string, string>([
   ['assign', 'Assign'],
@@ -90,6 +90,11 @@ export class WorkOrderDetail {
       const name = buttonNames.get(allowed.action);
       return name ? [{ ...allowed, name }] : [];
     }),
+  );
+
+  protected readonly canEdit = computed(
+    () =>
+      this.changes.order()?.allowedActions.some((allowed) => allowed.action === 'edit') ?? false,
   );
 
   constructor() {

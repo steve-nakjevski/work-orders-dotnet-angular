@@ -1,0 +1,42 @@
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 640px;
+}
+
+p {
+  margin: 0;
+}
+
+:host > button,
+:host > a {
+  display: inline-block;
+  margin-top: 12px;
+}
+
+.customer {
+  margin-bottom: 16px;
+}
+
+.customer .quiet:first-child {
+  display: block;
+  font: var(--mat-sys-label-medium);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 4px 16px;
+}
+
+.note {
+  margin-top: 12px;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}

@@ -1,4 +1,9 @@
-<h1>Work orders</h1>
+<div class="heading">
+  <h1>Work orders</h1>
+  @if (isManager()) {
+    <a matButton="filled" routerLink="/work-orders/new">New order</a>
+  }
+</div>
 
 <details class="surface" [open]="filtersOpen">
   <summary>

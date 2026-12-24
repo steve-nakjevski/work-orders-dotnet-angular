@@ -18,6 +18,7 @@ import {
   LINE_URL,
   LINES_URL,
   NOTES_URL,
+  ORDER_ID,
   ORDER_URL,
   provideDetailPage,
   STALE,
@@ -126,6 +127,18 @@ describe('WorkOrderDetail', () => {
       page = await DetailPage.show(detail({ allowedActions: [] }));
 
       expect(page.actions()).toEqual([]);
+    });
+
+    it('links to the edit page when the order may be edited', async () => {
+      page = await DetailPage.show(detail({ status: 'closed', allowedActions: allowed('edit') }));
+
+      expect(page.link('Edit').getAttribute('href')).toBe(`/work-orders/${ORDER_ID}/edit`);
+    });
+
+    it('has no Edit link without the edit action', async () => {
+      page = await DetailPage.show(detail({ status: 'new', allowedActions: allowed('start') }));
+
+      expect(page.root.querySelector('.actions a')).toBeNull();
     });
 
     it('shows nothing for an action name it does not know', async () => {

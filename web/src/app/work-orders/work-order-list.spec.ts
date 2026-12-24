@@ -31,6 +31,20 @@ describe('WorkOrderList', () => {
     });
   });
 
+  describe('New order', () => {
+    it('is a link to the form for a manager', async () => {
+      list = await ListPage.show();
+
+      expect(list.link('New order').getAttribute('href')).toBe('/work-orders/new');
+    });
+
+    it('is not there for a technician', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders', technician);
+
+      expect(list.text).not.toContain('New order');
+    });
+  });
+
   describe('loading', () => {
     it('says that it loads until the answer is there', async () => {
       list = await ListPage.open();

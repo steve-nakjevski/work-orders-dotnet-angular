@@ -25,6 +25,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { Session } from '../core/session';
+import { TYPING_PAUSE } from '../core/typing';
 import { Customer } from '../customers/customer.model';
 import { CustomersApi } from '../customers/customers.api';
 import { countActive, isDay, ListFilters, noFilters, SEARCH_MAX } from './list-filters';
@@ -39,9 +40,6 @@ import {
   WorkOrderStatus,
 } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
-
-/** Long enough that a word is typed, short enough that the list feels direct. */
-const TYPING_PAUSE = 300;
 
 const dayOrEmpty: ValidatorFn = (control) => {
   const text = control.value as string;
@@ -140,7 +138,7 @@ export class WorkOrderFilters {
 
   protected readonly customers = rxResource({
     params: () => this.customerSearch() || undefined,
-    stream: ({ params }) => this.customersApi.search(params),
+    stream: ({ params }) => this.customersApi.search(params, true),
   });
 
   private readonly picked = signal<Customer | null>(null);
