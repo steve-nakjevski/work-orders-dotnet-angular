@@ -3,7 +3,6 @@ import { loggedIn, loggedOut } from './core/guards';
 import { NotFound } from './layout/not-found';
 import { Shell } from './layout/shell';
 import { Login } from './login/login';
-import { WorkOrderList } from './work-orders/work-order-list';
 
 const title = (page: string) => `${page} - Work Orders`;
 
@@ -15,7 +14,11 @@ export const routes: Routes = [
     canActivate: [loggedIn],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'work-orders' },
-      { path: 'work-orders', component: WorkOrderList, title: title('Work orders') },
+      {
+        path: 'work-orders',
+        loadComponent: () => import('./work-orders/work-order-list').then((m) => m.WorkOrderList),
+        title: title('Work orders'),
+      },
       { path: '**', component: NotFound, title: title('Page not found') },
     ],
   },
