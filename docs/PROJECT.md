@@ -275,6 +275,12 @@ Api  ->  Application  ->  Domain
 - The login lasts 8 hours and is renewed while the user works. It ends after 8 hours without use.
 - The API returns 401 or 403, never a redirect to a login page.
 - Angular asks for a new antiforgery token at start, after login and logout, and after a 401, because the token belongs to the user. A 401 can mean the server ended the login, and the old token is refused from then on.
+- A 401 from `/auth/me` at start means "not logged in". It opens the login page without a message.
+- If the API can't be reached at start, Angular shows a message with a Retry button, not an empty page.
+- When a login ends while the user works, Angular opens the login page once, also when several requests get a 401 at the same moment. The page says that the login has ended. After the next login the user is back on the page they were on.
+- The return address after login must be inside the app. Anything else opens the start page.
+- Log out lands on the login page also when the login has already ended.
+- If the API answers `antiforgery.invalid`, for example after a login in another tab, Angular gets a new token and sends the request once more. Only once.
 - The same login error is shown for a wrong email, a wrong password, a locked account and an inactive user.
 - `is_active` and the role are checked at login and on every request that needs a login. If the user is missing, inactive or has another role than the cookie says, the cookie is removed and the answer is 401.
 - Endpoints that allow anonymous access skip this check, so the health check still answers 503 when the database is down.

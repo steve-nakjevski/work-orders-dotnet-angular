@@ -1,0 +1,60 @@
+import { ComponentFixture } from '@angular/core/testing';
+
+/** Small helpers that read and use a page the way a user does: by its text and labels. */
+export class Page {
+  constructor(private readonly fixture: ComponentFixture<unknown>) {}
+
+  get root(): HTMLElement {
+    return this.fixture.nativeElement as HTMLElement;
+  }
+
+  get text(): string {
+    return (this.root.textContent ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  input(label: string): HTMLInputElement {
+    const labels = Array.from(this.root.querySelectorAll('label'));
+    const match = labels.find((item) => item.textContent?.trim() === label);
+    const input = match && this.root.querySelector<HTMLInputElement>(`#${match.htmlFor}`);
+    if (!input) {
+      throw new Error(`No field with the label "${label}"`);
+    }
+    return input;
+  }
+
+  button(name: string): HTMLButtonElement {
+    const buttons = Array.from(this.root.querySelectorAll('button'));
+    const button = buttons.find((item) => item.textContent?.trim() === name);
+    if (!button) {
+      throw new Error(`No button "${name}"`);
+    }
+    return button;
+  }
+
+  link(name: string): HTMLAnchorElement {
+    const links = Array.from(this.root.querySelectorAll('a'));
+    const link = links.find((item) => item.textContent?.trim() === name);
+    if (!link) {
+      throw new Error(`No link "${name}"`);
+    }
+    return link;
+  }
+
+  alerts(): string[] {
+    return Array.from(this.root.querySelectorAll('[role="alert"]')).map(
+      (item) => item.textContent?.trim() ?? '',
+    );
+  }
+
+  async type(label: string, value: string): Promise<void> {
+    const input = this.input(label);
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await this.fixture.whenStable();
+  }
+
+  async click(name: string): Promise<void> {
+    this.button(name).click();
+    await this.fixture.whenStable();
+  }
+}

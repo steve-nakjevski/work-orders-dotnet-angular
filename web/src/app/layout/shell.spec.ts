@@ -1,0 +1,155 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { provideApi } from '../core/api';
+import {
+  answerToken,
+  BlankPage,
+  fail,
+  LOGOUT_URL,
+  settle,
+  startLoggedIn,
+  technician,
+} from '../testing/http';
+import { Page } from '../testing/page';
+import { Shell } from './shell';
+
+@Component({ template: '<h1>Work orders</h1>' })
+class OrdersPage {}
+
+@Component({ template: '<h1>Customers</h1>' })
+class CustomersPage {}
+
+describe('Shell', () => {
+  let http: HttpTestingController;
+  let router: Router;
+  let harness: RouterTestingHarness;
+  let page: Page;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideApi(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { path: 'login', component: BlankPage },
+          {
+            path: '',
+            component: Shell,
+            children: [
+              { path: 'work-orders', component: OrdersPage },
+              { path: 'customers', component: CustomersPage },
+            ],
+          },
+        ]),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    await startLoggedIn();
+    harness = await RouterTestingHarness.create('/work-orders');
+    page = new Page(harness.fixture);
+    document.body.appendChild(harness.fixture.nativeElement);
+  });
+
+  afterEach(() => {
+    http.verify();
+    harness.fixture.nativeElement.remove();
+  });
+
+  it('shows the app name, the user with the role, and the page', () => {
+    expect(page.root.querySelector('header')?.textContent).toContain('Work Orders');
+    expect(page.root.querySelector('header')?.textContent).toContain('Mara Lind');
+    expect(page.root.querySelector('header')?.textContent).toContain('Manager');
+    expect(page.root.querySelector('main h1')?.textContent).toBe('Work orders');
+  });
+
+  it('names the role of a technician', async () => {
+    await startLoggedIn(technician);
+    await harness.fixture.whenStable();
+
+    expect(page.root.querySelector('header')?.textContent).toContain('Timo Berg');
+    expect(page.root.querySelector('header')?.textContent).toContain('Technician');
+  });
+
+  it('marks the link of the open page for screen readers', () => {
+    const navigation = page.root.querySelector('nav');
+
+    expect(navigation?.getAttribute('aria-label')).toBe('Main');
+    expect(page.link('Work orders').getAttribute('href')).toBe('/work-orders');
+    expect(page.link('Work orders').getAttribute('aria-current')).toBe('page');
+  });
+
+  it('has a first button that jumps over the navigation to the content', async () => {
+    const first = page.root.querySelector('button');
+
+    expect(first?.textContent?.trim()).toBe('Skip to content');
+    await page.click('Skip to content');
+
+    expect(document.activeElement).toBe(page.root.querySelector('main'));
+  });
+
+  describe('focus', () => {
+    it('moves to the heading of a new page', async () => {
+      await harness.navigateByUrl('/customers');
+      await settle();
+
+      expect(document.activeElement?.textContent).toBe('Customers');
+    });
+
+    it('stays where it is when only the filters in the address change', async () => {
+      page.button('Log out').focus();
+
+      await harness.navigateByUrl('/work-orders?status=new');
+      await settle();
+
+      expect(document.activeElement).toBe(page.button('Log out'));
+    });
+  });
+
+  describe('Log out', () => {
+    it('ends the login and opens the login page', async () => {
+      await page.click('Log out');
+
+      http.expectOne(LOGOUT_URL).flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+
+      expect(router.url).toBe('/login');
+      answerToken();
+    });
+
+    it('opens the login page without an error when the login has already ended', async () => {
+      await page.click('Log out');
+
+      fail(http.expectOne(LOGOUT_URL), 401, { code: 'auth.not_logged_in' });
+      await settle();
+      await harness.fixture.whenStable();
+
+      expect(router.url).toBe('/login');
+      expect(page.alerts()).toEqual([]);
+      answerToken();
+    });
+
+    it('says so when the server could not be reached, and can be tried again', async () => {
+      await page.click('Log out');
+      expect(page.button('Log out').disabled).toBe(true);
+
+      http.expectOne(LOGOUT_URL).error(new ProgressEvent('error'));
+      await settle();
+      await harness.fixture.whenStable();
+
+      expect(router.url).toBe('/work-orders');
+      expect(page.alerts()).toEqual(['Logging out did not work. Try again.']);
+      expect(page.button('Log out').disabled).toBe(false);
+
+      await page.click('Log out');
+      expect(page.alerts()).toEqual([]);
+      http.expectOne(LOGOUT_URL).flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+      expect(router.url).toBe('/login');
+      answerToken();
+    });
+  });
+});

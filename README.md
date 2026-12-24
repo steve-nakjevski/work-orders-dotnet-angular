@@ -19,9 +19,11 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 - Two people can't overwrite each other. A change sends the `version` it was based on, and an old one answers 409.
 - An API page in Development to look at the endpoints and try them.
 - A health check at `/api/health` that queries the database.
+- The web app: a login page, and a layout with navigation, the name and role of the user, and Log out.
+- A login that ends while you work brings you to the login page, and after the next login back to the page you were on.
 - GitHub Actions that run build, tests, lint and format checks.
 
-The Angular app is one empty page.
+The work order list in the web app is a placeholder. The other pages are not built yet.
 
 ## What you need
 
@@ -53,7 +55,9 @@ The database password in `compose.yaml` is for local use only. The database port
 
 The password for all sample logins is `Demo-1234`. It exists only in the sample data, and the seeder refuses to run outside Development and Demo.
 
-There is no login page yet. The endpoints are:
+Open http://localhost:4200 and log in with one of them.
+
+## Endpoints
 
 | Method and path | Purpose |
 |---|---|

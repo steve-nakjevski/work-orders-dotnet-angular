@@ -1,3 +1,15 @@
-<h1>Work Orders</h1>
-
-<router-outlet />
+@switch (session.state()) {
+  @case ('starting') {
+    <p class="start" role="status">Loading...</p>
+  }
+  @case ('unreachable') {
+    <main class="start">
+      <h1>Work Orders</h1>
+      <p role="alert">The server can not be reached. Check your connection.</p>
+      <button matButton="filled" type="button" (click)="retry()">Retry</button>
+    </main>
+  }
+  @default {
+    <router-outlet />
+  }
+}
