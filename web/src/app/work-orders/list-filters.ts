@@ -1,4 +1,5 @@
 import { ParamMap } from '@angular/router';
+import { FIRST_PAGE, PAGE_SIZE, pagingOf } from '../core/paging';
 import { PRIORITIES, Priority, STATUSES, WorkOrderStatus } from './work-order.model';
 
 export const SORTS = ['number', 'priority', 'dueDate', 'createdAt'] as const;
@@ -7,10 +8,6 @@ export type SortField = (typeof SORTS)[number];
 export const DIRECTIONS = ['asc', 'desc'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
-export const PAGE_SIZES = [10, 25, 50];
-export const SEARCH_MAX = 100;
-
-const LAST_PAGE = 10_000;
 const YEAR_MIN = 2000;
 const YEAR_MAX = 2100;
 
@@ -50,13 +47,12 @@ export const noFilters: Omit<ListFilters, 'sort' | 'direction' | 'page' | 'pageS
   search: '',
 };
 
-/** The same defaults as the API has, so a parameter that is left out means the same on both sides. */
 export const defaults: ListFilters = {
   ...noFilters,
   sort: 'number',
   direction: 'desc',
-  page: 1,
-  pageSize: 25,
+  page: FIRST_PAGE,
+  pageSize: PAGE_SIZE,
 };
 
 /**
@@ -64,11 +60,10 @@ export const defaults: ListFilters = {
  * would refuse is dropped here and the list still loads.
  */
 export function fromParams(params: ParamMap): ListFilters {
-  const page = wholeNumber(params.get('page'));
-  const pageSize = wholeNumber(params.get('pageSize'));
   const status = params.getAll('status');
 
   return {
+    ...pagingOf(params),
     status: STATUSES.filter((choice) => status.includes(choice)),
     priority: choice(PRIORITIES, params.get('priority')),
     technicianId: id(params.get('technicianId')),
@@ -78,11 +73,8 @@ export function fromParams(params: ParamMap): ListFilters {
     createdTo: day(params.get('createdTo')),
     completedFrom: day(params.get('completedFrom')),
     completedTo: day(params.get('completedTo')),
-    search: (params.get('search') ?? '').trim().slice(0, SEARCH_MAX),
     sort: choice(SORTS, params.get('sort')) ?? defaults.sort,
     direction: choice(DIRECTIONS, params.get('direction')) ?? defaults.direction,
-    page: page >= 1 && page <= LAST_PAGE ? page : defaults.page,
-    pageSize: PAGE_SIZES.includes(pageSize) ? pageSize : defaults.pageSize,
   };
 }
 
@@ -139,8 +131,4 @@ function id(value: string | null): string | null {
 
 function day(value: string | null): string {
   return value !== null && isDay(value) ? value : '';
-}
-
-function wholeNumber(value: string | null): number {
-  return /^\d{1,5}$/.test(value ?? '') ? Number(value) : 0;
 }

@@ -24,11 +24,12 @@ import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule } from '@angular/mat
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
+import { SEARCH_MAX } from '../core/paging';
 import { Session } from '../core/session';
 import { TYPING_PAUSE } from '../core/typing';
 import { Customer } from '../customers/customer.model';
 import { CustomersApi } from '../customers/customers.api';
-import { countActive, isDay, ListFilters, noFilters, SEARCH_MAX } from './list-filters';
+import { countActive, isDay, ListFilters, noFilters } from './list-filters';
 import {
   PRIORITIES,
   Priority,

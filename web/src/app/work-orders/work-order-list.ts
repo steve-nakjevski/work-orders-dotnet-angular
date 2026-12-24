@@ -14,11 +14,11 @@ import {
   Direction,
   fromParams,
   ListFilters,
-  PAGE_SIZES,
   SortField,
   toParams,
 } from './list-filters';
 import { Paged } from '../core/paged.model';
+import { PAGE_SIZES } from '../core/paging';
 import { Session } from '../core/session';
 import { ListAddress } from './list-address';
 import { StatusLabel } from './status-label';
