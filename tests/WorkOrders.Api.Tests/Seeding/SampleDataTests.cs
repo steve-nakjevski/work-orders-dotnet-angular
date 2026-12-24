@@ -103,6 +103,22 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
     }
 
     [Fact]
+    public async Task Everything_happens_between_8_and_18_at_the_company()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var orders = await LoadOrdersAsync();
+
+        var times = orders
+            .SelectMany(order => order.History.Select(entry => entry.ChangedAt)
+                .Concat(order.Notes.Select(note => note.CreatedAt))
+                .Append(order.CreatedAt)
+                .Append(order.CompletedAt ?? order.CreatedAt))
+            .Select(at => TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime));
+
+        Assert.All(times, time => Assert.InRange(time, new TimeOnly(8, 0), new TimeOnly(18, 0)));
+    }
+
+    [Fact]
     public async Task Some_orders_are_overdue_some_unassigned_and_some_have_no_due_date()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -210,6 +226,7 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
         return await db.WorkOrders
             .AsNoTracking()
             .Include(order => order.History)
+            .Include(order => order.Notes)
             .AsSplitQuery()
             .ToListAsync(Cancellation);
     }
