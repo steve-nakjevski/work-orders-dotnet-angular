@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Session } from '../core/session';
 import { StatusLabel } from './status-label';
 import { priorityNames, WorkOrderListItem } from './work-order.model';
@@ -7,7 +8,7 @@ import { priorityNames, WorkOrderListItem } from './work-order.model';
 /** The orders of the list as cards, for a screen that is too narrow for the table. */
 @Component({
   selector: 'app-work-order-cards',
-  imports: [DatePipe, StatusLabel],
+  imports: [DatePipe, RouterLink, StatusLabel],
   templateUrl: './work-order-cards.html',
   styleUrl: './work-order-cards.css',
 })

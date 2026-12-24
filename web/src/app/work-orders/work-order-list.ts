@@ -1,13 +1,13 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule, Sort } from '@angular/material/sort';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import {
   countActive,
@@ -20,6 +20,7 @@ import {
 } from './list-filters';
 import { Paged } from '../core/paged.model';
 import { Session } from '../core/session';
+import { ListAddress } from './list-address';
 import { StatusLabel } from './status-label';
 import { WorkOrderCards } from './work-order-cards';
 import { WorkOrderFilters } from './work-order-filters';
@@ -60,6 +61,7 @@ const SORT_CHOICES: SortChoice[] = [
     MatPaginatorModule,
     MatSelectModule,
     MatSortModule,
+    RouterLink,
     StatusLabel,
     WorkOrderCards,
     WorkOrderFilters,
@@ -121,6 +123,13 @@ export class WorkOrderList {
   });
 
   protected readonly pageSizes = PAGE_SIZES;
+
+  constructor() {
+    // The details page links back to the list as the user left it.
+    const listAddress = inject(ListAddress);
+    effect(() => listAddress.remember(toParams(this.filters())));
+  }
+
   protected readonly priorityNames = priorityNames;
 
   /**

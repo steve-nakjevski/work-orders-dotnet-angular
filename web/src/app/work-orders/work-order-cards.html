@@ -2,7 +2,7 @@
   @for (order of orders(); track order.id) {
     <li>
       <p class="top">
-        <span class="number">{{ order.number }}</span>
+        <a class="number" [routerLink]="['/work-orders', order.id]">{{ order.number }}</a>
         <app-status-label [status]="order.status" />
       </p>
       <p class="title">{{ order.title }}</p>

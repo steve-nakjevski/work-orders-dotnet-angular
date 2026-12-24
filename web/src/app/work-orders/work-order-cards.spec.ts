@@ -48,6 +48,12 @@ describe('WorkOrderList on a narrow screen', () => {
     expect(list.cards()[1]).toContain('Mar 29, 2026');
   });
 
+  it('links the number of a card to the details of the order', async () => {
+    list = await ListPage.show(paged([order()]));
+
+    expect(list.link('WO-000123').getAttribute('href')).toBe(`/work-orders/${order().id}`);
+  });
+
   it('says when an order has no technician and leaves a missing due date out', async () => {
     list = await ListPage.show(
       paged([order({ technicianId: null, technicianName: null, dueDate: null })]),

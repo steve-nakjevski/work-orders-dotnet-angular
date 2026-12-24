@@ -4,6 +4,7 @@ import { MatSortHarness } from '@angular/material/sort/testing';
 import { Router } from '@angular/router';
 import { answerToken, fail, nextRequestTo, ORDERS_URL, settle, technician } from '../testing/http';
 import { BAKERY, ListPage, order, paged, provideListPage, TIMO } from '../testing/work-order-list';
+import { ListAddress } from './list-address';
 
 describe('WorkOrderList', () => {
   let router: Router;
@@ -125,10 +126,16 @@ describe('WorkOrderList', () => {
       ]);
     });
 
-    it('shows the number as plain text until the details page exists', async () => {
+    it('links the number to the details of the order', async () => {
       list = await ListPage.show(paged([order()]));
 
-      expect(list.root.querySelector('table a')).toBeNull();
+      expect(list.link('WO-000123').getAttribute('href')).toBe(`/work-orders/${order().id}`);
+    });
+
+    it('remembers its filters for the way back from an order', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders?status=new&page=2');
+
+      expect(TestBed.inject(ListAddress).params()).toEqual({ status: ['new'], page: '2' });
     });
 
     it('has no technician column for a technician, who only sees their own orders', async () => {
