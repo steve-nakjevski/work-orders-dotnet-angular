@@ -14,6 +14,10 @@ public sealed class GetWorkOrdersHandler(IAppDbContext db, ICurrentUser user, Co
         var users = db.Users.AsNoTracking();
         var orders = db.WorkOrders.AsNoTracking().VisibleTo(user);
 
+        // The overdue rule is in the domain. The filter uses it directly, and each item asks
+        // if its order is among the overdue ones, so the rule is not written again here.
+        var overdueOrders = db.WorkOrders.AsNoTracking().Where(WorkOrder.OverdueOn(companyTime.Today));
+
         var statuses = (query.Status ?? [])
             .Select(Rules.ParseChoice<WorkOrderStatus>)
             .OfType<WorkOrderStatus>()
@@ -41,7 +45,7 @@ public sealed class GetWorkOrdersHandler(IAppDbContext db, ICurrentUser user, Co
 
         if (query.Overdue == true)
         {
-            orders = orders.Where(WorkOrder.OverdueOn(companyTime.Today));
+            orders = orders.Where(order => overdueOrders.Any(overdue => overdue.Id == order.Id));
         }
 
         // A day ends where the next one starts. That is not always 24 hours later.
@@ -100,6 +104,7 @@ public sealed class GetWorkOrdersHandler(IAppDbContext db, ICurrentUser user, Co
                 order.Priority,
                 order.Status,
                 order.DueDate,
+                overdueOrders.Any(overdue => overdue.Id == order.Id),
                 order.CreatedAt,
                 order.CompletedAt))
             .ToPageAsync(query.Page, query.PageSize, cancellationToken);

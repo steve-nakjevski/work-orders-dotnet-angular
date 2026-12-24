@@ -207,6 +207,32 @@ public sealed class WorkOrderListTests(ApiFixture fixture)
         Assert.Equal(7, all.GetProperty("total").GetInt32());
     }
 
+    [Fact]
+    public async Task Every_item_says_if_the_order_is_overdue()
+    {
+        var shop = await Shop.OpenAsync(fixture);
+        var today = shop.Today();
+        var yesterday = today.AddDays(-1);
+        WorkOrder[] orders =
+        [
+            shop.Order(dueDate: yesterday),
+            shop.OrderIn(WorkOrderStatus.InProgress, dueDate: yesterday),
+            shop.Order(dueDate: today),
+            shop.Order(dueDate: null),
+            shop.OrderIn(WorkOrderStatus.Completed, dueDate: yesterday),
+            shop.OrderIn(WorkOrderStatus.Closed, dueDate: yesterday),
+            shop.OrderIn(WorkOrderStatus.Cancelled, dueDate: yesterday),
+        ];
+        await shop.SaveAsync([.. orders]);
+        using var client = await shop.ManagerClientAsync();
+
+        var page = await client.GetJsonAsync($"{shop.ListUrl}&sort=number&direction=asc");
+
+        var flags = page.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("isOverdue").GetBoolean());
+        Assert.Equal([true, true, false, false, false, false, false], flags);
+        Assert.Equal(orders.Select(order => order.IsOverdue(today)), flags);
+    }
+
     /// <summary>
     /// 29 March 2026 is the day the clock goes forward in Berlin. The day runs from 23:00 UTC
     /// the evening before to 22:00 UTC, which is 23 hours. Start plus 24 hours would also take

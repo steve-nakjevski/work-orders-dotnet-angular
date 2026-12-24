@@ -13,5 +13,6 @@ public sealed record WorkOrderListItem(
     Priority Priority,
     WorkOrderStatus Status,
     DateOnly? DueDate,
+    bool IsOverdue,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt);
