@@ -36,6 +36,10 @@ internal static class WorkOrderEndpoints
                 ? Results.Created($"/api/work-orders/{result.Value.Id}", result.Value)
                 : Problems.FromError(result.Error);
         }).RequireAuthorization(AuthSetup.ManagerPolicy);
+
+        orders.MapPut("/{id:guid}/assignee", async (
+            Guid id, AssignWorkOrderRequest request, AssignWorkOrderHandler handler, CancellationToken cancellationToken) =>
+            Answer(await handler.HandleAsync(id, request, cancellationToken)));
     }
 
     private static IResult Answer(Result<WorkOrderResponse> result) =>
