@@ -98,7 +98,7 @@ describe('Shell', () => {
     Array.from(page.root.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
 
   it('starts the menu with the dashboard', () => {
-    expect(links()).toEqual(['Dashboard', 'Work orders', 'Customers']);
+    expect(links()).toEqual(['Dashboard', 'Work orders', 'Customers', 'Monthly report']);
     expect(page.link('Dashboard').getAttribute('href')).toBe('/dashboard');
     expect(page.link('Dashboard').getAttribute('aria-current')).toBeNull();
   });
@@ -107,7 +107,11 @@ describe('Shell', () => {
     expect(page.link('Customers').getAttribute('href')).toBe('/customers');
   });
 
-  it('has no link to the customers for a technician', async () => {
+  it('has a link to the monthly report for a manager', () => {
+    expect(page.link('Monthly report').getAttribute('href')).toBe('/reports/monthly');
+  });
+
+  it('has no link to the customers or the report for a technician', async () => {
     await startLoggedIn(technician);
     await harness.fixture.whenStable();
 

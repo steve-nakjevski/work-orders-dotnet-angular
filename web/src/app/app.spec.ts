@@ -163,6 +163,8 @@ describe('App', () => {
       `/customers/${id}/edit`,
       '/work-orders/new',
       `/work-orders/${id}/edit`,
+      '/reports/monthly',
+      '/reports/monthly?year=2026&month=3',
     ];
 
     // afterEach checks that no request was sent.
