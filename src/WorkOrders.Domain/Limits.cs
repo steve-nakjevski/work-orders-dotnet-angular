@@ -36,4 +36,7 @@ public static class Limits
     public const int PageMax = 10_000;
     public const int PageSizeDefault = 25;
     public const int PageSizeMax = 100;
+
+    /// <summary>The most orders one Excel export holds.</summary>
+    public const int ExportMaxRows = 10_000;
 }

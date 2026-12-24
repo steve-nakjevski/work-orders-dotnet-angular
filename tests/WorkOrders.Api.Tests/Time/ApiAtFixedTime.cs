@@ -54,5 +54,14 @@ internal sealed class ApiAtFixedTime(WebApplicationFactory<Program> factory) : I
         }
     }
 
+    /// <summary>Saves many entities in one go, when their order doesn't matter.</summary>
+    public async Task SaveTogetherAsync(object[] entities)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.AddRange(entities);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
     public ValueTask DisposeAsync() => factory.DisposeAsync();
 }

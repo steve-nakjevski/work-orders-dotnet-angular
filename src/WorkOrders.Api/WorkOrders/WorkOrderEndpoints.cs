@@ -7,8 +7,10 @@ namespace WorkOrders.Api.WorkOrders;
 
 internal static class WorkOrderEndpoints
 {
+    private const string ExcelContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
     /// <summary>
-    /// Both roles may call these, except creating an order. Which orders a technician gets is decided
+    /// Both roles may call these, except creating an order and the export. Which orders a technician gets is decided
     /// in the query, and what a role may do with an order is decided by the order. That is why a
     /// technician gets 404 for someone else's order and 403 for a manager's action on an own one.
     /// </summary>
@@ -19,6 +21,16 @@ internal static class WorkOrderEndpoints
         orders.MapGet("", async (
             [AsParameters] WorkOrderListQuery query, GetWorkOrdersHandler handler, CancellationToken cancellationToken) =>
             TypedResults.Ok(await handler.HandleAsync(query, cancellationToken)));
+
+        // The filters and the sort are those of the list. Page and page size are ignored.
+        orders.MapGet("/export", async (
+            [AsParameters] WorkOrderListQuery query, ExportWorkOrdersHandler handler, CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(query, cancellationToken);
+            return result.IsSuccess
+                ? Results.File(result.Value.Content, ExcelContentType, result.Value.Name)
+                : Problems.FromError(result.Error);
+        }).RequireAuthorization(AuthSetup.ManagerPolicy);
 
         orders.MapGet("/{id:guid}", async (
             Guid id, GetWorkOrderHandler handler, CancellationToken cancellationToken) =>
