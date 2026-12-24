@@ -147,6 +147,11 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 **Login.** Email and password. The browser demo also has two buttons: "Enter as manager" and "Enter as technician".
 
 **Dashboard.** Open orders by status, overdue, completed this month. There is no separate number for orders without a technician: a New order never has one, and every other open order has one, so New is that number. Each number opens the matching filtered list. "Completed this month" opens the list with the completed from and to filters.
+- It is the start page and the first item in the menu. A page that was asked for before the login still wins after it.
+- A technician gets the numbers of their own orders.
+- Every number is counted with the filters of the list it opens, so the number and the list total are always the same.
+- The month is the company's month. The answer has its first and last day in `monthStart` and `monthEnd`, and the link uses them. Angular doesn't work the month out.
+- "Completed this month" counts by the completed date, so an order that is Closed by now still counts.
 
 **Work order list.** Number, title, customer, technician, priority, status, due date, created date.
 - Every item says if the order is overdue, in `isOverdue`. Angular doesn't work that out itself.
@@ -163,7 +168,11 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 - A customer filter in the URL is always shown as a filter that can be removed, also to a technician. A list is never filtered without the user seeing it.
 - A page in the URL that comes after the last page says so and offers the first page. It doesn't say that there are no orders.
 - After a failed request, Retry and changing a filter load the list again.
-- Managers can export the filtered list to Excel.
+- Managers can export the filtered list to Excel. The file has the orders of all pages, with the filters and the sort of the screen.
+- Columns of the file: number, title, customer, technician, priority, status, due date, created, completed, and labour, parts and total in EUR. Dates and amounts are real dates and numbers. Times are company time, and so is the date in the file name.
+- The header row is bold and stays in place, and it has a filter. No matching orders gives a file with only the header row.
+- Text is always written as text. A name that starts with `=`, `+`, `-` or `@` never becomes a formula. Control characters are left out, because the file format can't hold them.
+- While an export runs, a second click does nothing. A failed export shows a message and saves no file.
 - On a phone, the table becomes cards and sorting becomes a select. The filters start closed there, unless one is set.
 - The four date filters sit under "More filters", closed unless one of them is set.
 - A technician doesn't get the technician column, because every order in the list is their own.
@@ -253,7 +262,7 @@ All paths start with `/api`.
 - Status codes: 400 antiforgery or invalid input, 401 not logged in, 403 wrong role, 404 not found or not yours, 409 stale version or broken rule, 429 too many login attempts, with `Retry-After`.
 - Checks run in this order: 401, 403, 400 (antiforgery and the shape of the request, before any database read), 404, 409 stale version, 409 broken rule.
 - One exception: `work_order.role_not_allowed` is decided by the order itself, so the order is loaded first. A technician who tries a manager-only action on another technician's order still gets 404, not 403.
-- An unknown customer or technician id in a request body returns 400, with the field in `errors`. So does an export above the limit. Both are checked after the 404. For a change to an order, the id is also checked after the stale version, because the 404 and the stale version come from the same step, loading the order.
+- An unknown customer or technician id in a request body returns 400, with the field in `errors`. It is checked after the 404. For a change to an order, the id is also checked after the stale version, because the 404 and the stale version come from the same step, loading the order.
 - `PUT /work-orders/{id}/assignee` must send the field `technicianId`. Only a written `null` unassigns. A request without the field returns 400.
 - A new order for an archived customer returns 409.
 - An address that doesn't exist returns 401 without a login and 404 with one.
@@ -263,7 +272,7 @@ All paths start with `/api`.
 - The list filters are query parameters: `status` (can repeat), `priority`, `technicianId`, `customerId`, `overdue`, `createdFrom`, `createdTo`, `completedFrom`, `completedTo`, `search`, `sort` (number, priority, dueDate, createdAt), `direction` (asc, desc), `page`, `pageSize`. Names are written as in the JSON, in any case. Dates are `2026-03-29`.
 - A list answers with `items`, `page`, `pageSize` and `total`.
 - The OpenAPI document and an API page are available in Development.
-- Excel export is limited to 10,000 rows. Above that, return 400 and ask the user to narrow the filters.
+- Excel export is limited to 10,000 rows. Above that, return 400 with a message that asks the user to narrow the filters. No single field is wrong, so there is no `errors` list. The orders are counted first and not loaded.
 
 ## 7. Technical decisions
 

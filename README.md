@@ -27,9 +27,11 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 - If someone else changed the order first, the page says so and offers Reload. It doesn't send the change again by itself.
 - The form to create and edit an order in the web app. The customer is picked by typing a part of the name. An edit that someone else was faster with keeps the typed text and offers Reload.
 - The customers pages in the web app, for managers: list with search and paging, create, edit and archive.
+- The dashboard as the start page: open orders by status, overdue, and completed this month. Each number opens the list it counts. A technician gets the numbers of their own orders.
+- The Excel export of the work order list, for managers. It takes the filters and the sort of the screen, up to 10,000 orders.
 - GitHub Actions that run build, tests, lint and format checks.
 
-The dashboard and the report are not built yet in the web app.
+The monthly report is not built yet.
 
 ## What you need
 
