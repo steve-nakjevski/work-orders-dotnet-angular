@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<GetWorkOrdersHandler>();
         services.AddScoped<GetWorkOrderHandler>();
         services.AddScoped<WorkOrderChanges>();
+        services.AddScoped<CreateWorkOrderHandler>();
         services.AddScoped<UpdateWorkOrderHandler>();
 
         return services;
