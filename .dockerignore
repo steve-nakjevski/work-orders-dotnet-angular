@@ -1,0 +1,18 @@
+# Nothing goes into the build unless it is named here.
+# So local files, .env files and the git history stay out without a list of them.
+*
+!src/
+!web/
+!Directory.Build.props
+!Directory.Packages.props
+!global.json
+!nuget.config
+
+# Build output and local settings inside those folders.
+**/bin/
+**/obj/
+**/node_modules/
+**/*.user
+**/.env*
+web/dist/
+web/.angular/

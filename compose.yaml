@@ -7,7 +7,7 @@ services:
       # Local development only. The port below is bound to this machine.
       POSTGRES_PASSWORD: workorders
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
@@ -16,5 +16,22 @@ services:
       timeout: 3s
       retries: 10
 
+  # The whole app: the API and the built Angular files in one image.
+  app:
+    build: .
+    environment:
+      # Demo creates the tables and the sample data at the start. Production does neither.
+      ASPNETCORE_ENVIRONMENT: Demo
+      ConnectionStrings__Default: Host=db;Port=5432;Database=workorders;Username=workorders;Password=workorders
+      DataProtection__KeysPath: /keys
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    volumes:
+      - app-keys:/keys
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db-data:
+  app-keys:
