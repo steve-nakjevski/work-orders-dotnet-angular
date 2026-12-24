@@ -76,6 +76,14 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 | `work_order.customer_locked` | 409 | Changing the customer when the order is not New |
 | `work_order.stale_version` | 409 | The order changed after it was loaded |
 | `work_order.line_not_found` | 404 | The line id is not on this order |
+| `request.invalid` | 400 | The request has the wrong shape or a field breaks a limit. `errors` names the fields. |
+| `antiforgery.invalid` | 400 | The antiforgery token is missing or not valid |
+| `auth.not_logged_in` | 401 | There is no login, or the login was ended |
+| `auth.invalid_credentials` | 401 | Login with a wrong email or password, a locked account or an inactive user |
+| `auth.forbidden` | 403 | The role may not use this endpoint |
+| `request.not_found` | 404 | Nothing is at this address |
+| `auth.too_many_attempts` | 429 | Too many login attempts from one address |
+| `server.error` | 500 | Something broke. The answer gives no details. |
 
 ### Other rules
 
@@ -122,6 +130,7 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 | Customer phone | Required, 5 to 30 characters |
 | Customer email | Optional, valid format, up to 254 characters |
 | Customer address | Optional, up to 300 characters |
+| User display name | Up to 120 characters |
 | Quantity | More than 0, up to 1,000, two decimals. More decimals return 400. |
 | Unit price | 0 to 100,000, two decimals. More decimals return 400. |
 | Page size | Default 25, maximum 100 |
@@ -193,6 +202,7 @@ All paths start with `/api`.
 - One exception: `work_order.role_not_allowed` is decided by the order itself, so the order is loaded first. A technician who tries a manager-only action on another technician's order still gets 404, not 403.
 - An unknown customer or technician id in a request body returns 400. So does an export above the limit. Both are checked after the 404.
 - A new order for an archived customer returns 409.
+- An address that doesn't exist returns 401 without a login and 404 with one.
 - Login checks run in this order: 429, 400, 401. A wrong email, a wrong password, a locked account and an inactive user get the same 401 and the same message.
 - Errors use problem details with a stable `code`, for example `work_order.stale_version`.
 - The OpenAPI document and an API page are available in Development.
@@ -242,9 +252,11 @@ Api  ->  Application  ->  Domain
 - Lockout after 5 failed attempts, for 15 minutes.
 - Rate limit on the login endpoint: 10 attempts per minute for each IP address, then 429.
 - Both limits are settings.
-- Cookie: HttpOnly, SameSite=Strict. Secure follows the request only in Development and Demo. In every other environment it is always Secure.
+- The rate limit counts by the address the request comes from. Behind a proxy that is the address of the proxy. Reading the forwarded headers is open for Phase 7, together with the full Compose setup.
+- Cookie: HttpOnly, SameSite=Strict. Secure follows the request only in Development and Demo. In every other environment it is always Secure. The two antiforgery cookies follow the same rule.
+- The login lasts 8 hours and is renewed while the user works. It ends after 8 hours without use.
 - The API returns 401 or 403, never a redirect to a login page.
-- Angular asks for a new antiforgery token at start and after login and logout, because the token belongs to the user.
+- Angular asks for a new antiforgery token at start, after login and logout, and after a 401, because the token belongs to the user. A 401 can mean the server ended the login, and the old token is refused from then on.
 - The same login error is shown for a wrong email, a wrong password, a locked account and an inactive user.
 - `is_active` and the role are checked at login and on every request that needs a login. If the user is missing, inactive or has another role than the cookie says, the cookie is removed and the answer is 401.
 - Endpoints that allow anonymous access skip this check, so the health check still answers 503 when the database is down.
@@ -253,7 +265,7 @@ Api  ->  Application  ->  Domain
 
 - One Docker image: ASP.NET Core serves the API and the built Angular files.
 - `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data.
-- Sample data is added only when there are no users, in one transaction.
+- Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off.
 - Applying migrations at startup is only for Development and Demo. The README explains using a migration bundle in production.
 
 ### Performance
