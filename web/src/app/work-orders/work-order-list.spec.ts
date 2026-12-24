@@ -19,6 +19,17 @@ describe('WorkOrderList', () => {
       .find((header) => header.textContent?.trim() === label)
       ?.getAttribute('aria-sort');
 
+  describe('on a wide screen', () => {
+    it('shows the table with open filters and no field for the sort', async () => {
+      list = await ListPage.show();
+
+      expect(list.root.querySelector('table')).not.toBeNull();
+      expect(list.root.querySelector('.cards')).toBeNull();
+      expect(list.root.querySelector('.sort')).toBeNull();
+      expect(list.root.querySelector('details')?.open).toBe(true);
+    });
+  });
+
   describe('loading', () => {
     it('says that it loads until the answer is there', async () => {
       list = await ListPage.open();

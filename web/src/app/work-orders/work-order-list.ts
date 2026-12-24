@@ -1,10 +1,14 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
 import {
   countActive,
   Direction,
@@ -17,9 +21,31 @@ import {
 import { Paged } from '../core/paged.model';
 import { Session } from '../core/session';
 import { StatusLabel } from './status-label';
+import { WorkOrderCards } from './work-order-cards';
 import { WorkOrderFilters } from './work-order-filters';
 import { priorityNames, WorkOrderListItem } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
+
+/** Under this width the eight columns of the table get too narrow to read. */
+const NARROW = '(max-width: 899px)';
+
+interface SortChoice {
+  sort: SortField;
+  direction: Direction;
+  name: string;
+}
+
+/** The sorts of the column headers, for the cards that have no headers. */
+const SORT_CHOICES: SortChoice[] = [
+  { sort: 'number', direction: 'desc', name: 'Number, highest first' },
+  { sort: 'number', direction: 'asc', name: 'Number, lowest first' },
+  { sort: 'priority', direction: 'desc', name: 'Priority, highest first' },
+  { sort: 'priority', direction: 'asc', name: 'Priority, lowest first' },
+  { sort: 'dueDate', direction: 'asc', name: 'Due date, earliest first' },
+  { sort: 'dueDate', direction: 'desc', name: 'Due date, latest first' },
+  { sort: 'createdAt', direction: 'desc', name: 'Created, newest first' },
+  { sort: 'createdAt', direction: 'asc', name: 'Created, oldest first' },
+];
 
 /**
  * The list of work orders. The filters, the sort and the page live in the address of the page.
@@ -30,9 +56,12 @@ import { WorkOrdersApi } from './work-orders.api';
   imports: [
     DatePipe,
     MatButtonModule,
+    MatFormFieldModule,
     MatPaginatorModule,
+    MatSelectModule,
     MatSortModule,
     StatusLabel,
+    WorkOrderCards,
     WorkOrderFilters,
   ],
   templateUrl: './work-order-list.html',
@@ -53,6 +82,26 @@ export class WorkOrderList {
     return this.session.user()?.role === 'manager' ? filters : { ...filters, technicianId: null };
   });
   protected readonly activeFilters = computed(() => countActive(this.filters()));
+
+  /** A narrow screen gets cards in place of the table. */
+  protected readonly narrow = toSignal(
+    inject(BreakpointObserver)
+      .observe(NARROW)
+      .pipe(map((screen) => screen.matches)),
+    { requireSync: true },
+  );
+
+  /**
+   * On a narrow screen the filters start closed and leave the room to the orders. With a filter
+   * in the address they start open, so the user sees what limits the list.
+   */
+  protected readonly filtersOpen = !this.narrow() || this.activeFilters() > 0;
+
+  protected readonly sortChoices = SORT_CHOICES;
+  protected readonly sortChoice = computed(() => {
+    const { sort, direction } = this.filters();
+    return SORT_CHOICES.find((choice) => choice.sort === sort && choice.direction === direction);
+  });
 
   /** Loads again when the filters change, and drops a request that is still under way. */
   protected readonly orders = rxResource({
@@ -87,6 +136,10 @@ export class WorkOrderList {
   /** The names of the sorted columns are the names the API sorts by. */
   protected sortBy(sort: Sort): void {
     this.apply({ sort: sort.active as SortField, direction: sort.direction as Direction });
+  }
+
+  protected sortWith(choice: SortChoice): void {
+    this.apply({ sort: choice.sort, direction: choice.direction });
   }
 
   protected turn(event: PageEvent): void {

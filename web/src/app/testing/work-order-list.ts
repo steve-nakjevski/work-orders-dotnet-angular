@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
@@ -5,6 +6,7 @@ import { EnvironmentProviders, Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { of } from 'rxjs';
 import { provideApi } from '../core/api';
 import { Paged } from '../core/paged.model';
 import { CurrentUser } from '../core/user.model';
@@ -60,6 +62,14 @@ export function provideListPage(): (Provider | EnvironmentProviders)[] {
       { path: 'work-orders', component: WorkOrderList },
     ]),
   ];
+}
+
+/** A test has no screen. This says that the screen is as narrow as a phone. */
+export function provideNarrowScreen(): Provider {
+  return {
+    provide: BreakpointObserver,
+    useValue: { observe: () => of({ matches: true, breakpoints: {} }) },
+  };
 }
 
 /** The list in a test. It opens through the router, because its filters live in the address. */
@@ -128,6 +138,15 @@ export class ListPage extends Page {
   rows(): string[][] {
     return Array.from(this.root.querySelectorAll('tbody tr')).map((row) =>
       Array.from(row.querySelectorAll('td')).map((cell) => textOf(cell)),
+    );
+  }
+
+  /** The texts of each card, which a narrow screen shows in place of a row. */
+  cards(): string[][] {
+    return Array.from(this.root.querySelectorAll('.cards > li')).map((card) =>
+      Array.from(card.querySelectorAll('.number, app-status-label, .title, dt, dd')).map((part) =>
+        textOf(part),
+      ),
     );
   }
 
