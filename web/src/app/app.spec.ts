@@ -1,14 +1,131 @@
-import { TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
+import { routes } from './app.routes';
+import { provideApi } from './core/api';
+import { Session } from './core/session';
+import {
+  answerToken,
+  manager,
+  ME_URL,
+  settle,
+  startLoggedIn,
+  startLoggedOut,
+  TOKEN_URL,
+} from './testing/http';
+import { Page } from './testing/page';
 
 describe('App', () => {
-  it('shows the app name as the page heading', async () => {
-    await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
-    const fixture = TestBed.createComponent(App);
+  let http: HttpTestingController;
+  let router: Router;
+  let fixture: ComponentFixture<App>;
+  let page: Page;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideApi(), provideHttpClientTesting(), provideRouter(routes)],
+    });
+    http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+  });
+
+  afterEach(() => http.verify());
+
+  async function open(url: string): Promise<void> {
+    fixture = TestBed.createComponent(App);
+    page = new Page(fixture);
+    await router.navigateByUrl(url);
     await fixture.whenStable();
+  }
 
-    const page = fixture.nativeElement as HTMLElement;
+  async function startUnreachable(): Promise<void> {
+    const started = TestBed.inject(Session).start();
+    http.expectOne(TOKEN_URL).error(new ProgressEvent('error'));
+    await settle();
+    http.expectOne(ME_URL).error(new ProgressEvent('error'));
+    await started;
+  }
 
-    expect(page.querySelector('h1')?.textContent).toBe('Work Orders');
+  it('opens the login page for a visitor', async () => {
+    await startLoggedOut();
+    await open('/');
+
+    expect(router.url).toBe('/login?returnUrl=%2Fwork-orders');
+    expect(page.root.querySelector('h1')?.textContent).toBe('Log in');
+  });
+
+  it('opens the work orders inside the layout for a user', async () => {
+    await startLoggedIn();
+    await open('/');
+
+    expect(router.url).toBe('/work-orders');
+    expect(page.root.querySelector('header')?.textContent).toContain('Mara Lind');
+    expect(page.root.querySelector('main h1')?.textContent).toBe('Work orders');
+  });
+
+  it('says that a page does not exist, inside the layout', async () => {
+    await startLoggedIn();
+    await open('/nothing-here');
+
+    expect(page.root.querySelector('main h1')?.textContent).toBe('Page not found');
+    expect(page.link('Go to the work orders').getAttribute('href')).toBe('/work-orders');
+  });
+
+  it('asks a visitor to log in before it says that a page does not exist', async () => {
+    await startLoggedOut();
+    await open('/nothing-here');
+
+    expect(router.url).toBe('/login?returnUrl=%2Fnothing-here');
+  });
+
+  describe('when the API can not be reached at start', () => {
+    beforeEach(async () => {
+      await startUnreachable();
+      await open('/work-orders?status=new');
+    });
+
+    it('shows a message with Retry instead of an empty page', () => {
+      expect(page.root.querySelector('h1')?.textContent).toBe('Work Orders');
+      expect(page.alerts()).toEqual(['The server can not be reached. Check your connection.']);
+      expect(page.button('Retry')).toBeTruthy();
+      expect(page.text).not.toContain('Log in');
+    });
+
+    it('opens the page the user asked for after a Retry that works', async () => {
+      await page.click('Retry');
+      answerToken();
+      await settle();
+      http.expectOne(ME_URL).flush(manager);
+      await settle();
+      await fixture.whenStable();
+
+      expect(router.url).toBe('/work-orders?status=new');
+      expect(page.root.querySelector('main h1')?.textContent).toBe('Work orders');
+      expect(page.alerts()).toEqual([]);
+    });
+
+    it('opens the login page after a Retry that finds no login', async () => {
+      await page.click('Retry');
+      answerToken();
+      await settle();
+      http.expectOne(ME_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
+      await settle();
+      await fixture.whenStable();
+
+      expect(page.root.querySelector('h1')?.textContent).toBe('Log in');
+    });
+
+    it('keeps the message after a Retry that fails again', async () => {
+      await page.click('Retry');
+      expect(page.text).toContain('Loading');
+      answerToken();
+      await settle();
+      http.expectOne(ME_URL).error(new ProgressEvent('error'));
+      await settle();
+      await fixture.whenStable();
+
+      expect(page.alerts()).toEqual(['The server can not be reached. Check your connection.']);
+    });
   });
 });
