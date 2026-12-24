@@ -57,8 +57,8 @@ internal static partial class WebApp
         (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
         && !request.Path.StartsWithSegments("/api");
 
-    // The Angular build puts a hash of the content into the name, like main-7QK2ZB4D.js.
-    // A new version has a new name, so the old one can stay in the browser cache.
-    [GeneratedRegex(@"-[A-Z0-9]{8}\.[a-z0-9]+$")]
+    // The Angular build puts eight characters of a content hash into the name, like main-JLOTJY7S.js
+    // or chunk-C_aPkJ2b.js. A new version has a new name, so the old one can stay in the browser cache.
+    [GeneratedRegex(@"-[A-Za-z0-9_-]{8}\.[a-z0-9]+$")]
     private static partial Regex HashedName();
 }

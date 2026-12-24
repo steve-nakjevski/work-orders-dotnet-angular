@@ -22,6 +22,7 @@ public sealed class ApiWithWebApp(ApiFixture fixture) : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(_webRoot.FullName, "index.html"), Page, cancellation);
         await File.WriteAllTextAsync(Path.Combine(_webRoot.FullName, "main-ABCD1234.js"), "console.log(1);", cancellation);
         await File.WriteAllTextAsync(Path.Combine(_webRoot.FullName, "styles-WXYZ5678.css"), "body{}", cancellation);
+        await File.WriteAllTextAsync(Path.Combine(_webRoot.FullName, "chunk-C_aP-J2b.js"), "console.log(2);", cancellation);
         await File.WriteAllBytesAsync(Path.Combine(_webRoot.FullName, "favicon.ico"), [0, 0, 1, 0], cancellation);
 
         // Demo is the environment of the image.
@@ -70,6 +71,7 @@ public sealed class WebAppTests(ApiWithWebApp api, ApiFixture fixture) : IClassF
     [Theory]
     [InlineData("/main-ABCD1234.js")]
     [InlineData("/styles-WXYZ5678.css")]
+    [InlineData("/chunk-C_aP-J2b.js")]
     public async Task A_file_with_a_hash_in_its_name_is_cached_for_long(string address)
     {
         using var client = api.CreateClient();
