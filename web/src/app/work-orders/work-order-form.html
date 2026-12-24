@@ -100,7 +100,14 @@
 
         <mat-form-field>
           <mat-label>Due date</mat-label>
-          <input matInput type="date" formControlName="dueDate" min="2000-01-01" max="2100-12-31" />
+          <input
+            matInput
+            appDateField
+            type="date"
+            formControlName="dueDate"
+            min="2000-01-01"
+            max="2100-12-31"
+          />
           @if (errorOf('dueDate'); as error) {
             <mat-error>{{ error }}</mat-error>
           }

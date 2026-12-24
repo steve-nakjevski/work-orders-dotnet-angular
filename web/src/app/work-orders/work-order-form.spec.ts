@@ -210,6 +210,25 @@ describe('WorkOrderForm', () => {
       expect(request.request.body.priority).toBe('normal');
     });
 
+    it('does not send half a date as no date, and says what is missing', async () => {
+      page = await FormPage.create();
+      await page.fill();
+      page.typeHalfDate('Due date');
+
+      page.button('Save').click();
+      await page.rest();
+
+      expect(page.errors()).toEqual(['Enter a full date.']);
+
+      page.typeDate('Due date', '2026-04-02');
+      await page.press('Save');
+      const request = await nextRequestTo(ORDERS_URL);
+      request.flush(detail({ id: NEW_ID }));
+      await page.rest();
+
+      expect(request.request.body.dueDate).toBe('2026-04-02');
+    });
+
     it('sends one request for a double click', async () => {
       page = await FormPage.create();
       await page.fill();

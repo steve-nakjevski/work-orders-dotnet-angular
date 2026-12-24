@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, firstValueFrom, map } from 'rxjs';
+import { DateField, HALF_DATE } from '../core/date-field';
 import { FirstField } from '../core/first-field';
 import { Outcome, outcomeOf, problemOf } from '../core/outcome';
 import { SaveProblem } from '../core/save-problem';
@@ -38,6 +39,7 @@ const needed: Partial<Record<Field, string>> = {
   selector: 'app-work-order-form',
   imports: [
     ChangeProblem,
+    DateField,
     FirstField,
     MatAutocompleteModule,
     MatButtonModule,
@@ -160,6 +162,9 @@ export class WorkOrderForm {
 
   protected errorOf(field: Field): string | null {
     const control = this.form.controls[field];
+    if (control.hasError('halfDate')) {
+      return HALF_DATE;
+    }
     return control.getError('server') ?? (control.invalid ? (needed[field] ?? null) : null);
   }
 
@@ -170,6 +175,8 @@ export class WorkOrderForm {
 
   protected async save(): Promise<void> {
     this.form.markAllAsTouched();
+    // Enter saves without leaving the field, so half a date in it is not checked yet.
+    this.form.controls.dueDate.updateValueAndValidity();
     const values = this.values();
     if (this.sending() || this.form.invalid || !values) {
       return;

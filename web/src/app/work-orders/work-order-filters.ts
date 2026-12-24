@@ -24,6 +24,7 @@ import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule } from '@angular/mat
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
+import { DateField, HALF_DATE } from '../core/date-field';
 import { SEARCH_MAX } from '../core/paging';
 import { Session } from '../core/session';
 import { TYPING_PAUSE } from '../core/typing';
@@ -54,6 +55,7 @@ const dayOrEmpty: ValidatorFn = (control) => {
 @Component({
   selector: 'app-work-order-filters',
   imports: [
+    DateField,
     MatAutocompleteModule,
     MatButtonModule,
     MatCheckboxModule,
@@ -235,6 +237,12 @@ export class WorkOrderFilters {
 
   protected nameOf(choice: string | Customer): string {
     return typeof choice === 'string' ? choice : choice.name;
+  }
+
+  protected dateError(name: (typeof this.dates)[number]['name']): string {
+    return this.form.controls[name].hasError('halfDate')
+      ? HALF_DATE
+      : 'Enter a date from 2000 to 2100.';
   }
 
   protected pick(customer: Customer): void {

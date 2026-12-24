@@ -117,12 +117,13 @@
           <mat-label>{{ date.label }}</mat-label>
           <input
             matInput
+            appDateField
             type="date"
             [formControlName]="date.name"
             min="2000-01-01"
             max="2100-12-31"
           />
-          <mat-error>Enter a date from 2000 to 2100.</mat-error>
+          <mat-error>{{ dateError(date.name) }}</mat-error>
         </mat-form-field>
       }
     </div>
