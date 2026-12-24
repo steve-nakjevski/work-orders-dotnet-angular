@@ -187,7 +187,7 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 
 **Create and edit work order.** Manager only.
 - The list has a "New order" button. After saving, the new order opens. After an edit, the order opens again.
-- The Edit button shows when `allowedActions` has `edit`. The customer can be changed when it has `changeCustomer`. Otherwise the form shows the name as text.
+- The Edit button shows when `allowedActions` has `edit`. The customer can be changed when it has `changeCustomer`. Otherwise the form shows the name as text and sends the order's own customer, also when another one was picked before a Reload.
 - The edit address of an order that can't be edited says so and shows no form.
 - The customer is picked by typing a part of the name. Archived customers are not offered. An order whose own customer is archived can keep it.
 - The edit sends the `version` the form was loaded with. With a stale version the typed text stays and the page offers Reload. After the Reload the fields the user did not touch show the saved values.
@@ -195,6 +195,7 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 **Forms.** For the order form and the customer form.
 - The first field has the focus, Enter saves and Cancel goes back without saving.
 - Errors of the server show next to their field. A double click sends one request.
+- A date field with only a part of the date typed says "Enter a full date." and nothing is sent. The date filters of the order list do the same.
 - If a new order or a new customer gets no answer or a server error (5xx), the page says that it may have been saved, keeps the text and links to the list. A second send could create it twice, so the user checks first.
 - A technician who opens the address of a form or of the customers sees the "not found" page, and no request is sent.
 - Known limit: if the login ends while a form is open, the typed text is lost. The user comes back to an empty form after the next login.
@@ -205,7 +206,8 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 - Archiving a customer twice succeeds and changes nothing.
 - The customer's orders are the order list with the customer filter.
 - In the web app the search, "show archived" and the page live in the address, like the filters of the order list.
-- Archive asks first and says what it means: the customer can't get new orders, its orders stay, and it can't be undone.
+- Archive asks first and says what it means: the customer can't get new orders, its orders stay, and it can't be undone. After archiving the focus is on the heading of the page.
+- Save and Cancel in the customer form open the list with the search and page it had. Logging out forgets them.
 - Known limit: a customer has no `version`. If two managers edit the same customer, the last save wins.
 
 **Monthly report.** Manager only. Choose a month and see one row per technician:
