@@ -25,11 +25,13 @@ internal static class Problems
         _ => null,
     };
 
-    public static ProblemHttpResult FromError(Error error) =>
-        TypedResults.Problem(
-            detail: error.Message,
-            statusCode: StatusOf(error),
-            extensions: new Dictionary<string, object?> { [CodeKey] = error.Code });
+    public static IResult FromError(Error error) =>
+        RequestErrors.FieldOf(error) is { } field
+            ? Validation(new Dictionary<string, string[]> { [field] = [error.Message] })
+            : TypedResults.Problem(
+                detail: error.Message,
+                statusCode: StatusOf(error),
+                extensions: new Dictionary<string, object?> { [CodeKey] = error.Code });
 
     /// <summary>
     /// The one place that turns an error into a status, so no endpoint picks its own.

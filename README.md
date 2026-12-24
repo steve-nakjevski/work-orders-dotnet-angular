@@ -14,12 +14,14 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 - The business rules for work orders, as tested code in the Domain project.
 - Endpoints for customers: list with search and paging, create, edit and archive.
 - Endpoints that read work orders: the list with filters, search, sorting and paging, and the details of one order.
+- Endpoints that change work orders: create, edit, assign, change the status, add notes, and add, edit and remove labour and part lines.
 - A technician gets only the orders assigned to them. Another technician's order answers 404.
+- Two people can't overwrite each other. A change sends the `version` it was based on, and an old one answers 409.
 - An API page in Development to look at the endpoints and try them.
 - A health check at `/api/health` that queries the database.
 - GitHub Actions that run build, tests, lint and format checks.
 
-There are no endpoints that change a work order yet, and the Angular app is one empty page.
+The Angular app is one empty page.
 
 ## What you need
 
@@ -65,6 +67,15 @@ There is no login page yet. The endpoints are:
 | POST /api/customers/{id}/archive | Archive a customer (manager) |
 | GET /api/work-orders | The list. Filters, sorting and paging are in section 6 of [docs/PROJECT.md](docs/PROJECT.md). |
 | GET /api/work-orders/{id} | One order with lines, totals, notes, history and the actions the current user may take |
+| POST /api/work-orders | Create an order (manager) |
+| PUT /api/work-orders/{id} | Edit the details and the customer |
+| PUT /api/work-orders/{id}/assignee | Assign or reassign with `technicianId`, unassign with `null` |
+| POST /api/work-orders/{id}/status | Takes `action` (start, waitForParts, resume, complete, reopen, close, cancel) and a `comment` where the action needs one |
+| POST /api/work-orders/{id}/notes | Add a note. Needs no `version`. |
+| POST /api/work-orders/{id}/lines | Add a labour or part line |
+| PUT, DELETE /api/work-orders/{id}/lines/{lineId} | Edit or remove a line. DELETE takes `version` in the query string. |
+
+Every change answers with the whole order, like `GET /api/work-orders/{id}`. All changes except a note send the `version` from the last answer. Who may do what is in section 2 of [docs/PROJECT.md](docs/PROJECT.md).
 
 Five wrong passwords lock an account for 15 minutes. The login endpoint accepts 10 attempts a minute from one address. Both numbers are in the `Login` section of `appsettings.json`.
 
@@ -79,7 +90,7 @@ The page runs on the same address as the API, so the browser sends the cookies a
 3. Send `POST /api/auth/login` with the header `X-XSRF-TOKEN` set to that value, and the email and password from the table above.
 4. Send `GET /api/auth/antiforgery` again and copy the new cookie value. The token belongs to the user, so the one from before the login is no longer accepted.
 
-After that, GET requests work as they are. Every POST and PUT needs the `X-XSRF-TOKEN` header with the current value.
+After that, GET requests work as they are. Every POST, PUT and DELETE needs the `X-XSRF-TOKEN` header with the current value.
 
 The page writes the query parameters with a capital letter, like `PageSize`. Both spellings work.
 

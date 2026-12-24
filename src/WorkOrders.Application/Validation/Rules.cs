@@ -53,6 +53,11 @@ public sealed class Rules
             : this;
     }
 
+    /// <summary>An id, a version or a choice that the request must send.</summary>
+    public Rules Required<T>(string field, T? value)
+        where T : struct =>
+        value is null ? Add(field, "This field is required.") : this;
+
     public Rules Optional(string field, string? value, int max) =>
         TrimToNull(value) is { } text && text.Length > max
             ? Add(field, $"Use up to {max} characters.")
@@ -80,6 +85,27 @@ public sealed class Rules
         value < min || value > max
             ? Add(field, $"Use a number from {min} to {max}.")
             : this;
+
+    /// <summary>
+    /// A required quantity or price. With aboveMin the lowest value itself is not accepted,
+    /// as for a quantity, which must be more than 0.
+    /// </summary>
+    public Rules Number(string field, decimal? value, decimal min, decimal max, bool aboveMin = false)
+    {
+        if (value is not { } number)
+        {
+            return Add(field, "This field is required.");
+        }
+
+        if (number < min || number > max || (aboveMin && number == min))
+        {
+            return Add(field, aboveMin ? $"Use a number above {min}, up to {max}." : $"Use a number from {min} to {max}.");
+        }
+
+        return decimal.Round(number, Limits.DecimalPlaces) == number
+            ? this
+            : Add(field, $"Use at most {Limits.DecimalPlaces} decimals.");
+    }
 
     /// <summary>
     /// A date far from today is a typing mistake. The first and the last day of the calendar

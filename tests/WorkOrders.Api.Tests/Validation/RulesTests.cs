@@ -1,3 +1,4 @@
+using System.Globalization;
 using WorkOrders.Application.Validation;
 using WorkOrders.Domain;
 
@@ -167,5 +168,65 @@ public sealed class RulesTests
     public void Trimmed_text_is_null_when_nothing_is_left(string? value, string? expected)
     {
         Assert.Equal(expected, Rules.TrimToNull(value));
+    }
+
+    [Fact]
+    public void A_required_value_that_is_missing_is_an_error()
+    {
+        var errors = new Rules()
+            .Required("version", (int?)null)
+            .Required("customerId", (Guid?)Guid.Empty)
+            .Required("priority", (Priority?)Priority.Low)
+            .Errors;
+
+        Assert.Equal(["version"], errors.Keys);
+    }
+
+    [Theory]
+    [InlineData("0", true)]
+    [InlineData("100000", true)]
+    [InlineData("12.5", true)]
+    [InlineData("-0.01", false)]
+    [InlineData("100000.01", false)]
+    public void A_number_must_be_between_the_lowest_and_the_highest_value(string value, bool valid)
+    {
+        var errors = new Rules().Number("unitPrice", decimal.Parse(value, CultureInfo.InvariantCulture), 0m, 100_000m).Errors;
+
+        Assert.Equal(valid, errors.Count == 0);
+    }
+
+    [Theory]
+    [InlineData("0", false)]
+    [InlineData("0.01", true)]
+    [InlineData("1000", true)]
+    [InlineData("1000.01", false)]
+    public void A_number_above_the_lowest_value_does_not_accept_that_value_itself(string value, bool valid)
+    {
+        var errors = new Rules()
+            .Number("quantity", decimal.Parse(value, CultureInfo.InvariantCulture), 0m, 1_000m, aboveMin: true)
+            .Errors;
+
+        Assert.Equal(valid, errors.Count == 0);
+    }
+
+    /// <summary>Zeros at the end are not a third decimal: 1.250 is 1.25.</summary>
+    [Theory]
+    [InlineData("1.25", true)]
+    [InlineData("1.250", true)]
+    [InlineData("1.255", false)]
+    [InlineData("0.001", false)]
+    public void A_number_has_at_most_two_decimals(string value, bool valid)
+    {
+        var errors = new Rules().Number("quantity", decimal.Parse(value, CultureInfo.InvariantCulture), 0m, 1_000m).Errors;
+
+        Assert.Equal(valid, errors.Count == 0);
+    }
+
+    [Fact]
+    public void A_missing_number_is_an_error()
+    {
+        var errors = new Rules().Number("quantity", null, 0m, 1_000m).Errors;
+
+        Assert.True(errors.ContainsKey("quantity"));
     }
 }
