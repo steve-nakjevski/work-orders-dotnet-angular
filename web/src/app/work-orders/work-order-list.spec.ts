@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { MatPaginatorHarness } from '@angular/material/paginator/testing';
 import { MatSortHarness } from '@angular/material/sort/testing';
 import { Router } from '@angular/router';
+import { HttpHeaders } from '@angular/common/http';
+import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { answerToken, fail, nextRequestTo, ORDERS_URL, settle, technician } from '../testing/http';
 import { BAKERY, ListPage, order, paged, provideListPage, TIMO } from '../testing/work-order-list';
 import { ListAddress } from '../core/list-address';
@@ -42,6 +44,150 @@ describe('WorkOrderList', () => {
       list = await ListPage.show(paged([order()]), '/work-orders', technician);
 
       expect(list.text).not.toContain('New order');
+    });
+  });
+
+  describe('Export to Excel', () => {
+    const EXPORT_URL = '/api/work-orders/export';
+    const file = new Blob(['sheet']);
+    let saved: { name: string; address: string }[];
+
+    beforeEach(() => {
+      saved = [];
+      // A test has no downloads. This records the file the page hands to the browser.
+      URL.createObjectURL = vi.fn(() => 'blob:export');
+      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        if (this.download) {
+          saved.push({ name: this.download, address: this.href });
+        }
+      });
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    const exports = () =>
+      TestBed.inject(HttpTestingController).match((request) => request.url === EXPORT_URL);
+
+    async function answerFile(request: TestRequest, name: string): Promise<void> {
+      request.flush(file, {
+        headers: new HttpHeaders({ 'Content-Disposition': `attachment; filename=${name}` }),
+      });
+      await settle();
+      await list.harness.fixture.whenStable();
+    }
+
+    async function refuse(request: TestRequest, status: number, body: object): Promise<void> {
+      request.flush(new Blob([JSON.stringify(body)]), { status, statusText: 'Error' });
+      await settle();
+      await list.harness.fixture.whenStable();
+    }
+
+    it('is not there for a technician', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders', technician);
+
+      expect(list.text).not.toContain('Export');
+    });
+
+    it('asks for the filters and the sort on the screen, without the page', async () => {
+      list = await ListPage.show(
+        paged([order()]),
+        `/work-orders?status=new&status=assigned&technicianId=${TIMO}&overdue=true` +
+          '&search=pump&sort=dueDate&direction=asc&page=2&pageSize=50',
+      );
+
+      list.button('Export to Excel').click();
+      const request = await nextRequestTo(EXPORT_URL);
+
+      const params = request.request.params;
+      expect(params.keys().sort()).toEqual([
+        'direction',
+        'overdue',
+        'search',
+        'sort',
+        'status',
+        'technicianId',
+      ]);
+      expect(params.getAll('status')).toEqual(['new', 'assigned']);
+      expect(params.get('technicianId')).toBe(TIMO);
+      expect(params.get('sort')).toBe('dueDate');
+      expect(request.request.responseType).toBe('blob');
+      await answerFile(request, 'work-orders-2026-04-01.xlsx');
+    });
+
+    it('saves the file under the name the server gave it', async () => {
+      list = await ListPage.show();
+
+      list.button('Export to Excel').click();
+      await answerFile(await nextRequestTo(EXPORT_URL), 'work-orders-2026-04-01.xlsx');
+
+      expect(saved).toEqual([{ name: 'work-orders-2026-04-01.xlsx', address: 'blob:export' }]);
+      expect(URL.createObjectURL).toHaveBeenCalledWith(file);
+      expect(list.alerts()).toEqual([]);
+    });
+
+    it('does nothing on a second click while the first export runs', async () => {
+      list = await ListPage.show();
+
+      list.button('Export to Excel').click();
+      const request = await nextRequestTo(EXPORT_URL);
+      await list.harness.fixture.whenStable();
+
+      expect(list.button('Exporting...').disabled).toBe(true);
+      list.button('Exporting...').click();
+      list.button('Exporting...').dispatchEvent(new Event('click'));
+      await settle();
+      expect(exports()).toEqual([]);
+
+      await answerFile(request, 'work-orders-2026-04-01.xlsx');
+      expect(saved).toHaveLength(1);
+      expect(list.button('Export to Excel').disabled).toBe(false);
+    });
+
+    it('shows the message of the server for a list that is too long, and saves no file', async () => {
+      list = await ListPage.show();
+
+      list.button('Export to Excel').click();
+      await refuse(await nextRequestTo(EXPORT_URL), 400, {
+        code: 'request.invalid',
+        detail: 'The export has more than 10,000 orders. Narrow the filters and try again.',
+      });
+
+      expect(list.alerts()).toEqual([
+        'The export has more than 10,000 orders. Narrow the filters and try again.',
+      ]);
+      expect(saved).toEqual([]);
+      expect(list.button('Export to Excel').disabled).toBe(false);
+    });
+
+    it('says that the export did not work on another failure, and can be tried again', async () => {
+      list = await ListPage.show();
+
+      list.button('Export to Excel').click();
+      await refuse(await nextRequestTo(EXPORT_URL), 500, { detail: 'Something broke.' });
+
+      expect(list.alerts()).toEqual(['The export did not work. Try again.']);
+      expect(saved).toEqual([]);
+
+      list.button('Export to Excel').click();
+      const again = await nextRequestTo(EXPORT_URL);
+      await list.harness.fixture.whenStable();
+      expect(list.alerts()).toEqual([]);
+      await answerFile(again, 'work-orders-2026-04-01.xlsx');
+      expect(saved).toHaveLength(1);
+    });
+
+    it('opens the login page when the login has ended, and saves no file', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders?status=new');
+
+      list.button('Export to Excel').click();
+      await refuse(await nextRequestTo(EXPORT_URL), 401, { code: 'auth.not_logged_in' });
+
+      expect(router.url).toBe('/login?returnUrl=%2Fwork-orders%3Fstatus%3Dnew');
+      expect(saved).toEqual([]);
+      answerToken();
     });
   });
 

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { Observable } from 'rxjs';
-import { ListFilters, toParams } from './list-filters';
+import { map, Observable } from 'rxjs';
+import { defaults, ListFilters, toParams } from './list-filters';
 import { Paged } from '../core/paged.model';
 import {
   LineKind,
@@ -12,6 +12,16 @@ import {
   WorkOrder,
   WorkOrderListItem,
 } from './work-order.model';
+
+export interface ExportFile {
+  content: Blob;
+  name: string;
+}
+
+/** The server names the file with the company's date. */
+function fileNameOf(disposition: string | null): string {
+  return /filename="?([^";]+)"?/.exec(disposition ?? '')?.[1] ?? 'work-orders.xlsx';
+}
 
 /**
  * The version says which state of the order the user saw. The server refuses a change with an
@@ -25,6 +35,24 @@ export class WorkOrdersApi {
     return this.http.get<Paged<WorkOrderListItem>>('/api/work-orders', {
       params: toParams(filters),
     });
+  }
+
+  /**
+   * The Excel file of every order that matches the filters, in the sort of the list. The page
+   * and its size are left out, because the file has all pages. Only a manager may ask.
+   */
+  export(filters: ListFilters): Observable<ExportFile> {
+    // The first page with the usual size is the plain address, so neither is sent.
+    const params = toParams({ ...filters, page: defaults.page, pageSize: defaults.pageSize });
+
+    return this.http
+      .get('/api/work-orders/export', { params, responseType: 'blob', observe: 'response' })
+      .pipe(
+        map((response) => ({
+          content: response.body ?? new Blob(),
+          name: fileNameOf(response.headers.get('Content-Disposition')),
+        })),
+      );
   }
 
   /** The active technicians. Only a manager may ask. */

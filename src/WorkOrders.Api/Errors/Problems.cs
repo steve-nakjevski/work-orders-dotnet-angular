@@ -39,7 +39,7 @@ internal static class Problems
     /// </summary>
     private static int StatusOf(Error error)
     {
-        if (error == AntiforgeryInvalid)
+        if (error == AntiforgeryInvalid || error == RequestErrors.ExportTooLarge)
         {
             return StatusCodes.Status400BadRequest;
         }
