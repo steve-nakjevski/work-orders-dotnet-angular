@@ -5,33 +5,37 @@ namespace WorkOrders.Application.WorkOrders;
 
 public sealed class GetWorkOrdersHandler(IAppDbContext db, WorkOrderSearch search)
 {
-    public async Task<PagedResponse<WorkOrderListItem>> HandleAsync(
-        WorkOrderListQuery query, CancellationToken cancellationToken)
-    {
-        var customers = db.Customers.AsNoTracking();
-        var users = db.Users.AsNoTracking();
+    public Task<PagedResponse<WorkOrderListItem>> HandleAsync(
+        WorkOrderListQuery query, CancellationToken cancellationToken) =>
+        search.Sorted(query).ToPageAsync(query.Page, query.PageSize, ToItems, cancellationToken);
 
+    /// <summary>
+    /// The names are joined to the page. As subqueries in the select they would run for every order
+    /// before the page too, because the database skips those rows only at the end.
+    /// </summary>
+    private IQueryable<WorkOrderListItem> ToItems(IQueryable<WorkOrder> page)
+    {
         // Each item asks if its order is among the overdue ones, so the rule stays in the domain.
         var overdueOrders = search.Overdue();
 
-        return await search.Sorted(query)
-            .Select(order => new WorkOrderListItem(
+        return
+            from order in page
+            join customer in db.Customers.AsNoTracking() on order.CustomerId equals customer.Id
+            join user in db.Users.AsNoTracking() on order.AssignedTechnicianId equals user.Id into technicians
+            from technician in technicians.DefaultIfEmpty()
+            select new WorkOrderListItem(
                 order.Id,
                 WorkOrderNumber.Format(order.Number),
                 order.Title,
                 order.CustomerId,
-                customers.Where(customer => customer.Id == order.CustomerId).Select(customer => customer.Name).First(),
+                customer.Name,
                 order.AssignedTechnicianId,
-                users
-                    .Where(technician => technician.Id == order.AssignedTechnicianId)
-                    .Select(technician => technician.DisplayName)
-                    .FirstOrDefault(),
+                technician == null ? null : technician.DisplayName,
                 order.Priority,
                 order.Status,
                 order.DueDate,
                 overdueOrders.Any(overdue => overdue.Id == order.Id),
                 order.CreatedAt,
-                order.CompletedAt))
-            .ToPageAsync(query.Page, query.PageSize, cancellationToken);
+                order.CompletedAt);
     }
 }
