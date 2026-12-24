@@ -284,22 +284,23 @@ public sealed class MonthlyReportTests(ReportApi report) : IClassFixture<ReportA
         }
     }
 
+    // Its own month: the test above has an order just after midnight on 1 July.
     [Fact]
     public async Task All_rows_together_have_every_order_the_list_shows_for_the_month()
     {
         var active = await TechnicianAsync("Jonas Weber");
         var inactive = await report.Api.CreateLoginAsync(Role.Technician, "Paul Richter", isActive: false);
         await report.Api.SaveAsync(
-            Done(active, At(2022, 7, 1)),
-            Done(active, At(2022, 7, 20), close: true),
-            Done(inactive, At(2022, 7, 21)),
-            Done(inactive, At(2022, 8, 1)));
+            Done(active, At(2022, 9, 1)),
+            Done(active, At(2022, 9, 20), close: true),
+            Done(inactive, At(2022, 9, 21)),
+            Done(inactive, At(2022, 10, 1)));
 
         using var client = await report.Api.CreateClientAsync(report.Manager);
-        var list = await client.GetJsonAsync($"{Orders.Url}?completedFrom=2022-07-01&completedTo=2022-07-31");
+        var list = await client.GetJsonAsync($"{Orders.Url}?completedFrom=2022-09-01&completedTo=2022-09-30");
 
         Assert.Equal(3, list.GetProperty("total").GetInt32());
-        Assert.Equal(3, (await RowsAsync(2022, 7)).Sum(Completed));
+        Assert.Equal(3, (await RowsAsync(2022, 9)).Sum(Completed));
     }
 
     [Fact]
