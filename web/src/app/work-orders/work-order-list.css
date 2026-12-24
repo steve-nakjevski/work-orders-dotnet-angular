@@ -1,0 +1,64 @@
+details {
+  margin-bottom: 16px;
+}
+
+summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+}
+
+.table {
+  overflow-x: auto;
+}
+
+.loading {
+  opacity: 0.6;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  white-space: nowrap;
+}
+
+tbody tr + tr td {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.sort {
+  width: 100%;
+  max-width: 320px;
+  margin-bottom: 12px;
+}
+
+mat-paginator {
+  --mat-paginator-container-background-color: transparent;
+}
+
+.message {
+  margin: 24px 0;
+}
+
+.message p {
+  margin: 0 0 12px;
+}

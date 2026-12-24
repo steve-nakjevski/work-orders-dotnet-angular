@@ -1,0 +1,46 @@
+<ul class="cards">
+  @for (order of orders(); track order.id) {
+    <li>
+      <p class="top">
+        <span class="number">{{ order.number }}</span>
+        <app-status-label [status]="order.status" />
+      </p>
+      <p class="title">{{ order.title }}</p>
+      <dl>
+        <div>
+          <dt>Customer</dt>
+          <dd>{{ order.customerName }}</dd>
+        </div>
+        <div>
+          <dt>Technician</dt>
+          <dd>
+            @if (order.technicianName) {
+              {{ order.technicianName }}
+            } @else {
+              <span class="quiet">Not assigned</span>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Priority</dt>
+          <dd [class.urgent]="order.priority === 'urgent'">{{ priorityNames[order.priority] }}</dd>
+        </div>
+        @if (order.dueDate) {
+          <div>
+            <dt>Due date</dt>
+            <dd>
+              {{ order.dueDate | date: 'mediumDate' }}
+              @if (order.isOverdue) {
+                <span class="overdue">Overdue</span>
+              }
+            </dd>
+          </div>
+        }
+        <div>
+          <dt>Created</dt>
+          <dd>{{ order.createdAt | date: 'mediumDate' }}</dd>
+        </div>
+      </dl>
+    </li>
+  }
+</ul>

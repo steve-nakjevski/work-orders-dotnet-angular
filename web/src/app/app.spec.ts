@@ -9,9 +9,12 @@ import {
   answerToken,
   manager,
   ME_URL,
+  nextRequestTo,
+  ORDERS_URL,
   settle,
   startLoggedIn,
   startLoggedOut,
+  TECHNICIANS_URL,
   TOKEN_URL,
 } from './testing/http';
 import { Page } from './testing/page';
@@ -36,6 +39,15 @@ describe('App', () => {
     fixture = TestBed.createComponent(App);
     page = new Page(fixture);
     await router.navigateByUrl(url);
+  }
+
+  /**
+   * A manager's list asks for the technicians and the orders as soon as it opens, and the page is
+   * at rest after the answers.
+   */
+  async function answerList(): Promise<void> {
+    (await nextRequestTo(TECHNICIANS_URL)).flush([]);
+    (await nextRequestTo(ORDERS_URL)).flush({ items: [], page: 1, pageSize: 25, total: 0 });
     await fixture.whenStable();
   }
 
@@ -50,6 +62,7 @@ describe('App', () => {
   it('opens the login page for a visitor', async () => {
     await startLoggedOut();
     await open('/');
+    await fixture.whenStable();
 
     expect(router.url).toBe('/login?returnUrl=%2Fwork-orders');
     expect(page.root.querySelector('h1')?.textContent).toBe('Log in');
@@ -58,6 +71,7 @@ describe('App', () => {
   it('opens the work orders inside the layout for a user', async () => {
     await startLoggedIn();
     await open('/');
+    await answerList();
 
     expect(router.url).toBe('/work-orders');
     expect(page.root.querySelector('header')?.textContent).toContain('Mara Lind');
@@ -67,6 +81,7 @@ describe('App', () => {
   it('says that a page does not exist, inside the layout', async () => {
     await startLoggedIn();
     await open('/nothing-here');
+    await fixture.whenStable();
 
     expect(page.root.querySelector('main h1')?.textContent).toBe('Page not found');
     expect(page.link('Go to the work orders').getAttribute('href')).toBe('/work-orders');
@@ -75,6 +90,7 @@ describe('App', () => {
   it('asks a visitor to log in before it says that a page does not exist', async () => {
     await startLoggedOut();
     await open('/nothing-here');
+    await fixture.whenStable();
 
     expect(router.url).toBe('/login?returnUrl=%2Fnothing-here');
   });
@@ -83,6 +99,7 @@ describe('App', () => {
     beforeEach(async () => {
       await startUnreachable();
       await open('/work-orders?status=new');
+      await fixture.whenStable();
     });
 
     it('shows a message with Retry instead of an empty page', () => {
@@ -97,8 +114,7 @@ describe('App', () => {
       answerToken();
       await settle();
       http.expectOne(ME_URL).flush(manager);
-      await settle();
-      await fixture.whenStable();
+      await answerList();
 
       expect(router.url).toBe('/work-orders?status=new');
       expect(page.root.querySelector('main h1')?.textContent).toBe('Work orders');

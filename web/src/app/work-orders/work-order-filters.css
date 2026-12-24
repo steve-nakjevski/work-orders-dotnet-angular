@@ -1,0 +1,41 @@
+form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+.wide {
+  grid-column: span 2;
+}
+
+/* Two columns of 170 px do not fit a phone. */
+@media (max-width: 420px) {
+  .wide {
+    grid-column: auto;
+  }
+}
+
+.customer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  margin: 0;
+  padding-left: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 4px;
+}
+
+.customer span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+mat-checkbox,
+form > button {
+  align-self: center;
+  justify-self: start;
+}

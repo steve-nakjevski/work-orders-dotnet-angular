@@ -47,3 +47,23 @@ export async function startLoggedOut(): Promise<void> {
 }
 
 export const technician = { id: 'b2', displayName: 'Timo Berg', role: 'technician' } as const;
+
+export const ORDERS_URL = '/api/work-orders';
+export const TECHNICIANS_URL = '/api/technicians';
+export const CUSTOMERS_URL = '/api/customers';
+
+/**
+ * Waits for the request that a click or a change of address starts a moment later.
+ * A page is not at rest while a request is open, so a test can't wait for that first.
+ */
+export async function nextRequestTo(url: string): Promise<TestRequest> {
+  const http = TestBed.inject(HttpTestingController);
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const request = http.match((open) => open.url === url).find((open) => !open.cancelled);
+    if (request) {
+      return request;
+    }
+    await settle();
+  }
+  throw new Error(`No request to ${url}`);
+}

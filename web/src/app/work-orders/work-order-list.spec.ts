@@ -1,0 +1,325 @@
+import { TestBed } from '@angular/core/testing';
+import { MatPaginatorHarness } from '@angular/material/paginator/testing';
+import { MatSortHarness } from '@angular/material/sort/testing';
+import { Router } from '@angular/router';
+import { answerToken, fail, nextRequestTo, ORDERS_URL, settle } from '../testing/http';
+import { BAKERY, ListPage, order, paged, provideListPage, TIMO } from '../testing/work-order-list';
+
+describe('WorkOrderList', () => {
+  let router: Router;
+  let list: ListPage;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: provideListPage() });
+    router = TestBed.inject(Router);
+  });
+
+  const sortOf = (label: string) =>
+    Array.from(list.root.querySelectorAll('th'))
+      .find((header) => header.textContent?.trim() === label)
+      ?.getAttribute('aria-sort');
+
+  describe('on a wide screen', () => {
+    it('shows the table with open filters and no field for the sort', async () => {
+      list = await ListPage.show();
+
+      expect(list.root.querySelector('table')).not.toBeNull();
+      expect(list.root.querySelector('.cards')).toBeNull();
+      expect(list.root.querySelector('.sort')).toBeNull();
+      expect(list.root.querySelector('details')?.open).toBe(true);
+    });
+  });
+
+  describe('loading', () => {
+    it('says that it loads until the answer is there', async () => {
+      list = await ListPage.open();
+
+      expect(list.root.querySelector('h1')?.textContent).toBe('Work orders');
+      expect(list.messages()).toEqual(['Loading...']);
+
+      await list.answer(paged([order()]));
+
+      expect(list.messages()).toEqual([]);
+      expect(list.rows()).toHaveLength(1);
+    });
+
+    it('sends a plain request for a plain address', async () => {
+      list = await ListPage.open();
+
+      expect((await nextRequestTo(ORDERS_URL)).request.params.keys()).toEqual([]);
+    });
+
+    it('sends the filters, the sort and the page of the address', async () => {
+      list = await ListPage.open(
+        `/work-orders?status=new&status=assigned&priority=urgent&technicianId=${TIMO}` +
+          `&customerId=${BAKERY}&overdue=true&createdFrom=2026-03-01&createdTo=2026-03-31` +
+          '&completedFrom=2026-04-01&completedTo=2026-04-30&search=pump&sort=dueDate' +
+          '&direction=asc&page=2&pageSize=50',
+      );
+
+      const params = (await nextRequestTo(ORDERS_URL)).request.params;
+      expect(params.getAll('status')).toEqual(['new', 'assigned']);
+      expect(params.get('priority')).toBe('urgent');
+      expect(params.get('technicianId')).toBe(TIMO);
+      expect(params.get('customerId')).toBe(BAKERY);
+      expect(params.get('overdue')).toBe('true');
+      expect(params.get('createdFrom')).toBe('2026-03-01');
+      expect(params.get('createdTo')).toBe('2026-03-31');
+      expect(params.get('completedFrom')).toBe('2026-04-01');
+      expect(params.get('completedTo')).toBe('2026-04-30');
+      expect(params.get('search')).toBe('pump');
+      expect(params.get('sort')).toBe('dueDate');
+      expect(params.get('direction')).toBe('asc');
+      expect(params.get('page')).toBe('2');
+      expect(params.get('pageSize')).toBe('50');
+    });
+
+    it('does not send values the API would refuse', async () => {
+      list = await ListPage.open(
+        '/work-orders?status=lost&priority=highest&page=0&createdFrom=yesterday',
+      );
+
+      expect((await nextRequestTo(ORDERS_URL)).request.params.keys()).toEqual([]);
+    });
+
+    it('drops the request that is under way when the address changes', async () => {
+      list = await ListPage.open('/work-orders?status=new');
+      const first = await nextRequestTo(ORDERS_URL);
+
+      await list.harness.navigateByUrl('/work-orders?status=closed');
+      const second = await nextRequestTo(ORDERS_URL);
+
+      expect(first.cancelled).toBe(true);
+      expect(second.request.params.get('status')).toBe('closed');
+    });
+  });
+
+  describe('rows', () => {
+    it('shows the columns of an order', async () => {
+      list = await ListPage.show(paged([order()]));
+
+      const headers = Array.from(list.root.querySelectorAll('th')).map((header) =>
+        header.textContent?.trim(),
+      );
+      expect(headers).toEqual([
+        'Number',
+        'Title',
+        'Customer',
+        'Technician',
+        'Priority',
+        'Status',
+        'Due date',
+        'Created',
+      ]);
+      expect(list.rows()).toEqual([
+        [
+          'WO-000123',
+          'Washing machine does not drain',
+          'Bakery Sommer',
+          'Timo Berg',
+          'High',
+          'In progress',
+          'Mar 29, 2026',
+          'Mar 10, 2026',
+        ],
+      ]);
+    });
+
+    it('shows the number as plain text until the details page exists', async () => {
+      list = await ListPage.show(paged([order()]));
+
+      expect(list.root.querySelector('table a')).toBeNull();
+    });
+
+    it('says when an order has no technician and leaves a missing due date empty', async () => {
+      list = await ListPage.show(
+        paged([order({ technicianId: null, technicianName: null, dueDate: null })]),
+      );
+
+      expect(list.rows()[0][3]).toBe('Not assigned');
+      expect(list.rows()[0][6]).toBe('');
+    });
+
+    it('takes the overdue label from the server, not from the due date', async () => {
+      list = await ListPage.show(
+        paged([
+          order({ number: 'WO-000002', dueDate: '2999-01-01', isOverdue: true }),
+          order({ number: 'WO-000001', dueDate: '2001-01-01', isOverdue: false }),
+        ]),
+      );
+
+      expect(list.rows()[0][6]).toBe('Jan 1, 2999 Overdue');
+      expect(list.rows()[1][6]).toBe('Jan 1, 2001');
+    });
+
+    it('shows the status as a label with text', async () => {
+      list = await ListPage.show(paged([order({ status: 'waitingForParts' })]));
+
+      const label = list.root.querySelector('td app-status-label');
+      expect(label?.textContent?.trim()).toBe('Waiting for parts');
+      expect(label?.classList).toContain('waitingForParts');
+    });
+  });
+
+  describe('without rows', () => {
+    it('says that there are no orders yet when no filter is set', async () => {
+      list = await ListPage.show(paged([]));
+
+      expect(list.messages()).toEqual(['There are no work orders yet.']);
+      expect(list.root.querySelector('table')).toBeNull();
+    });
+
+    it('says that no order matches when a filter is set', async () => {
+      list = await ListPage.show(paged([]), '/work-orders?status=closed');
+
+      expect(list.messages()).toEqual(['No work orders match these filters.']);
+    });
+  });
+
+  describe('a page after the last one', () => {
+    beforeEach(async () => {
+      list = await ListPage.show(
+        paged([], { page: 9, total: 30 }),
+        '/work-orders?status=new&page=9',
+      );
+    });
+
+    it('says so and does not claim that there are no orders', () => {
+      expect(list.messages()).toEqual([
+        'Page 9 does not exist. The list has 30 orders on 2 pages.',
+      ]);
+      expect(list.text).not.toContain('No work orders');
+      expect(list.text).not.toContain('no work orders');
+    });
+
+    it('offers the first page and keeps the filters', async () => {
+      list.button('Go to the first page').click();
+      const request = await nextRequestTo(ORDERS_URL);
+
+      expect(router.url).toBe('/work-orders?status=new');
+      expect(request.request.params.get('page')).toBeNull();
+    });
+  });
+
+  describe('when the request fails', () => {
+    beforeEach(async () => {
+      list = await ListPage.open('/work-orders?status=new');
+      fail(await nextRequestTo(ORDERS_URL), 500);
+      await list.harness.fixture.whenStable();
+    });
+
+    it('says so and offers Retry', () => {
+      expect(list.alerts()).toEqual(['The work orders could not be loaded.']);
+      expect(list.button('Retry')).toBeTruthy();
+      expect(list.root.querySelector('table')).toBeNull();
+    });
+
+    it('loads again with the same filters after Retry', async () => {
+      list.button('Retry').click();
+      const again = await nextRequestTo(ORDERS_URL);
+
+      expect(list.alerts()).toEqual([]);
+      expect(again.request.params.get('status')).toBe('new');
+
+      again.flush(paged([order()]));
+      await list.harness.fixture.whenStable();
+      expect(list.rows()).toHaveLength(1);
+    });
+
+    it('shows the message again when Retry fails too', async () => {
+      list.button('Retry').click();
+      fail(await nextRequestTo(ORDERS_URL), 500);
+      await list.harness.fixture.whenStable();
+
+      expect(list.alerts()).toEqual(['The work orders could not be loaded.']);
+    });
+
+    it('loads again when a filter changes', async () => {
+      await list.harness.navigateByUrl('/work-orders?status=closed');
+      await list.answer(paged([order({ status: 'closed' })]));
+
+      expect(list.alerts()).toEqual([]);
+      expect(list.rows()).toHaveLength(1);
+    });
+  });
+
+  describe('when the login has ended', () => {
+    it('opens the login page and keeps the filtered list as the way back', async () => {
+      list = await ListPage.open('/work-orders?status=new&page=2');
+
+      fail(await nextRequestTo(ORDERS_URL), 401, { code: 'auth.not_logged_in' });
+      await settle();
+
+      expect(router.url).toBe('/login?returnUrl=%2Fwork-orders%3Fstatus%3Dnew%26page%3D2');
+      answerToken();
+    });
+  });
+
+  describe('sorting', () => {
+    it('marks the column of the address', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders?sort=priority&direction=asc');
+
+      expect(sortOf('Priority')).toBe('ascending');
+      expect(sortOf('Number')).toBe('none');
+    });
+
+    it('marks the newest number first for a plain address', async () => {
+      list = await ListPage.show(paged([order()]));
+
+      expect(sortOf('Number')).toBe('descending');
+    });
+
+    it('writes a click on a header to the address and starts at the first page', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders?status=new&page=3');
+      const sort = await list.loader.getHarness(MatSortHarness);
+      const [dueDate] = await sort.getSortHeaders({ label: 'Due date' });
+
+      await list.reloadAfter(dueDate.click());
+      expect(router.url).toBe('/work-orders?status=new&sort=dueDate&direction=asc');
+
+      await list.reloadAfter(dueDate.click());
+      expect(router.url).toBe('/work-orders?status=new&sort=dueDate');
+    });
+
+    it('offers a sort on number, priority, due date and created date only', async () => {
+      list = await ListPage.show(paged([order()]));
+      const sort = await list.loader.getHarness(MatSortHarness);
+
+      const labels = await Promise.all(
+        (await sort.getSortHeaders()).map((header) => header.getLabel()),
+      );
+      expect(labels).toEqual(['Number', 'Priority', 'Due date', 'Created']);
+    });
+  });
+
+  describe('paging', () => {
+    it('shows where the page is in the whole list', async () => {
+      list = await ListPage.show(
+        paged([order()], { page: 2, pageSize: 25, total: 60 }),
+        '/work-orders?page=2',
+      );
+      const paginator = await list.loader.getHarness(MatPaginatorHarness);
+
+      expect(await paginator.getRangeLabel()).toBe('26 – 50 of 60');
+      expect(await paginator.getPageSize()).toBe(25);
+    });
+
+    it('writes the next page to the address', async () => {
+      list = await ListPage.show(paged([order()], { total: 60 }), '/work-orders?status=new');
+      const paginator = await list.loader.getHarness(MatPaginatorHarness);
+
+      await list.reloadAfter(paginator.goToNextPage());
+
+      expect(router.url).toBe('/work-orders?status=new&page=2');
+    });
+
+    it('starts at the first page again when the page size changes', async () => {
+      list = await ListPage.show(paged([order()], { page: 2, total: 60 }), '/work-orders?page=2');
+      const paginator = await list.loader.getHarness(MatPaginatorHarness);
+
+      await list.reloadAfter(paginator.setPageSize(50));
+
+      expect(router.url).toBe('/work-orders?pageSize=50');
+    });
+  });
+});

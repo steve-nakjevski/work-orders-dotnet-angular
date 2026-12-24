@@ -146,7 +146,7 @@ The limits are constants in Domain. Request validation uses them. The database r
 
 **Dashboard.** Open orders by status, overdue, completed this month. There is no separate number for orders without a technician: a New order never has one, and every other open order has one, so New is that number. Each number opens the matching filtered list. "Completed this month" opens the list with the completed from and to filters.
 
-**Work order list.** Number, title, customer, technician, priority, status, due date.
+**Work order list.** Number, title, customer, technician, priority, status, due date, created date.
 - Every item says if the order is overdue, in `isOverdue`. Angular doesn't work that out itself.
 - Filters: status (several), priority, technician (manager only), customer, overdue only, created from and to, completed from and to, and text search in number, title and customer name.
 - Date filters include both days and use the company time zone. A day runs from midnight to the next midnight at the company, which is 23 or 25 hours when the clock changes.
@@ -156,8 +156,13 @@ The limits are constants in Domain. Request validation uses them. The database r
 - Priority sorts from Low to Urgent. Orders without a due date come last in both directions.
 - Every sort ends with the order number, so orders with the same value keep their place and no order shows on two pages or on none.
 - Filters stay in the URL, so a link opens the same list.
+- Back and Forward also update the filter controls. Typing in the search box adds one step to the browser history, not one for every pause.
+- A manager picks the customer by typing a part of the name. Archived customers are offered too, because their old orders are still in the list.
+- A customer filter in the URL is always shown as a filter that can be removed, also to a technician. A list is never filtered without the user seeing it.
+- A page in the URL that comes after the last page says so and offers the first page. It doesn't say that there are no orders.
+- After a failed request, Retry and changing a filter load the list again.
 - Managers can export the filtered list to Excel.
-- On a phone, the table becomes cards.
+- On a phone, the table becomes cards and sorting becomes a select. The filters start closed there, unless one is set.
 
 **Work order details.** Order and customer data, labour and parts with totals, notes, and the history as a timeline. A technician gets the customer's name, phone and address, but not the email. Buttons come from `allowedActions` in the response. The list depends only on status, role and assignment. So Complete is offered even without a labour line, and the server answers with a clear error.
 

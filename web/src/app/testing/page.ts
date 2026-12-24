@@ -46,10 +46,15 @@ export class Page {
     );
   }
 
-  async type(label: string, value: string): Promise<void> {
+  /** Puts text in a field without waiting, for a field that starts a request. */
+  enter(label: string, value: string): void {
     const input = this.input(label);
     input.value = value;
     input.dispatchEvent(new Event('input'));
+  }
+
+  async type(label: string, value: string): Promise<void> {
+    this.enter(label, value);
     await this.fixture.whenStable();
   }
 

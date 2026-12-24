@@ -37,7 +37,9 @@ export class Shell {
   constructor() {
     // A screen reader says nothing when Angular swaps the page, so the focus goes to the new
     // heading. A change of filters keeps the path, and the focus stays in the filter.
-    let path = pathOf(this.router.url);
+    // The page the app opens on is left alone, because the browser announces that one itself.
+    // After a login the router has been somewhere before, so the first page counts as new.
+    let path = this.router.navigated ? null : pathOf(this.router.url);
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),

@@ -1,0 +1,119 @@
+<h1>Work orders</h1>
+
+<details [open]="filtersOpen">
+  <summary>
+    Filters
+    @if (activeFilters() > 0) {
+      ({{ activeFilters() }} active)
+    }
+  </summary>
+  <app-work-order-filters
+    [filters]="filters()"
+    [rows]="shown()?.items ?? []"
+    (changed)="apply($event)"
+  />
+</details>
+
+@if (orders.status() === 'error') {
+  <div class="message">
+    <p role="alert">The work orders could not be loaded.</p>
+    <button matButton="outlined" type="button" (click)="orders.reload()">Retry</button>
+  </div>
+} @else if (shown(); as result) {
+  @if (result.items.length > 0) {
+    @if (narrow()) {
+      <mat-form-field class="sort" subscriptSizing="dynamic">
+        <mat-label>Sort by</mat-label>
+        <mat-select [value]="sortChoice()" (selectionChange)="sortWith($event.value)">
+          @for (choice of sortChoices; track choice.name) {
+            <mat-option [value]="choice">{{ choice.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <div [class.loading]="orders.isLoading()" [attr.aria-busy]="orders.isLoading()">
+        <app-work-order-cards [orders]="result.items" />
+      </div>
+    } @else {
+      <div class="table" [class.loading]="orders.isLoading()" [attr.aria-busy]="orders.isLoading()">
+        <table
+          matSort
+          matSortDisableClear
+          [matSortActive]="filters().sort"
+          [matSortDirection]="filters().direction"
+          (matSortChange)="sortBy($event)"
+        >
+          <thead>
+            <tr>
+              <th mat-sort-header="number">Number</th>
+              <th>Title</th>
+              <th>Customer</th>
+              <th>Technician</th>
+              <th mat-sort-header="priority">Priority</th>
+              <th>Status</th>
+              <th mat-sort-header="dueDate">Due date</th>
+              <th mat-sort-header="createdAt">Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of result.items; track order.id) {
+              <tr>
+                <td class="nowrap">{{ order.number }}</td>
+                <td>{{ order.title }}</td>
+                <td>{{ order.customerName }}</td>
+                <td class="nowrap">
+                  @if (order.technicianName) {
+                    {{ order.technicianName }}
+                  } @else {
+                    <span class="quiet">Not assigned</span>
+                  }
+                </td>
+                <td [class.urgent]="order.priority === 'urgent'">
+                  {{ priorityNames[order.priority] }}
+                </td>
+                <td><app-status-label [status]="order.status" /></td>
+                <td class="nowrap">
+                  {{ order.dueDate | date: 'mediumDate' }}
+                  @if (order.isOverdue) {
+                    <span class="overdue">Overdue</span>
+                  }
+                </td>
+                <td class="nowrap">{{ order.createdAt | date: 'mediumDate' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <mat-paginator
+      aria-label="Pages of the list"
+      showFirstLastButtons
+      [length]="result.total"
+      [pageIndex]="result.page - 1"
+      [pageSize]="result.pageSize"
+      [pageSizeOptions]="pageSizes"
+      (page)="turn($event)"
+    />
+  } @else if (result.total > 0) {
+    <div class="message">
+      <p role="status">
+        Page {{ result.page }} does not exist. The list has {{ result.total }} orders on
+        {{ lastPage(result) }} pages.
+      </p>
+      <button matButton="outlined" type="button" (click)="apply({ page: 1 })">
+        Go to the first page
+      </button>
+    </div>
+  } @else {
+    <p class="message" role="status">
+      @if (activeFilters() > 0) {
+        No work orders match these filters.
+      } @else {
+        There are no work orders yet.
+      }
+    </p>
+  }
+} @else {
+  <p class="message" role="status">Loading...</p>
+}
