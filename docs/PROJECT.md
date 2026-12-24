@@ -116,7 +116,7 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 - Times are stored in UTC. The due date is a date without time.
 - All amounts are in EUR, without tax. Line total = quantity x unit price.
 - Quantity and unit price have two decimals. Each line total is rounded to two decimals, half away from zero, and then the lines are added. The app, the Excel file and the report give the same totals.
-- Time zone comes from the setting `Company:TimeZone`, default `Europe/Berlin`.
+- Time zone comes from the setting `Company:TimeZone`, default `Europe/Berlin`. It must be an IANA name like that one, because the report SQL hands it to PostgreSQL. With a Windows name or an unknown name the app doesn't start, and the message names the setting.
 
 ### Limits
 
@@ -226,6 +226,17 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 - labour total and parts total
 
 Report rules: an order counts in the month of its completed date in the company time zone, with status Completed or Closed, for the technician assigned to it. Active technicians without completed orders show zeros and no average. The query is hand-written SQL. Orders with several lines must not be counted more than once. Completed after the due date means the completed date in the company time zone is after the due date. Completed on the due date is on time. An order without a due date is never late.
+
+- Everyone with a completed order in the month has a row, also a technician who is inactive now or has another role now. No completed order is missing from the report: the rows together have as many orders as the order list with the same completed dates.
+- An inactive technician without a completed order in the month has no row.
+- The average is in calendar hours, nights and weekends included, rounded to one decimal by the server. Each order counts once in it, however many lines it has.
+- The month runs from midnight to midnight at the company. A month with a clock change is one hour shorter or longer.
+- Without `year` and `month` the answer is the current month of the company. The answer always names its year and month.
+- `year` is 2000 to 2100 and `month` is 1 to 12. A value outside, or one of the two without the other, returns 400.
+- A month in the future is allowed and shows zeros.
+- In the web app the month lives in the address, with buttons for the previous and the next month. A wrong month in the address counts as no month.
+- A month without completed orders says so above the table. The table stays, with the zeros.
+- On a phone the table becomes one card per technician.
 
 ## 6. API
 
