@@ -99,6 +99,19 @@ describe('Shell', () => {
       expect(document.activeElement?.textContent).toBe('Customers');
     });
 
+    it('moves to the heading of the first page after the login', async () => {
+      await harness.navigateByUrl('/login');
+
+      await harness.navigateByUrl('/work-orders');
+      await settle();
+
+      expect(document.activeElement?.textContent).toBe('Work orders');
+    });
+
+    it('is left alone when the app opens on a page', () => {
+      expect(document.activeElement).toBe(document.body);
+    });
+
     it('stays where it is when only the filters in the address change', async () => {
       page.button('Log out').focus();
 
