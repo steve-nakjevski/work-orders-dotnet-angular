@@ -1,7 +1,15 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
-import { manager, nextRequestTo, settle, technician, TECHNICIANS_URL } from '../testing/http';
+import { Router } from '@angular/router';
+import {
+  answerToken,
+  manager,
+  nextRequestTo,
+  settle,
+  technician,
+  TECHNICIANS_URL,
+} from '../testing/http';
 import {
   allowed,
   ASSIGNEE_URL,
@@ -218,6 +226,43 @@ describe('WorkOrderDetail', () => {
       expect(page.alerts()).toEqual([]);
     });
 
+    it('does not say that a change failed when the server answered with an error of its own', async () => {
+      page = await DetailPage.show(detail({ allowedActions: allowed('start') }));
+
+      page.button('Start').click();
+      await page.refuse(STATUS_URL, 500);
+
+      expect(page.alerts()).toEqual([
+        'The server reported an error. It may have been saved. Reload to see.',
+      ]);
+      expect(openRequests()).toHaveLength(0);
+
+      page.button('Reload').click();
+      await page.answer(ORDER_URL, detail({ status: 'inProgress', allowedActions: [] }));
+      expect(page.alerts()).toEqual([]);
+    });
+
+    it('keeps the order and says so when Reload gets no answer either', async () => {
+      page = await DetailPage.show(detail({ allowedActions: allowed('start') }));
+      page.button('Start').click();
+      (await nextRequestTo(STATUS_URL)).error(new ProgressEvent('error'));
+      await page.rest();
+
+      page.button('Reload').click();
+      (await nextRequestTo(ORDER_URL)).error(new ProgressEvent('error'));
+      await page.rest();
+
+      expect(page.root.querySelector('h1')?.textContent).toBe('Work order WO-000123');
+      expect(page.alerts()).toEqual([
+        'No answer from the server. Reload to see if it was saved.',
+        "The server still can't be reached. Try Reload again.",
+      ]);
+
+      page.button('Reload').click();
+      await page.answer(ORDER_URL, detail({ status: 'inProgress', allowedActions: [] }));
+      expect(page.alerts()).toEqual([]);
+    });
+
     it("turns into the not found page when the order is no longer the technician's", async () => {
       page = await DetailPage.show(detail({ allowedActions: allowed('start') }), technician);
 
@@ -286,6 +331,43 @@ describe('WorkOrderDetail', () => {
 
       expect(page.dialog.isOpen).toBe(false);
       expect(page.actions()).toEqual([]);
+    });
+
+    it('keeps the dialog and the comment when Reload fails', async () => {
+      page = await DetailPage.show(waiting());
+      await page.click('Wait for parts');
+      await page.dialog.type('Comment', 'Pump ordered');
+      page.dialog.button('Wait for parts').click();
+      (await nextRequestTo(STATUS_URL)).error(new ProgressEvent('error'));
+      await page.rest();
+
+      page.dialog.button('Reload').click();
+      await page.refuse(ORDER_URL, 503);
+
+      expect(page.dialog.isOpen).toBe(true);
+      expect(page.dialog.input('Comment').value).toBe('Pump ordered');
+      expect(page.dialog.alerts()).toContain(
+        "The server still can't be reached. Try Reload again.",
+      );
+      expect(page.root.querySelector('h1')?.textContent).toBe('Work order WO-000123');
+
+      page.dialog.button('Reload').click();
+      await page.answer(ORDER_URL, detail({ version: 8, allowedActions: [] }));
+      expect(page.dialog.isOpen).toBe(false);
+    });
+
+    it('closes the dialog when the login has ended', async () => {
+      page = await DetailPage.show(waiting());
+      await page.click('Wait for parts');
+      await page.dialog.type('Comment', 'Pump ordered');
+
+      page.dialog.button('Wait for parts').click();
+      await page.refuse(STATUS_URL, 401, { code: 'auth.not_logged_in' });
+      answerToken();
+      await page.rest();
+
+      expect(page.dialog.isOpen).toBe(false);
+      expect(TestBed.inject(Router).url).toContain('/login?returnUrl=');
     });
 
     it('shows a message of the server for the comment next to the field', async () => {

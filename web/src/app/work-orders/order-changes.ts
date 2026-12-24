@@ -6,13 +6,17 @@ import { showFieldErrors } from '../core/server-errors';
 import { WorkOrder } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
 
-/** How a change ended. Busy means that another change was under way and nothing was sent. */
+/**
+ * How a change ended. Busy means that another change was under way and nothing was sent.
+ * After noAnswer and serverError nobody knows if the change was saved.
+ */
 export type Outcome =
   | { kind: 'ok' }
   | { kind: 'busy' }
   | { kind: 'gone' }
   | { kind: 'stale' }
   | { kind: 'noAnswer' }
+  | { kind: 'serverError' }
   | { kind: 'rule'; message: string }
   | { kind: 'invalid'; fieldErrors: Record<string, string[]> }
   | { kind: 'failed' };
@@ -36,29 +40,35 @@ export class OrderChanges {
   readonly state = this.loadState.asReadonly();
   readonly sending = this.busy.asReadonly();
 
-  load(id: string): Promise<void> {
+  async load(id: string): Promise<void> {
     this.id = id;
     this.current.set(null);
     this.loadState.set('loading');
-    return this.fetch();
+
+    try {
+      const order = await firstValueFrom(this.api.get(id));
+      // The user may have gone to another order while this one loaded.
+      if (id === this.id) {
+        this.current.set(order);
+        this.loadState.set('ready');
+      }
+    } catch (error) {
+      if (id === this.id) {
+        this.loadState.set(apiErrorOf(error).status === 404 ? 'gone' : 'failed');
+      }
+    }
   }
 
   retry(): Promise<void> {
     return this.load(this.id);
   }
 
-  /** Gets the order again and keeps the old one on the screen until the answer is there. */
-  async reload(): Promise<void> {
-    if (this.busy()) {
-      return;
-    }
-
-    this.busy.set(true);
-    try {
-      await this.fetch();
-    } finally {
-      this.busy.set(false);
-    }
+  /**
+   * Gets the order again. The old one stays on the screen until the answer is there, and also
+   * when none comes, so nothing the user typed is lost.
+   */
+  reload(): Promise<Outcome> {
+    return this.send((order) => this.api.get(order.id));
   }
 
   async send(change: (order: WorkOrder) => Observable<WorkOrder>): Promise<Outcome> {
@@ -75,22 +85,6 @@ export class OrderChanges {
       return this.outcomeOf(error);
     } finally {
       this.busy.set(false);
-    }
-  }
-
-  private async fetch(): Promise<void> {
-    const id = this.id;
-    try {
-      const order = await firstValueFrom(this.api.get(id));
-      // The user may have gone to another order while this one loaded.
-      if (id === this.id) {
-        this.current.set(order);
-        this.loadState.set('ready');
-      }
-    } catch (error) {
-      if (id === this.id) {
-        this.loadState.set(apiErrorOf(error).status === 404 ? 'gone' : 'failed');
-      }
     }
   }
 
@@ -113,6 +107,10 @@ export class OrderChanges {
     }
     if (error.status === 400 && Object.keys(error.fieldErrors).length > 0) {
       return { kind: 'invalid', fieldErrors: error.fieldErrors };
+    }
+    if (error.status >= 500) {
+      // The API saves first and then reads the order for the answer. That read can fail.
+      return { kind: 'serverError' };
     }
     return { kind: 'failed' };
   }
