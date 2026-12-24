@@ -44,6 +44,10 @@ internal static class WorkOrderEndpoints
         orders.MapPost("/{id:guid}/status", async (
             Guid id, ChangeStatusRequest request, ChangeStatusHandler handler, CancellationToken cancellationToken) =>
             Answer(await handler.HandleAsync(id, request, cancellationToken)));
+
+        orders.MapPost("/{id:guid}/notes", async (
+            Guid id, AddNoteRequest request, AddNoteHandler handler, CancellationToken cancellationToken) =>
+            Answer(await handler.HandleAsync(id, request, cancellationToken)));
     }
 
     private static IResult Answer(Result<WorkOrderResponse> result) =>
