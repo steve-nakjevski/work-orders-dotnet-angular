@@ -1,0 +1,71 @@
+/* The file is a mask and the background shows through it, so the picture takes the color of
+   the text around it. The build copies each file that is named here. */
+:host {
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: center / contain no-repeat;
+  vertical-align: -5px;
+}
+
+/* Windows high contrast paints every background in one color. The picture keeps the text color. */
+@media (forced-colors: active) {
+  :host {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+:host([data-icon='add']) {
+  mask-image: url('../../assets/icons/add.svg');
+}
+
+:host([data-icon='arrow_back']) {
+  mask-image: url('../../assets/icons/arrow_back.svg');
+}
+
+:host([data-icon='assignment']) {
+  mask-image: url('../../assets/icons/assignment.svg');
+}
+
+:host([data-icon='bar_chart']) {
+  mask-image: url('../../assets/icons/bar_chart.svg');
+}
+
+:host([data-icon='check']) {
+  mask-image: url('../../assets/icons/check.svg');
+}
+
+:host([data-icon='chevron_left']) {
+  mask-image: url('../../assets/icons/chevron_left.svg');
+}
+
+:host([data-icon='chevron_right']) {
+  mask-image: url('../../assets/icons/chevron_right.svg');
+}
+
+:host([data-icon='close']) {
+  mask-image: url('../../assets/icons/close.svg');
+}
+
+:host([data-icon='dashboard']) {
+  mask-image: url('../../assets/icons/dashboard.svg');
+}
+
+:host([data-icon='download']) {
+  mask-image: url('../../assets/icons/download.svg');
+}
+
+:host([data-icon='group']) {
+  mask-image: url('../../assets/icons/group.svg');
+}
+
+:host([data-icon='logout']) {
+  mask-image: url('../../assets/icons/logout.svg');
+}
+
+:host([data-icon='menu']) {
+  mask-image: url('../../assets/icons/menu.svg');
+}
