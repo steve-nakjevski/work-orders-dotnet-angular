@@ -34,6 +34,7 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 - Security headers with a Content-Security-Policy on every answer.
 - Fast with 50,000 orders: every query of the list, the dashboard and the report takes less than 200 ms on my machine. The numbers are in [docs/performance.md](docs/performance.md).
 - Playwright tests that drive the app in Docker through a real browser.
+- A browser demo: the same web app as static files, with sample data in the browser and no server. Everything works except the Excel export, and changes are gone after a reload.
 - GitHub Actions that run build, tests, lint, format checks and the Playwright tests.
 
 ## Run it
@@ -116,6 +117,20 @@ After that, GET requests work as they are. Every POST, PUT and DELETE needs the 
 
 The page writes the query parameters with a capital letter, like `PageSize`. Both spellings work.
 
+## Browser demo
+
+```
+npm --prefix web run build:demo
+```
+
+The files are in `web/dist/demo/browser`. They work in any folder of any web server that sends files. Opened from the disk they don't work, because browsers don't load scripts that way.
+
+To look at it on this machine, run `node e2e/demo/server.mjs` and open http://localhost:8082/work-orders-dotnet-angular/.
+
+The code is in `web/src/demo`. Its sample data comes from the seeder. After a change to the seeder `DemoSampleDataTests` fails until the file is written again. Running that test with `UPDATE_DEMO_DATA=1` in the environment writes it. The reasons are in [decision 10](docs/decisions/0010-browser-demo-answers-from-memory.md).
+
+The workflow "Publish demo" puts it on GitHub Pages. I start it by hand.
+
 ## Database changes
 
 After a change to an entity or its mapping, add a migration:
@@ -177,11 +192,14 @@ npm --prefix web run build
 npm --prefix e2e ci
 npm --prefix e2e exec playwright install chromium
 npm --prefix e2e test
+npm --prefix e2e run demo
 ```
 
 `dotnet test` starts its own PostgreSQL in Docker, so Docker must be running.
 
 `npm --prefix e2e test` builds the image and starts the whole app in Docker under its own project name, on port 8081 with its own database. Then it runs the Playwright tests against it and removes everything again. The database of `docker compose up` is never touched. Each test makes its own order, and an error in the browser console fails the test. The two install lines are needed once.
+
+`npm --prefix e2e run demo` builds the browser demo and the normal app and tests the files. It needs no Docker.
 
 ## Decisions
 
