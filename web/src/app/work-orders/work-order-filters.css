@@ -1,6 +1,7 @@
+/* Six columns fit next to the sidebar at 1440 px, so a manager's fields are one row. */
 form {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: var(--space-3);
   align-items: start;
   margin-top: var(--space-3);
@@ -11,7 +12,7 @@ form {
   grid-column: span 2;
 }
 
-/* Two columns of 200 px do not fit a phone. */
+/* Two columns of 170 px do not fit a phone. */
 @media (max-width: 480px) {
   .wide,
   .range {
@@ -36,22 +37,48 @@ form {
   overflow-wrap: anywhere;
 }
 
-mat-checkbox,
-form > button {
-  align-self: center;
-  justify-self: start;
+/* The checkbox and the two buttons are one item, so they stay in one row and need no row each. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  grid-column: 1 / -1;
+  min-height: 40px;
 }
 
-.more,
-.dates {
-  grid-column: 1 / -1;
+/* Next to the sidebar the form has three columns or more. The item takes three, so it can
+   stand after the last field. */
+@media (min-width: 960px) {
+  .row {
+    grid-column: span 3;
+  }
+}
+
+.more app-icon {
+  transition: transform 150ms;
+}
+
+.more[aria-expanded='true'] app-icon {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more app-icon {
+    transition: none;
+  }
 }
 
 .dates {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: var(--space-3);
-  margin-top: var(--space-2);
+  grid-column: 1 / -1;
+}
+
+/* The fields stay in the page while they are folded away, so they keep what was typed. */
+.dates[hidden] {
+  display: none;
 }
 
 /* A from field and its to field are one item of the row, so they wrap together. Their two
