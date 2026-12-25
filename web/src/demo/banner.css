@@ -12,10 +12,13 @@
   color: inherit;
 }
 
-/* Next to the sidebar the row stays in sight. The sidebar and the login page start below it. */
+/* Next to the sidebar the row stays in sight. The sidebar and the login page start below it.
+   A field or a link that gets the focus is scrolled to below the row, with room for the focus
+   ring. */
 @media (min-width: 960px) {
   :root {
     --banner-height: 32px;
+    scroll-padding-top: calc(var(--banner-height) + var(--space-5));
   }
 
   .demo-banner {

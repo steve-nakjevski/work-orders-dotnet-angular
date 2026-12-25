@@ -153,6 +153,26 @@ test('the banner stays above the sidebar at the end of a long page', async ({ pa
   expect(sidebar.height, 'the sidebar').toBe(720 - above.height);
 });
 
+test('the banner hides no focus next to the sidebar', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as manager' }).click();
+  await page.getByRole('link', { name: 'Work orders' }).click();
+  const orders = page.locator('tbody a');
+  await expect(orders).toHaveCount(25);
+
+  // The order above the one with the focus lies behind the banner. Shift and Tab go to it.
+  await orders.nth(5).evaluate((link: HTMLElement) => link.focus({ preventScroll: true }));
+  await orders.nth(4).evaluate((link) => window.scrollBy(0, link.getBoundingClientRect().y - 8));
+  await page.keyboard.press('Shift+Tab');
+  await expect(orders.nth(4)).toBeFocused();
+
+  const above = (await page.getByText(banner).boundingBox())!;
+  const focused = (await orders.nth(4).boundingBox())!;
+  expect(above.y, 'the banner after the focus moved').toBe(0);
+  expect(focused.y, 'the link with the focus').toBeGreaterThanOrEqual(above.height);
+});
+
 test('the login page fills the screen below the banner', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('./');
