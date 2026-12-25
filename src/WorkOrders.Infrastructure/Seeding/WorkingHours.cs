@@ -10,6 +10,12 @@ internal sealed class WorkingHours(CompanyTime company, DateTimeOffset now)
 {
     public const int Minutes = 10 * 60;
 
+    /// <summary>
+    /// The minutes at the start of a day that still count as closed.
+    /// They leave room before <see cref="Latest"/> for the steps of an order.
+    /// </summary>
+    public const int QuietStart = 30;
+
     private static readonly TimeOnly Opens = new(8, 0);
     private static readonly TimeOnly Closes = new(18, 0);
 
@@ -46,7 +52,7 @@ internal sealed class WorkingHours(CompanyTime company, DateTimeOffset now)
         var clock = company.ClockAt(now);
         var day = DateOnly.FromDateTime(clock);
         var timeOfDay = TimeOnly.FromDateTime(clock);
-        if (timeOfDay < Opens)
+        if (timeOfDay < Opens.AddMinutes(QuietStart))
         {
             return company.At(day.AddDays(-1), Closes);
         }

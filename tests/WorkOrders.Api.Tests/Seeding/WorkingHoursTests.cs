@@ -12,6 +12,8 @@ public sealed class WorkingHoursTests
     [Theory]
     [InlineData("2026-03-10T10:30:00Z", "2026-03-10T10:30:00Z")]
     [InlineData("2026-03-10T05:30:00Z", "2026-03-09T17:00:00Z")]
+    [InlineData("2026-03-10T07:29:00Z", "2026-03-09T17:00:00Z")]
+    [InlineData("2026-03-10T07:30:00Z", "2026-03-10T07:30:00Z")]
     [InlineData("2026-03-10T21:15:00Z", "2026-03-10T17:00:00Z")]
     public void The_latest_moment_is_now_or_the_last_closing_time(string now, string latest)
     {

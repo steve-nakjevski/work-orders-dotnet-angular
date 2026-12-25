@@ -125,18 +125,41 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
     [InlineData("early_morning", "2026-03-10T05:30:00Z")]
     [InlineData("late_evening", "2026-03-10T21:15:00Z")]
     [InlineData("just_after_midnight", "2026-07-01T22:05:00Z")]
+    [InlineData("just_after_opening", "2026-03-10T07:02:00Z")]
     public async Task Data_created_at_night_has_nothing_in_the_future_or_outside_the_hours(string name, string night)
     {
         var now = DateTimeOffset.Parse(night);
-        var connectionString = await fixture.CreateDatabaseAsync($"seeded_{name}");
-        await using var factory = fixture.CreateFactory(connectionString).WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedTime(now))));
+        await using var factory = await CreateSeededAtAsync(name, now);
 
         var times = await TimesAsync(factory.Services);
 
         Assert.NotEmpty(times);
         Assert.All(times, at => Assert.True(at <= now, $"{at:u} is after {now:u}."));
         Assert.All(times.Select(CompanyTimeOfDay), time => Assert.InRange(time, new TimeOnly(8, 0), new TimeOnly(18, 0)));
+    }
+
+    /// <summary>
+    /// The history is sorted by time, so two steps at the same moment could show in the wrong order.
+    /// Orders created shortly before the data is made have the least room for their steps.
+    /// </summary>
+    [Theory]
+    [InlineData("steps_after_opening", "2026-03-10T07:02:00Z")]
+    [InlineData("steps_first_hour", "2026-03-10T07:40:00Z")]
+    [InlineData("steps_midday", "2026-03-10T11:00:00Z")]
+    [InlineData("steps_night", "2026-03-10T21:15:00Z")]
+    public async Task The_steps_of_one_order_never_happen_at_the_same_moment(string name, string now)
+    {
+        await using var factory = await CreateSeededAtAsync(name, DateTimeOffset.Parse(now));
+
+        var orders = await LoadOrdersAsync(factory.Services);
+
+        Assert.All(orders, order =>
+        {
+            var steps = order.History.Select(entry => entry.ChangedAt)
+                .Concat(order.Notes.Select(note => note.CreatedAt))
+                .ToList();
+            Assert.Equal(steps.Count, steps.Distinct().Count());
+        });
     }
 
     [Fact]
@@ -286,9 +309,19 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
         Assert.False(await db.DomainUsers.AnyAsync(Cancellation));
     }
 
-    private async Task<List<WorkOrder>> LoadOrdersAsync()
+    /// <summary>An API with sample data that was made at the given moment.</summary>
+    private async Task<WebApplicationFactory<Program>> CreateSeededAtAsync(string name, DateTimeOffset now)
     {
-        await using var scope = api.Factory.Services.CreateAsyncScope();
+        var connectionString = await fixture.CreateDatabaseAsync($"seeded_{name}");
+        return fixture.CreateFactory(connectionString).WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedTime(now))));
+    }
+
+    private Task<List<WorkOrder>> LoadOrdersAsync() => LoadOrdersAsync(api.Factory.Services);
+
+    private static async Task<List<WorkOrder>> LoadOrdersAsync(IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         return await db.WorkOrders
             .AsNoTracking()
@@ -308,15 +341,7 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
     /// <summary>Every moment the sample data has: created, completed, each history entry and each note.</summary>
     private static async Task<List<DateTimeOffset>> TimesAsync(IServiceProvider services)
     {
-        await using var scope = services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var orders = await db.WorkOrders
-            .AsNoTracking()
-            .Include(order => order.History)
-            .Include(order => order.Notes)
-            .Include(order => order.Lines)
-            .AsSplitQuery()
-            .ToListAsync(Cancellation);
+        var orders = await LoadOrdersAsync(services);
         return orders
             .SelectMany(order => order.History.Select(entry => entry.ChangedAt)
                 .Concat(order.Notes.Select(note => note.CreatedAt))
