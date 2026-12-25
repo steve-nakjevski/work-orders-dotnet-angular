@@ -1,0 +1,36 @@
+<section class="surface">
+  <h2>Open orders per technician</h2>
+
+  @if (technicians().length > 0) {
+    <ul>
+      @for (technician of technicians(); track technician.id) {
+        <li>
+          <a routerLink="/work-orders" [queryParams]="technician.list">
+            <span class="name">{{ technician.name }}</span>
+            <span class="visually-hidden">: </span>
+            <span class="count">{{ technician.count }}</span>
+            <span class="visually-hidden"> open {{ plural(technician.count, 'order') }}</span>
+            <span class="track">
+              @if (technician.count > 0) {
+                <span class="bar" [style.width.%]="technician.width"></span>
+              }
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p>There are no technicians yet.</p>
+  }
+
+  <p class="not-assigned">
+    @if (notAssigned() > 0) {
+      <a routerLink="/work-orders" [queryParams]="notAssignedList">
+        {{ notAssigned() }} new {{ plural(notAssigned(), 'order') }}
+        {{ notAssigned() === 1 ? 'has' : 'have' }} no technician yet
+      </a>
+    } @else {
+      Every open order has a technician.
+    }
+  </p>
+</section>

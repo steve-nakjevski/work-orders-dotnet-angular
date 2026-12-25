@@ -1,0 +1,99 @@
+/* As high as the chart next to it. */
+:host {
+  display: grid;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+}
+
+/* All rows share the three columns, so the bars start at the same place. */
+ul {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li,
+li a {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+li a {
+  position: relative;
+  grid-auto-flow: dense;
+  align-items: center;
+  min-height: 28px;
+  border-radius: var(--radius-label);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.name {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+}
+
+.track {
+  grid-column: 2;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--color-chart-track);
+  overflow: hidden;
+}
+
+.bar {
+  display: block;
+  min-width: 4px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-chart-bar);
+}
+
+.count {
+  grid-column: 3;
+  font: var(--type-strong);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.not-assigned {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.not-assigned a {
+  display: inline-block;
+  padding: 2px 0;
+  border-radius: var(--radius-label);
+}
+
+@media (hover: hover) {
+  li a:hover .name {
+    text-decoration: underline;
+  }
+}
+
+/* Room for a finger. */
+@media (max-width: 599.98px) {
+  li a {
+    min-height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .track {
+    forced-color-adjust: none;
+  }
+}
