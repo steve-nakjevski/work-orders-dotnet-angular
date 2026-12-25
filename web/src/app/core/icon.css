@@ -34,6 +34,10 @@
   mask-image: url('../../assets/icons/bar_chart.svg');
 }
 
+:host([data-icon='block']) {
+  mask-image: url('../../assets/icons/block.svg');
+}
+
 :host([data-icon='check']) {
   mask-image: url('../../assets/icons/check.svg');
 }
@@ -62,10 +66,46 @@
   mask-image: url('../../assets/icons/group.svg');
 }
 
+:host([data-icon='hourglass_empty']) {
+  mask-image: url('../../assets/icons/hourglass_empty.svg');
+}
+
+:host([data-icon='lock']) {
+  mask-image: url('../../assets/icons/lock.svg');
+}
+
 :host([data-icon='logout']) {
   mask-image: url('../../assets/icons/logout.svg');
 }
 
 :host([data-icon='menu']) {
   mask-image: url('../../assets/icons/menu.svg');
+}
+
+:host([data-icon='person_add']) {
+  mask-image: url('../../assets/icons/person_add.svg');
+}
+
+:host([data-icon='person_remove']) {
+  mask-image: url('../../assets/icons/person_remove.svg');
+}
+
+:host([data-icon='play_arrow']) {
+  mask-image: url('../../assets/icons/play_arrow.svg');
+}
+
+:host([data-icon='replay']) {
+  mask-image: url('../../assets/icons/replay.svg');
+}
+
+:host([data-icon='resume']) {
+  mask-image: url('../../assets/icons/resume.svg');
+}
+
+:host([data-icon='search_off']) {
+  mask-image: url('../../assets/icons/search_off.svg');
+}
+
+:host([data-icon='swap_horiz']) {
+  mask-image: url('../../assets/icons/swap_horiz.svg');
 }
