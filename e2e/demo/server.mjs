@@ -14,6 +14,8 @@ const types = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
 };
 
 createServer((request, response) => {
