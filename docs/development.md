@@ -55,7 +55,7 @@ npm --prefix e2e test
 npm --prefix e2e run demo
 ```
 
-- `npm --prefix e2e test` builds the image and starts the whole app in Docker under its own project name, on port 8081 with its own database. Then it runs the tests and removes everything again. It never touches the database of `docker compose up`. Each test makes its own order, and an error in the browser console fails the test.
+- `npm --prefix e2e test` builds the image and starts the whole app in Docker under its own project name, on port 8081 with its own database on port 5433. Then it runs the tests and removes everything again. It never touches the database of `docker compose up`. Each test makes its own order, and an error in the browser console fails the test.
 - `npm --prefix e2e run demo` builds the browser demo and the normal app and tests the files. It needs no Docker.
 
 GitHub Actions runs all of this for every pull request.
