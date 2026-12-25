@@ -331,19 +331,19 @@ internal sealed class SampleDataSeeder(
             > 75 => roll < 88 ? WorkOrderStatus.Closed : WorkOrderStatus.Cancelled,
             > 21 => roll switch
             {
-                < 5 => WorkOrderStatus.New,
-                < 13 => WorkOrderStatus.Assigned,
-                < 25 => WorkOrderStatus.InProgress,
-                < 35 => WorkOrderStatus.WaitingForParts,
-                < 55 => WorkOrderStatus.Completed,
+                < 4 => WorkOrderStatus.New,
+                < 10 => WorkOrderStatus.Assigned,
+                < 33 => WorkOrderStatus.InProgress,
+                < 39 => WorkOrderStatus.WaitingForParts,
+                < 59 => WorkOrderStatus.Completed,
                 < 96 => WorkOrderStatus.Closed,
                 _ => WorkOrderStatus.Cancelled,
             },
             _ => roll switch
             {
-                < 22 => WorkOrderStatus.New,
+                < 24 => WorkOrderStatus.New,
                 < 34 => WorkOrderStatus.Assigned,
-                < 48 => WorkOrderStatus.InProgress,
+                < 50 => WorkOrderStatus.InProgress,
                 < 54 => WorkOrderStatus.WaitingForParts,
                 < 84 => WorkOrderStatus.Completed,
                 < 96 => WorkOrderStatus.Closed,

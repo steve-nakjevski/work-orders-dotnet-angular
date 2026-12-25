@@ -214,8 +214,13 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
         Assert.InRange(
             numbers.GetProperty("doneOnTime").GetProperty("withDueDate").GetInt32(), leastThisMonth, int.MaxValue);
 
-        var open = numbers.GetProperty("open").EnumerateArray().Sum(status => status.GetProperty("count").GetInt32());
+        var perStatus = numbers.GetProperty("open").EnumerateArray()
+            .Select(status => status.GetProperty("count").GetInt32())
+            .ToList();
+        var open = perStatus.Sum();
         Assert.InRange(open, 25, 40);
+        // Four statuses of the same size would look made up in the status bar.
+        Assert.InRange(perStatus.Max(), 2 * perStatus.Min(), int.MaxValue);
         Assert.InRange((double)numbers.GetProperty("overdue").GetInt32() / open, 0.15, 0.35);
     }
 
