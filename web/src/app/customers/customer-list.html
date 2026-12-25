@@ -95,17 +95,23 @@
         Go to the first page
       </button>
     </div>
+  } @else if (result.asked.search) {
+    <app-empty icon="search_off" text="No customers match this search.">
+      <button matButton="outlined" type="button" (click)="change({ search: '' })">
+        Clear search
+      </button>
+    </app-empty>
+  } @else if (result.asked.includeArchived) {
+    <app-empty icon="group" text="There are no customers yet.">
+      <a matButton="outlined" routerLink="/customers/new"><app-icon name="add" />New customer</a>
+    </app-empty>
   } @else {
-    <p class="message" role="status">
-      @if (filters().search) {
-        No customers match this search.
-      } @else if (filters().includeArchived) {
-        There are no customers yet.
-      } @else {
-        There are no active customers.
-      }
-    </p>
+    <app-empty icon="group" text="There are no active customers.">
+      <button matButton="outlined" type="button" (click)="change({ includeArchived: true })">
+        Show archived
+      </button>
+    </app-empty>
   }
 } @else {
-  <p class="message" role="status">Loading...</p>
+  <app-loading shape="rows" />
 }

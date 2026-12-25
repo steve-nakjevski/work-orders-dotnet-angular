@@ -18,8 +18,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
+import { Empty } from '../core/empty';
 import { Icon } from '../core/icon';
 import { ListAddress } from '../core/list-address';
+import { Loading } from '../core/loading';
 import { Outcome, outcomeOf } from '../core/outcome';
 import { Paged } from '../core/paged.model';
 import { PAGE_SIZES, SEARCH_MAX } from '../core/paging';
@@ -33,10 +35,18 @@ import { CustomersApi } from './customers.api';
  * The customers, sorted by name. The search, the archived choice and the page live in the
  * address of the page, like the filters of the order list.
  */
+/**
+ * An answer with the filters it was asked for. The address changes before the next answer is
+ * there, so the sentence of an empty list can't come from the address.
+ */
+type Answer = Paged<Customer> & { asked: CustomerFilters };
+
 @Component({
   selector: 'app-customer-list',
   imports: [
+    Empty,
     Icon,
+    Loading,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -66,16 +76,15 @@ export class CustomerList {
   /** Loads again when the address changes, and drops a request that is still under way. */
   protected readonly customers = rxResource({
     params: () => this.filters(),
-    stream: ({ params }) => this.api.list(params),
+    stream: ({ params }) =>
+      this.api.list(params).pipe(map((result): Answer => ({ ...result, asked: params }))),
   });
 
   /** The last answer stays on the screen while the next one loads, so the list doesn't blink. */
-  protected readonly shown = linkedSignal<Paged<Customer> | undefined, Paged<Customer> | undefined>(
-    {
-      source: () => (this.customers.hasValue() ? this.customers.value() : undefined),
-      computation: (loaded, previous) => loaded ?? previous?.value,
-    },
-  );
+  protected readonly shown = linkedSignal<Answer | undefined, Answer | undefined>({
+    source: () => (this.customers.hasValue() ? this.customers.value() : undefined),
+    computation: (loaded, previous) => loaded ?? previous?.value,
+  });
 
   constructor() {
     const listAddress = inject(ListAddress);
@@ -114,6 +123,15 @@ export class CustomerList {
     const next = { ...now, page: 1, ...change };
     const moreTyping = now.search !== '' && next.search !== '' && next.search !== now.search;
     void this.router.navigate([], { queryParams: toParams(next), replaceUrl: moreTyping });
+  }
+
+  /**
+   * A button of the empty list. It goes away with the answer, so the focus moves to the heading
+   * now and is not lost then.
+   */
+  protected change(change: Partial<CustomerFilters>): void {
+    this.heading().nativeElement.focus();
+    this.apply(change);
   }
 
   protected turn(event: PageEvent): void {
