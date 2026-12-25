@@ -287,20 +287,21 @@ All paths start with `/api`.
 
 ## 7. Technical decisions
 
-Each one becomes a short file in `docs/decisions/`: context, decision, what we gave up. The file is written in the phase where the decision is made.
+Each one has a short file in `docs/decisions/`: context, decision, what we gave up.
 
 | Decision | Reason | Given up |
 |---|---|---|
-| Clean Architecture with four projects: Domain, Application, Infrastructure, Api | Rules don't depend on the database or the web, and many .NET teams know this structure | More files and more jumping between projects. For an app this size, two projects would also be enough. |
-| One app, not microservices | One small team, one database, and changes that belong in one transaction | Separate releases and scaling for each part |
-| `IAppDbContext` in Application | Use cases can use EF Core queries without knowing PostgreSQL or the setup | Application knows about EF Core |
-| Feature folders inside Application | The use cases of one feature are in one place | Folders by technical type |
-| No repository layer or mediator | EF Core already does this job, and the app is small | Swapping the ORM easily |
-| Cookie login instead of JWT | Angular and the API share one address, and JavaScript can't read an HttpOnly cookie | A ready login for mobile apps or other API users |
-| Server sends allowed actions | The rules exist in one place | A slightly bigger response |
-| Hand-written SQL for the report | Clearer and easier to tune than a large LINQ query | Compile-time checks, covered by integration tests |
-| One endpoint filter validates every request | A new endpoint can't forget the check | A small interface in Application that the filter looks for |
-| Tests use real PostgreSQL | An in-memory database hides real errors | Slower tests that need Docker |
+| [Clean Architecture with four projects](decisions/0001-clean-architecture-four-projects.md): Domain, Application, Infrastructure, Api | Rules don't depend on the database or the web, and many .NET teams know this structure | More files and more jumping between projects. For an app this size, two projects would also be enough. |
+| [One app, not microservices](decisions/0011-why-this-is-not-microservices.md) | One small team, one database, and changes that belong in one transaction | Separate releases and scaling for each part |
+| [`IAppDbContext` in Application](decisions/0004-application-uses-ef-core-through-iappdbcontext.md) | Use cases can use EF Core queries without knowing PostgreSQL or the setup | Application knows about EF Core |
+| [Feature folders inside Application](decisions/0005-one-folder-per-feature.md) | The use cases of one feature are in one place | Folders by technical type |
+| [No repository layer or mediator](decisions/0006-no-repository-and-no-mediator.md) | EF Core already does this job, and the app is small | Swapping the ORM easily |
+| [Cookie login instead of JWT](decisions/0007-cookie-login-instead-of-jwt.md) | Angular and the API share one address, and JavaScript can't read an HttpOnly cookie | A ready login for mobile apps or other API users |
+| [Server sends allowed actions](decisions/0003-server-sends-allowed-actions.md) | The rules exist in one place | A slightly bigger response |
+| [Hand-written SQL for the report](decisions/0009-hand-written-sql-for-the-report.md) | Clearer and easier to tune than a large LINQ query | Compile-time checks, covered by integration tests |
+| [One endpoint filter validates every request](decisions/0008-one-filter-validates-requests.md) | A new endpoint can't forget the check | A small interface in Application that the filter looks for |
+| [Tests use real PostgreSQL](decisions/0002-tests-use-real-postgresql.md) | An in-memory database hides real errors | Slower tests that need Docker |
+| [The browser demo answers from memory](decisions/0010-browser-demo-answers-from-memory.md) | Static files need no server or database to look after | A second copy of the rules in TypeScript, checked against a shared table |
 
 ### Structure
 
@@ -317,7 +318,7 @@ Api  ->  Application  ->  Domain
 
 ### Why this is not microservices
 
-`docs/decisions/` includes a file with this title. It answers:
+[The decision with this title](decisions/0011-why-this-is-not-microservices.md) answers:
 
 1. Why one app fits here.
 2. What would justify a split: separate teams, very different load, or parts that must be released or fail independently.
@@ -359,14 +360,14 @@ Api  ->  Application  ->  Domain
 - The container has no fonts installed. The Excel export uses fixed column widths so that it doesn't need any. A Playwright test downloads the export from the container.
 - `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data. The app waits until the database is healthy. It is on http://localhost:8080, open on 127.0.0.1 only.
 - Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off. `SampleData:Orders`, default 300, sets the number of orders. A number below 1 stops the start.
-- Applying migrations at startup is only for Development and Demo. The README explains using a migration bundle in production.
+- Applying migrations at startup is only for Development and Demo. [production.md](production.md) explains using a migration bundle in production.
 
 ### Performance
 
 - The seeder has a large option: 50,000 orders. With Compose it is `SAMPLE_ORDERS=50000` on the first start.
 - Every query except the export takes less than 200 ms with that data.
-- With that data, check the list and report queries with `EXPLAIN (ANALYZE, BUFFERS)`.
-- Add indexes only where the plan shows a need, and record the plan before and after in `docs/performance.md`, with the real numbers.
+- The queries are checked with `EXPLAIN (ANALYZE, BUFFERS)`. The numbers and the plans are in [performance.md](performance.md).
+- An index is added only where the plan shows a need. So far none was needed.
 
 ## 8. Browser demo
 
@@ -376,7 +377,7 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 - It needs a small copy of the status rules. This is the only allowed copy, and the file says so at the top. `tests/allowed-actions.json` lists status, role and allowed actions, and a .NET test and an Angular test check their rules against it.
 - The answers are the same as from the real API, also the errors.
 - The sample data is written by the real seeder. The dates move with today.
-- Changes disappear on refresh. A banner says: "Demo with sample data. Changes are not saved."
+- Changes disappear on refresh. A banner says: "Demo with sample data. Changes are not saved." It has one link, "See the code", to the repository.
 - Excel export is disabled, with a note that it works in the full version.
 - Output is static files that work in any folder, also after a reload of a page address. It sends nothing to any server.
 - A small Playwright smoke test runs the built files from a subfolder.
@@ -387,6 +388,7 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 - 2 managers, 5 technicians, 40 customers, 300 work orders over the last 12 months, in every status.
 - Realistic repairs: washing machines, coffee machines, printers, fridges, air conditioners.
 - Same data on every run (fixed random seed), with dates relative to the day the data is created, so the dashboard looks alive. All times are between 08:00 and 18:00 company time. `docker compose down -v` removes the data, and the next start creates it again.
+- The steps of one order never happen at the same moment, so its history always has the right order.
 - Some orders overdue, some New with no technician yet, some without a due date, and one with a very long title.
 
 ## 10. Tests
@@ -398,13 +400,13 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 | Report tests | Month borders in the company time zone, reopened orders, several lines per order, technicians with no orders |
 | Angular unit tests | Filters to URL and back, form validation, error states |
 | Playwright | Against the real app with the real API and database. Manager creates and assigns an order. Technician starts and completes it. Manager closes it. Technician can't open another technician's order. The Excel file downloads. A page opens from its address. Every test makes its own order, and any error in the browser console fails it. |
-| Browser demo smoke test | The demo build runs from a subfolder. The manager sees the list and assigns an order, and the technician sees it. The normal build has none of the demo code. |
+| Browser demo smoke test | The demo build runs from a subfolder. The manager sees the list and assigns an order, and the technician sees it. The banner has its one link. The normal build has none of the demo code. |
 
 There is no coverage target. Every rule in this document has a test.
 
 ## 11. Phases
 
-Each phase is one branch and one pull request, and leaves `main` working.
+All phases are done. Each one left `main` working. The larger ones have two pull requests.
 
 | Phase | Result |
 |---|---|
@@ -416,7 +418,7 @@ Each phase is one branch and one pull request, and leaves `main` working.
 | 5. Angular features | Order details with actions, create and edit, customers |
 | 6. Dashboard and reports | Dashboard, Excel export, monthly report |
 | 7. Release | Full Compose setup, performance check, Playwright |
-| 8. Browser demo | Browser demo with a smoke test, full README |
+| 8. Browser demo | Browser demo with a smoke test, full README, check for a public repository |
 
 ### Done means
 
@@ -430,9 +432,10 @@ Each phase is one branch and one pull request, and leaves `main` working.
 2. "This is a sample project with invented data, not client work."
 3. What it does, in five or six bullets.
 4. How to run it, with the demo logins.
-5. How it is built: one small diagram and the folder layout.
-6. Main decisions, with links to `docs/decisions/`.
-7. What would change for a larger system.
-8. Licence: MIT.
+5. What I would look at first: four or five links into the code.
+6. How it is built: one small diagram and the folder layout.
+7. Main decisions, with links to `docs/decisions/`.
+8. What would change for a larger system.
+9. Licence: MIT.
 
-Keep it to about two screens. State only what is true and measured.
+It is about two screens long and states only what is true and measured. The endpoints, development and production have their own files: [api.md](api.md), [development.md](development.md) and [production.md](production.md).
