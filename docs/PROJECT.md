@@ -177,7 +177,7 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 - The four date filters sit under "More filters", closed unless one of them is set.
 - A technician doesn't get the technician column, because every order in the list is their own.
 - A manager who opens a link with a customer filter sees the customer's name, also when the list is empty. A technician sees "One customer".
-- Known limit: dates are shown in the browser's time zone, but the date filters use the company's. For a user in another time zone, an order near midnight can show one day and be found under the next.
+- Known limit: dates are shown in the browser's time zone, but the date filters use the company's. For a user in another time zone, an order near midnight can show one day and be found under the next. It stays, because the company works in one time zone.
 
 **Work order details.** Order and customer data, labour and parts with totals, notes, and the history as a timeline. A technician gets the customer's name, phone and address, but not the email. Buttons come from `allowedActions` in the response. The list depends only on status, role and assignment. So Complete is offered even without a labour line, and the server answers with a clear error.
 - All amounts are shown in EUR.
@@ -207,7 +207,7 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 - A date field with only a part of the date typed says "Enter a full date." and nothing is sent. The date filters of the order list do the same.
 - If a new order or a new customer gets no answer or a server error (5xx), the page says that it may have been saved, keeps the text and links to the list. A second send could create it twice, so the user checks first.
 - A technician who opens the address of a form or of the customers sees the "not found" page, and no request is sent.
-- Known limit: if the login ends while a form is open, the typed text is lost. The user comes back to an empty form after the next login.
+- Known limit: if the login ends while a form is open, the typed text is lost. The user comes back to an empty form after the next login. It stays, because the login is renewed while the user works and the forms are short.
 
 **Customers.** Manager only. Search, create, edit, archive, and the customer's orders.
 - The list is paged like the order list and sorted by name. Search looks in the name.
@@ -217,7 +217,7 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 - In the web app the search, "show archived" and the page live in the address, like the filters of the order list.
 - Archive asks first and says what it means: the customer can't get new orders, its orders stay, and it can't be undone. After archiving the focus is on the heading of the page.
 - Save and Cancel in the customer form open the list with the search and page it had. Logging out forgets them.
-- Known limit: a customer has no `version`. If two managers edit the same customer, the last save wins.
+- Known limit: a customer has no `version`. If two managers edit the same customer, the last save wins. It stays, because a customer changes rarely and only managers can change it.
 
 **Monthly report.** Manager only. Choose a month and see one row per technician:
 - orders completed in that month
