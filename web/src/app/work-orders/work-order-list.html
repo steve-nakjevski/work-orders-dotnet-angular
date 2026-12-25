@@ -53,6 +53,7 @@
         [attr.aria-busy]="orders.isLoading()"
       >
         <table
+          aria-label="Work orders"
           matSort
           matSortDisableClear
           [matSortActive]="filters().sort"

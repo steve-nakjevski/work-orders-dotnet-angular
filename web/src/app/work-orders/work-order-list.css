@@ -19,6 +19,13 @@ details {
   }
 }
 
+/* The buttons are as high as the heading. The note below Export in the demo hangs under them. */
+@media (min-width: 960px) {
+  .heading {
+    align-items: flex-start;
+  }
+}
+
 td a {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -28,4 +35,11 @@ td a {
   width: 100%;
   max-width: 320px;
   margin-bottom: var(--space-3);
+}
+
+/* As wide as the cards below it. */
+@media (max-width: 480px) {
+  .sort {
+    max-width: none;
+  }
 }
