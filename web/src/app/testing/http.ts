@@ -55,15 +55,18 @@ export const CUSTOMERS_URL = '/api/customers';
 /**
  * Waits for the request that a click or a change of address starts a moment later.
  * A page is not at rest while a request is open, so a test can't wait for that first.
+ * The wait is two seconds on the clock, because a page that is loaded on demand asks for its data
+ * only after its file is read, and that takes as long as the disk needs.
  */
 export async function nextRequestTo(url: string): Promise<TestRequest> {
   const http = TestBed.inject(HttpTestingController);
-  for (let attempt = 0; attempt < 20; attempt++) {
+  const giveUpAt = Date.now() + 2000;
+  do {
     const request = http.match((open) => open.url === url).find((open) => !open.cancelled);
     if (request) {
       return request;
     }
     await settle();
-  }
+  } while (Date.now() < giveUpAt);
   throw new Error(`No request to ${url}`);
 }
