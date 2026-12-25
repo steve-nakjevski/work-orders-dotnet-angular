@@ -116,6 +116,38 @@ public sealed class WorkOrderSearch(IAppDbContext db, ICurrentUser user, Company
         db.WorkOrders.AsNoTracking().Where(WorkOrder.OverdueOn(companyTime.Today));
 
     /// <summary>
+    /// The rows of the list for these orders, in their order.
+    /// The names are joined to the page. As subqueries in the select they would run for every order
+    /// before the page too, because the database skips those rows only at the end.
+    /// The page has to come first in the joins. Then EF sorts the joined rows again, like the page.
+    /// </summary>
+    public IQueryable<WorkOrderListItem> ToItems(IQueryable<WorkOrder> page)
+    {
+        // Each item asks if its order is among the overdue ones, so the rule stays in the domain.
+        var overdueOrders = Overdue();
+
+        return
+            from order in page
+            join customer in db.Customers.AsNoTracking() on order.CustomerId equals customer.Id
+            join assigned in db.Users.AsNoTracking() on order.AssignedTechnicianId equals assigned.Id into technicians
+            from technician in technicians.DefaultIfEmpty()
+            select new WorkOrderListItem(
+                order.Id,
+                WorkOrderNumber.Format(order.Number),
+                order.Title,
+                order.CustomerId,
+                customer.Name,
+                order.AssignedTechnicianId,
+                technician == null ? null : technician.DisplayName,
+                order.Priority,
+                order.Status,
+                order.DueDate,
+                overdueOrders.Any(overdue => overdue.Id == order.Id),
+                order.CreatedAt,
+                order.CompletedAt);
+    }
+
+    /// <summary>
     /// Every sort ends with the order number, which is unique. Without it, orders with the same value
     /// have no fixed order, and one can show on two pages or on none.
     /// </summary>
