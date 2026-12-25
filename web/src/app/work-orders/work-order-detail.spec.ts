@@ -44,10 +44,12 @@ describe('WorkOrderDetail', () => {
     it('says that it loads until the order is there', async () => {
       page = await DetailPage.open();
 
-      expect(page.text).toContain('Loading...');
+      expect(page.root.querySelector('app-loading [role="status"]')?.textContent).toBe(
+        'Loading...',
+      );
 
       await page.answer(ORDER_URL, detail());
-      expect(page.text).not.toContain('Loading...');
+      expect(page.root.querySelector('app-loading')).toBeNull();
       expect(page.root.querySelector('h1')?.textContent).toContain('WO-000123');
     });
 
@@ -91,6 +93,47 @@ describe('WorkOrderDetail', () => {
 
       expect(page.section('Notes').text).toMatch(/Mar 12, 2026, \d\d:\d\d/);
       expect(page.section('History').text).toMatch(/Mar 11, 2026, \d\d:\d\d/);
+    });
+
+    it('shows in the header how far the order is', async () => {
+      page = await DetailPage.show();
+
+      const current = page.root.querySelector('header [aria-current="step"]');
+      expect(current?.querySelector('.name')?.textContent).toBe('In progress');
+      expect(page.root.querySelectorAll('header ol li').length).toBe(5);
+    });
+
+    it('shows no steps for a cancelled order, but when and why it was cancelled', async () => {
+      const order = detail();
+      const cancel = {
+        ...order.history[1],
+        id: 'h3',
+        action: 'cancel',
+        fromStatus: 'assigned' as const,
+        toStatus: 'cancelled' as const,
+        toTechnicianName: null,
+        comment: 'The customer bought a new machine.',
+        changedAt: '2026-03-12T10:00:00Z',
+      };
+      page = await DetailPage.show(
+        detail({ status: 'cancelled', history: [...order.history, cancel] }),
+      );
+
+      const header = page.root.querySelector('header');
+      const text = header?.textContent.replace(/\s+/g, ' ');
+      expect(header?.querySelector('ol')).toBeNull();
+      expect(text).toContain('Cancelled on Mar 12, 2026');
+      expect(text).toContain('The customer bought a new machine.');
+    });
+
+    it('gives each entry of the history the picture of its action, in the order of the server', async () => {
+      page = await DetailPage.show();
+
+      const marks = Array.from(page.section('History').root.querySelectorAll('li .mark'));
+      expect(
+        marks.map((mark) => mark.querySelector('app-icon')?.getAttribute('data-icon')),
+      ).toEqual(['add', 'person_add']);
+      expect(marks.every((mark) => mark.getAttribute('aria-hidden') === 'true')).toBe(true);
     });
 
     it('has no email row when the server sends none, as for a technician', async () => {

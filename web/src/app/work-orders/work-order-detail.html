@@ -8,7 +8,7 @@
 
 @switch (changes.state()) {
   @case ('loading') {
-    <p role="status">Loading...</p>
+    <app-loading shape="order" />
   }
   @case ('failed') {
     <p role="alert">The work order could not be loaded.</p>
@@ -30,6 +30,7 @@
             <span class="overdue">Overdue</span>
           }
         </p>
+        <app-work-order-steps [status]="order.status" [history]="order.history" />
 
         @if (buttons().length > 0 || canEdit()) {
           <div class="actions">
@@ -51,94 +52,101 @@
         <app-change-problem [outcome]="problem()" (reloaded)="problem.set(null)" />
       </header>
 
-      <div class="columns">
-        <section class="surface">
-          <h2>Order</h2>
-          <dl>
-            <div>
-              <dt>Appliance</dt>
-              <dd>{{ order.appliance }}</dd>
-            </div>
-            @if (order.description) {
+      <div class="body">
+        <div class="facts">
+          <section class="surface">
+            <h2>Order</h2>
+            <dl>
               <div>
-                <dt>Description</dt>
-                <dd class="long">{{ order.description }}</dd>
+                <dt>Appliance</dt>
+                <dd>{{ order.appliance }}</dd>
               </div>
-            }
-            <div>
-              <dt>Priority</dt>
-              <dd [class.urgent]="order.priority === 'urgent'">
-                {{ priorityNames[order.priority] }}
-              </dd>
-            </div>
-            <div>
-              <dt>Due date</dt>
-              <dd>
-                @if (order.dueDate) {
-                  {{ order.dueDate | date: 'mediumDate' }}
-                } @else {
-                  <span class="quiet">None</span>
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>Technician</dt>
-              <dd>
-                @if (order.technician; as technician) {
-                  {{ technician.displayName }}
-                } @else {
-                  <span class="quiet">Not assigned</span>
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>Created</dt>
-              <dd>{{ order.createdAt | date: 'MMM d, y, HH:mm' }} by {{ order.createdByName }}</dd>
-            </div>
-            @if (order.completedAt) {
+              @if (order.description) {
+                <div>
+                  <dt>Description</dt>
+                  <dd class="long">{{ order.description }}</dd>
+                </div>
+              }
               <div>
-                <dt>Completed</dt>
-                <dd>{{ order.completedAt | date: 'MMM d, y, HH:mm' }}</dd>
+                <dt>Priority</dt>
+                <dd [class.urgent]="order.priority === 'urgent'">
+                  {{ priorityNames[order.priority] }}
+                </dd>
               </div>
-            }
-          </dl>
-        </section>
+              <div>
+                <dt>Due date</dt>
+                <dd>
+                  @if (order.dueDate) {
+                    {{ order.dueDate | date: 'mediumDate' }}
+                  } @else {
+                    <span class="quiet">None</span>
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Technician</dt>
+                <dd>
+                  @if (order.technician; as technician) {
+                    {{ technician.displayName }}
+                  } @else {
+                    <span class="quiet">Not assigned</span>
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Created</dt>
+                <dd>
+                  {{ order.createdAt | date: 'MMM d, y, HH:mm' }} by {{ order.createdByName }}
+                </dd>
+              </div>
+              @if (order.completedAt) {
+                <div>
+                  <dt>Completed</dt>
+                  <dd>{{ order.completedAt | date: 'MMM d, y, HH:mm' }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
 
-        <section class="surface">
-          <h2>Customer</h2>
-          <dl>
-            <div>
-              <dt>Name</dt>
-              <dd>
-                {{ order.customer.name }}
-                @if (order.customer.isArchived) {
-                  <span class="quiet">(archived)</span>
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>Phone</dt>
-              <dd>{{ order.customer.phone }}</dd>
-            </div>
-            @if (order.customer.email) {
+          <section class="surface">
+            <h2>Customer</h2>
+            <dl>
               <div>
-                <dt>Email</dt>
-                <dd>{{ order.customer.email }}</dd>
+                <dt>Name</dt>
+                <dd>
+                  {{ order.customer.name }}
+                  @if (order.customer.isArchived) {
+                    <span class="quiet">(archived)</span>
+                  }
+                </dd>
               </div>
-            }
-            @if (order.customer.address) {
               <div>
-                <dt>Address</dt>
-                <dd class="long">{{ order.customer.address }}</dd>
+                <dt>Phone</dt>
+                <dd>{{ order.customer.phone }}</dd>
               </div>
-            }
-          </dl>
-        </section>
+              @if (order.customer.email) {
+                <div>
+                  <dt>Email</dt>
+                  <dd>{{ order.customer.email }}</dd>
+                </div>
+              }
+              @if (order.customer.address) {
+                <div>
+                  <dt>Address</dt>
+                  <dd class="long">{{ order.customer.address }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+        </div>
+
+        <div class="work">
+          <app-work-order-lines [order]="order" />
+          <app-work-order-notes [order]="order" />
+        </div>
+
+        <app-work-order-history [entries]="order.history" />
       </div>
-
-      <app-work-order-lines [order]="order" />
-      <app-work-order-notes [order]="order" />
-      <app-work-order-history [entries]="order.history" />
     }
   }
 }

@@ -77,6 +77,63 @@ test('a page address opens again after a reload, and the changes are gone', asyn
   await expect(note).toHaveCount(0);
 });
 
+test('the two columns of an order do not move each other', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const facts = page.locator('app-work-order-detail .facts');
+  const history = page.locator('app-work-order-history');
+  const lines = page.locator('app-work-order-lines');
+  const notes = page.locator('app-work-order-notes');
+  const box = async (part: Locator) => (await part.boundingBox())!;
+  const height = async (part: Locator) => (await box(part)).height;
+  const gap = async (above: Locator, below: Locator) =>
+    Math.round((await box(below)).y - (await box(above)).y - (await height(above)));
+  const open = async (status: string) => {
+    await page.getByRole('link', { name: 'Work orders' }).click();
+    await page.getByRole('combobox', { name: 'Status' }).click();
+    await page.getByRole('option', { name: status, exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('tbody app-status-label').first()).toHaveText(status);
+    await page.locator('tbody a').first().click();
+    await expect(statusOf(page)).toHaveText(status);
+  };
+
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as manager' }).click();
+  await open('In progress');
+  expect((await box(facts)).x, 'the data is right of the lines').toBeGreaterThan(
+    (await box(lines)).x + (await box(lines)).width - 1,
+  );
+  const space = await gap(lines, notes);
+  expect(await gap(facts, history)).toBe(space);
+
+  // A long history: the notes stay right below the lines.
+  for (let round = 1; round <= 6; round++) {
+    await page.getByRole('button', { name: 'Wait for parts' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Comment').fill(`Part ${round} is on order`);
+    await dialog.getByRole('button', { name: 'Wait for parts' }).click();
+    await expect(statusOf(page)).toHaveText('Waiting for parts');
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(statusOf(page)).toHaveText('In progress');
+  }
+  expect(await height(history)).toBeGreaterThan((await height(lines)) + (await height(notes)));
+  expect(await gap(lines, notes)).toBe(space);
+  expect(await gap(facts, history)).toBe(space);
+
+  // Many notes: the history stays right below the customer.
+  await page.getByRole('link', { name: 'Back to the list' }).click();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await open('New');
+  for (let number = 1; number <= 14; number++) {
+    await page.getByLabel('New note').fill(`Note ${number} of the long order`);
+    await page.getByRole('button', { name: 'Add note' }).click();
+    await expect(notes.getByRole('listitem')).toHaveCount(number);
+  }
+  expect(await height(notes)).toBeGreaterThan((await height(facts)) + (await height(history)));
+  expect(await gap(facts, history)).toBe(space);
+  expect(await gap(lines, notes)).toBe(space);
+});
+
 test('the banner links to the code and to nothing else', async ({ page }) => {
   await page.goto('./');
 
