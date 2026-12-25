@@ -7,6 +7,7 @@ using WorkOrders.Api.Tests.Time;
 using WorkOrders.Api.Tests.WorkOrders;
 using WorkOrders.Domain;
 using WorkOrders.Infrastructure.Persistence;
+using static WorkOrders.Api.Tests.Dashboard.DashboardAnswer;
 
 namespace WorkOrders.Api.Tests.Dashboard;
 
@@ -144,8 +145,6 @@ public sealed class DashboardApi(ApiFixture fixture) : IAsyncLifetime
 
 public sealed class DashboardTests(DashboardApi dashboard) : IClassFixture<DashboardApi>
 {
-    private const string Url = "/api/dashboard";
-
     /// <summary>The filter of every link that shows open orders.</summary>
     private const string OpenOrders = "status=new&status=assigned&status=inProgress&status=waitingForParts";
 
@@ -439,22 +438,4 @@ public sealed class DashboardTests(DashboardApi dashboard) : IClassFixture<Dashb
         var done = answer.GetProperty("doneOnTime");
         return done.GetProperty("withDueDate").GetInt32() - done.GetProperty("onTime").GetInt32();
     }
-
-    private static string[] OpenCounts(JsonElement answer) =>
-        [.. answer.GetProperty("open").EnumerateArray()
-            .Select(open => $"{open.GetProperty("status").GetString()}:{open.GetProperty("count").GetInt32()}")];
-
-    private static string[] Weeks(JsonElement answer) =>
-        [.. answer.GetProperty("completedPerWeek").EnumerateArray().Select(week =>
-            $"{week.GetProperty("from").GetString()} to {week.GetProperty("to").GetString()}: {week.GetProperty("count").GetInt32()}")];
-
-    private static int[] WeekCounts(JsonElement answer) =>
-        [.. answer.GetProperty("completedPerWeek").EnumerateArray().Select(week => week.GetProperty("count").GetInt32())];
-
-    private static string[] Bars(JsonElement answer) =>
-        [.. answer.GetProperty("openPerTechnician").EnumerateArray()
-            .Select(bar => $"{bar.GetProperty("name").GetString()}: {bar.GetProperty("count").GetInt32()}")];
-
-    private static string[] DueDates(JsonElement answer) =>
-        [.. answer.GetProperty("needsAttention").EnumerateArray().Select(row => row.GetProperty("dueDate").GetString()!)];
 }
