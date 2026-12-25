@@ -31,6 +31,12 @@ td a {
   font-variant-numeric: tabular-nums;
 }
 
+/* The table gives a column room by its longest text. One very long title would take the room
+   of the customers, so a title asks for 340 px at most. The column may still get wider. */
+.title {
+  max-width: 340px;
+}
+
 .sort {
   width: 100%;
   max-width: 320px;
