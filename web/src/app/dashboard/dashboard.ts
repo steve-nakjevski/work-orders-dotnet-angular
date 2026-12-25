@@ -3,18 +3,11 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Session } from '../core/session';
-import { defaults, ListFilters, toParams } from '../work-orders/list-filters';
-import { statusNames } from '../work-orders/work-order.model';
 import { DashboardApi } from './dashboard.api';
-
-interface Card {
-  name: string;
-  count: number;
-  /** The filters of the list that this number counts. */
-  list: Record<string, string | string[]>;
-}
-
-const listWith = (filters: Partial<ListFilters>) => toParams({ ...defaults, ...filters });
+import { dueThisWeek, dueToday, openOrders, overdueOrders, withStatus } from './dashboard-links';
+import { plural, share } from './dashboard-text';
+import { DashboardNumbers } from './dashboard.model';
+import { StatusBar } from './status-bar';
 
 /**
  * The start page. Every number is a link to the list with the filter that the server counted
@@ -22,7 +15,7 @@ const listWith = (filters: Partial<ListFilters>) => toParams({ ...defaults, ...f
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [MatButtonModule, RouterLink],
+  imports: [MatButtonModule, RouterLink, StatusBar],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -32,26 +25,45 @@ export class Dashboard {
 
   protected readonly isManager = computed(() => this.session.user()?.role === 'manager');
   protected readonly numbers = rxResource({ stream: () => this.api.numbers() });
-
-  /** The days of the month come from the server, because the month is the company's month. */
-  protected readonly cards = computed<Card[]>(() => {
+  protected readonly shown = computed(() => {
     if (!this.numbers.hasValue()) {
-      return [];
+      return null;
     }
-
     const numbers = this.numbers.value();
-    return [
-      ...numbers.open.map(({ status, count }) => ({
-        name: statusNames[status],
-        count,
-        list: listWith({ status: [status] }),
-      })),
-      { name: 'Overdue', count: numbers.overdue, list: listWith({ overdue: true }) },
-      {
-        name: 'Completed this month',
-        count: numbers.completedThisMonth,
-        list: listWith({ completedFrom: numbers.monthStart, completedTo: numbers.monthEnd }),
-      },
-    ];
+    return { numbers, cards: cardsOf(numbers) };
   });
+
+  protected readonly plural = plural;
+}
+
+function cardsOf(numbers: DashboardNumbers) {
+  const open = numbers.open.reduce((sum, { count }) => sum + count, 0);
+  const { onTime, withDueDate } = numbers.doneOnTime;
+
+  return {
+    open: {
+      count: open,
+      list: openOrders(numbers),
+      // A new order never has a technician, and every other open order has one.
+      notAssigned: numbers.open.find(({ status }) => status === 'new')?.count ?? 0,
+      notAssignedList: withStatus('new'),
+    },
+    overdue: {
+      count: numbers.overdue,
+      list: overdueOrders(),
+      share: open > 0 ? share(numbers.overdue, open) : null,
+    },
+    due: {
+      count: numbers.dueThisWeek.count,
+      list: dueThisWeek(numbers),
+      today: numbers.dueThisWeek.dueToday,
+      todayList: dueToday(numbers),
+    },
+    onTime: {
+      count: onTime,
+      of: withDueDate,
+      share: withDueDate > 0 ? share(onTime, withDueDate) : null,
+      percent: (onTime / withDueDate) * 100,
+    },
+  };
 }

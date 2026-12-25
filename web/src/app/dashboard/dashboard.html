@@ -5,7 +5,9 @@
     <p role="alert">The dashboard could not be loaded.</p>
     <button matButton="outlined" type="button" (click)="numbers.reload()">Retry</button>
   </div>
-} @else if (numbers.hasValue()) {
+} @else if (shown(); as page) {
+  @let cards = page.cards;
+
   <p class="whose">
     @if (isManager()) {
       All work orders of the company.
@@ -14,16 +16,91 @@
     }
   </p>
 
-  <ul class="cards">
-    @for (card of cards(); track card.name) {
-      <li>
-        <a routerLink="/work-orders" [queryParams]="card.list">
-          <span class="name">{{ card.name }}</span>
-          <span class="count">{{ card.count }}</span>
+  <div class="sections">
+    <ul class="cards">
+      <li class="card surface">
+        <p class="name">Open</p>
+        <a class="count" routerLink="/work-orders" [queryParams]="cards.open.list">
+          <span class="visually-hidden">Open:</span>
+          {{ cards.open.count }}
+          <span class="visually-hidden">{{ plural(cards.open.count, 'order') }}</span>
         </a>
+        <p class="below">
+          @if (isManager()) {
+            <a routerLink="/work-orders" [queryParams]="cards.open.notAssignedList">
+              {{ cards.open.notAssigned }} not assigned
+            </a>
+          } @else {
+            Assigned to you
+          }
+        </p>
       </li>
-    }
-  </ul>
+
+      <li class="card surface">
+        <p class="name">Overdue</p>
+        <a
+          class="count"
+          routerLink="/work-orders"
+          [queryParams]="cards.overdue.list"
+          [class.late]="cards.overdue.count > 0"
+        >
+          <span class="visually-hidden">Overdue:</span>
+          {{ cards.overdue.count }}
+          <span class="visually-hidden">{{ plural(cards.overdue.count, 'order') }}</span>
+        </a>
+        <p class="below">
+          @if (cards.overdue.share) {
+            {{ cards.overdue.share }} of open orders
+          } @else {
+            No open orders
+          }
+        </p>
+      </li>
+
+      <li class="card surface">
+        <p class="name">Due this week</p>
+        <a class="count" routerLink="/work-orders" [queryParams]="cards.due.list">
+          <span class="visually-hidden">Due this week:</span>
+          {{ cards.due.count }}
+          <span class="visually-hidden">{{ plural(cards.due.count, 'order') }}</span>
+        </a>
+        <p class="below">
+          @if (cards.due.today > 0) {
+            <a routerLink="/work-orders" [queryParams]="cards.due.todayList">
+              {{ cards.due.today }} due today
+            </a>
+          } @else {
+            None due today
+          }
+        </p>
+      </li>
+
+      <li class="card surface">
+        <p class="name">Done on time</p>
+        @if (cards.onTime.share) {
+          <p class="count">{{ cards.onTime.share }}</p>
+          <div class="meter"><span [style.width.%]="cards.onTime.percent"></span></div>
+          <p class="below">
+            {{ cards.onTime.count }} of {{ cards.onTime.of }} {{ plural(cards.onTime.of, 'order') }}
+          </p>
+        } @else {
+          <p class="count">–</p>
+          <p class="below">None with a due date this month</p>
+        }
+      </li>
+    </ul>
+
+    <app-status-bar [open]="page.numbers.open" />
+
+    <div class="charts">
+      <div class="weeks"></div>
+      @if (isManager()) {
+        <div class="technicians"></div>
+      }
+    </div>
+
+    <div class="attention"></div>
+  </div>
 } @else {
   <p class="message" role="status">Loading...</p>
 }

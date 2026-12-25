@@ -5,6 +5,7 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { provideApi } from './core/api';
 import { Session } from './core/session';
+import { numbers } from './testing/dashboard';
 import {
   answerToken,
   LOGIN_URL,
@@ -53,16 +54,8 @@ describe('App', () => {
     await fixture.whenStable();
   }
 
-  const noNumbers = {
-    open: [],
-    overdue: 0,
-    completedThisMonth: 0,
-    monthStart: '2026-04-01',
-    monthEnd: '2026-04-30',
-  };
-
   async function answerDashboard(): Promise<void> {
-    (await nextRequestTo('/api/dashboard')).flush(noNumbers);
+    (await nextRequestTo('/api/dashboard')).flush(numbers());
     await fixture.whenStable();
   }
 
