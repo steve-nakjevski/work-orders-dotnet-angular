@@ -99,3 +99,5 @@ The others are in [docs/decisions](docs/decisions).
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+The font Inter has the SIL Open Font License 1.1, in [OFL.txt](web/src/assets/fonts/OFL.txt). The icons are Material Symbols under Apache 2.0, in [LICENSE.txt](web/src/assets/icons/LICENSE.txt).
