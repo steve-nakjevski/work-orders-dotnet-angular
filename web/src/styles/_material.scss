@@ -1,0 +1,100 @@
+@use '@angular/material' as mat;
+
+/* Material gets every color from the tokens. The palette is only a base for the few values
+   that are not named here. */
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: mat.$cyan-palette,
+      typography: (
+        plain-family: var(--font-family),
+        brand-family: var(--font-family),
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
+      density: -2,
+    ),
+    (
+      primary: var(--color-primary),
+      on-primary: var(--color-on-primary),
+      primary-container: var(--color-primary-soft),
+      on-primary-container: var(--color-on-primary-soft),
+      secondary: var(--color-primary),
+      on-secondary: var(--color-on-primary),
+      secondary-container: var(--color-primary-soft),
+      on-secondary-container: var(--color-on-primary-soft),
+      tertiary: var(--color-primary),
+      on-tertiary: var(--color-on-primary),
+      tertiary-container: var(--color-primary-soft),
+      on-tertiary-container: var(--color-on-primary-soft),
+      error: var(--color-danger),
+      on-error: var(--color-on-danger),
+      error-container: var(--color-danger-soft),
+      on-error-container: var(--color-on-danger-soft),
+      background: var(--color-page),
+      on-background: var(--color-text),
+      surface: var(--color-surface),
+      on-surface: var(--color-text),
+      surface-variant: var(--color-surface-quiet),
+      on-surface-variant: var(--color-text-muted),
+      surface-dim: var(--color-page),
+      surface-bright: var(--color-surface),
+      surface-container-lowest: var(--color-surface),
+      surface-container-low: var(--color-surface),
+      surface-container: var(--color-surface),
+      surface-container-high: var(--color-surface),
+      surface-container-highest: var(--color-surface-quiet),
+      surface-tint: var(--color-primary),
+      outline: var(--color-border-strong),
+      outline-variant: var(--color-border),
+      inverse-surface: var(--color-sidebar),
+      inverse-on-surface: var(--color-sidebar-text-strong),
+      inverse-primary: var(--color-sidebar-accent),
+    )
+  );
+
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--radius-control),
+      outlined-container-shape: var(--radius-control),
+      text-container-shape: var(--radius-control),
+      tonal-container-shape: var(--radius-control),
+      protected-container-shape: var(--radius-control),
+      outlined-outline-color: var(--color-border-strong),
+    )
+  );
+
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--radius-control),
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--radius-card),
+      container-elevation-shadow: var(--shadow-float),
+    )
+  );
+
+  @include mat.select-overrides(
+    (
+      container-elevation-shadow: var(--shadow-float),
+    )
+  );
+
+  @include mat.autocomplete-overrides(
+    (
+      container-shape: var(--radius-control),
+      container-elevation-shadow: var(--shadow-float),
+    )
+  );
+}
+
+/* The list of a select opens as a panel of its own, like the list of an autocomplete. */
+.mat-mdc-select-panel {
+  border-radius: var(--radius-control);
+}
