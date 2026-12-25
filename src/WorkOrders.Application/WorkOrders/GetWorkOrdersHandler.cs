@@ -12,6 +12,7 @@ public sealed class GetWorkOrdersHandler(IAppDbContext db, WorkOrderSearch searc
     /// <summary>
     /// The names are joined to the page. As subqueries in the select they would run for every order
     /// before the page too, because the database skips those rows only at the end.
+    /// The page has to come first in the joins. Then EF sorts the joined rows again, like the page.
     /// </summary>
     private IQueryable<WorkOrderListItem> ToItems(IQueryable<WorkOrder> page)
     {
