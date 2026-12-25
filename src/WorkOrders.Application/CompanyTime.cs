@@ -11,6 +11,9 @@ public sealed class CompanyTime(TimeProvider time, TimeZoneInfo zone)
 
     public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time.GetUtcNow(), zone).DateTime);
 
+    /// <summary>The Monday of the week of this day.</summary>
+    public DateOnly StartOfWeek(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+
     /// <summary>
     /// Midnight at the company, as a UTC time. A day runs from its start to the start of the next day.
     /// That is not always 24 hours: the day the clock changes has 23 or 25.
