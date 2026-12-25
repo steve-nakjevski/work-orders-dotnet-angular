@@ -28,6 +28,8 @@ test('a manager assigns an order, and the technician sees it', async ({ page }) 
   await expect(page.getByText('Works in the full version')).toBeVisible();
 
   await page.getByRole('link', { name: 'New order' }).click();
+  // The list has a customer field too, so typing has to wait for the new page.
+  await expect(page.getByRole('heading', { name: 'New work order' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Customer' }).fill('Hair Salon');
   await page.getByRole('option', { name: 'Hair Salon Kamm und Schere' }).click();
   await page.getByLabel('Title').fill('Oven of the smoke test');
