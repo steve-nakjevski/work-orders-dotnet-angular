@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
+import { Icon } from '../core/icon';
 import { Outcome, problemOf } from '../core/outcome';
 import { AssignDialog, AssignDialogData } from './assign-dialog';
 import { ChangeProblem } from './change-problem';
@@ -54,6 +55,7 @@ interface ActionButton extends AllowedAction {
   imports: [
     ChangeProblem,
     DatePipe,
+    Icon,
     MatButtonModule,
     RouterLink,
     StatusLabel,

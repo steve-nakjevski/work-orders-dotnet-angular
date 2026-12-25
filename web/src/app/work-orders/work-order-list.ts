@@ -18,6 +18,7 @@ import {
   SortField,
   toParams,
 } from './list-filters';
+import { Icon } from '../core/icon';
 import { Paged } from '../core/paged.model';
 import { PAGE_SIZES } from '../core/paging';
 import { Session } from '../core/session';
@@ -58,6 +59,7 @@ const SORT_CHOICES: SortChoice[] = [
   imports: [
     DatePipe,
     ExportButton,
+    Icon,
     MatButtonModule,
     MatFormFieldModule,
     MatPaginatorModule,

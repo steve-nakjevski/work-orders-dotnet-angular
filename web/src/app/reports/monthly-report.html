@@ -2,10 +2,10 @@
 
 <div class="month">
   <button matButton="outlined" type="button" [disabled]="!previous()" (click)="go(previous())">
-    Previous month
+    <app-icon name="chevron_left" />Previous month
   </button>
   <button matButton="outlined" type="button" [disabled]="!next()" (click)="go(next())">
-    Next month
+    Next month<app-icon class="after" name="chevron_right" />
   </button>
   @if (firstDay(); as day) {
     <h2 aria-live="polite">{{ day | date: 'MMMM y' }}</h2>

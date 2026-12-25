@@ -94,6 +94,15 @@ html {
   );
 }
 
+/* An icon in a button sits before its text, or after it with the class "after". */
+.mdc-button app-icon {
+  margin-inline: -4px 6px;
+}
+
+.mdc-button app-icon.after {
+  margin-inline: 6px -4px;
+}
+
 /* The list of a select opens as a panel of its own, like the list of an autocomplete. */
 .mat-mdc-select-panel {
   border-radius: var(--radius-control);
