@@ -3,6 +3,7 @@ import {
   completedBetween,
   dueThisWeek,
   dueToday,
+  notAssigned,
   openOf,
   openOrders,
   overdueOrders,
@@ -21,6 +22,11 @@ describe('the lists behind the numbers', () => {
 
   it('opens one status', () => {
     expect(withStatus('new')).toEqual({ status: ['new'] });
+  });
+
+  it('counts the new orders as the ones without a technician', () => {
+    expect(notAssigned(numbers())).toBe(2);
+    expect(notAssigned(numbers({ open: [] }))).toBe(0);
   });
 
   it('opens the overdue orders', () => {

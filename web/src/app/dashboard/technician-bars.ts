@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { openOf, withStatus } from './dashboard-links';
+import { notAssigned, openOf, withStatus } from './dashboard-links';
 import { plural } from './dashboard-text';
 import { DashboardNumbers } from './dashboard.model';
 
@@ -27,11 +27,7 @@ export class TechnicianBars {
       width: (count / highest) * 100,
     }));
   });
-  // A new order never has a technician, and every other open order has one.
-  protected readonly notAssigned = computed(
-    () => this.numbers().open.find(({ status }) => status === 'new')?.count ?? 0,
-  );
-
+  protected readonly notAssigned = computed(() => notAssigned(this.numbers()));
   protected readonly notAssignedList = withStatus('new');
   protected readonly plural = plural;
 }

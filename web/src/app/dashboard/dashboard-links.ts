@@ -18,6 +18,10 @@ export const openOrders = (numbers: DashboardNumbers) =>
 
 export const withStatus = (status: WorkOrderStatus) => listWith({ status: [status] });
 
+/** A new order never has a technician, and every other open order has one. */
+export const notAssigned = (numbers: DashboardNumbers) =>
+  numbers.open.find(({ status }) => status === 'new')?.count ?? 0;
+
 export const overdueOrders = () => listWith({ overdue: true });
 
 export const dueThisWeek = (numbers: DashboardNumbers) =>

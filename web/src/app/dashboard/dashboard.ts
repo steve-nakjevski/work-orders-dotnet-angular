@@ -5,7 +5,14 @@ import { RouterLink } from '@angular/router';
 import { Session } from '../core/session';
 import { DashboardApi } from './dashboard.api';
 import { AttentionList } from './attention-list';
-import { dueThisWeek, dueToday, openOrders, overdueOrders, withStatus } from './dashboard-links';
+import {
+  dueThisWeek,
+  dueToday,
+  notAssigned,
+  openOrders,
+  overdueOrders,
+  withStatus,
+} from './dashboard-links';
 import { plural, share } from './dashboard-text';
 import { DashboardNumbers } from './dashboard.model';
 import { StatusBar } from './status-bar';
@@ -47,8 +54,7 @@ function cardsOf(numbers: DashboardNumbers) {
     open: {
       count: open,
       list: openOrders(numbers),
-      // A new order never has a technician, and every other open order has one.
-      notAssigned: numbers.open.find(({ status }) => status === 'new')?.count ?? 0,
+      notAssigned: notAssigned(numbers),
       notAssignedList: withStatus('new'),
     },
     overdue: {
