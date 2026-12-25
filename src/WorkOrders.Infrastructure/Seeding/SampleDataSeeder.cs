@@ -319,7 +319,10 @@ internal sealed class SampleDataSeeder(
         }
     }
 
-    /// <summary>Old orders are finished. The open ones are among the recent orders, like in a real shop.</summary>
+    /// <summary>
+    /// Old orders are finished. The open ones are among the recent orders, like in a real shop.
+    /// Almost half of the newest orders are finished too, so every week of the dashboard's chart has completed orders.
+    /// </summary>
     private WorkOrderStatus PickStatus(double ageInDays)
     {
         var roll = _random.Next(100);
@@ -328,21 +331,22 @@ internal sealed class SampleDataSeeder(
             > 75 => roll < 88 ? WorkOrderStatus.Closed : WorkOrderStatus.Cancelled,
             > 21 => roll switch
             {
-                < 40 => WorkOrderStatus.Closed,
-                < 62 => WorkOrderStatus.Completed,
-                < 68 => WorkOrderStatus.Cancelled,
-                < 80 => WorkOrderStatus.InProgress,
-                < 88 => WorkOrderStatus.WaitingForParts,
-                < 94 => WorkOrderStatus.Assigned,
-                _ => WorkOrderStatus.New,
+                < 5 => WorkOrderStatus.New,
+                < 13 => WorkOrderStatus.Assigned,
+                < 25 => WorkOrderStatus.InProgress,
+                < 35 => WorkOrderStatus.WaitingForParts,
+                < 55 => WorkOrderStatus.Completed,
+                < 96 => WorkOrderStatus.Closed,
+                _ => WorkOrderStatus.Cancelled,
             },
             _ => roll switch
             {
-                < 30 => WorkOrderStatus.New,
-                < 55 => WorkOrderStatus.Assigned,
-                < 78 => WorkOrderStatus.InProgress,
-                < 88 => WorkOrderStatus.WaitingForParts,
-                < 96 => WorkOrderStatus.Completed,
+                < 22 => WorkOrderStatus.New,
+                < 34 => WorkOrderStatus.Assigned,
+                < 48 => WorkOrderStatus.InProgress,
+                < 54 => WorkOrderStatus.WaitingForParts,
+                < 84 => WorkOrderStatus.Completed,
+                < 96 => WorkOrderStatus.Closed,
                 _ => WorkOrderStatus.Cancelled,
             },
         };
