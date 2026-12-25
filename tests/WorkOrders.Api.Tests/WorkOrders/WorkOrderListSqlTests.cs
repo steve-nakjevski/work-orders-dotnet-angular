@@ -1,12 +1,6 @@
-using System.Collections.Concurrent;
-using System.Data.Common;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.DependencyInjection;
 using WorkOrders.Api.Tests.Auth;
-using WorkOrders.Infrastructure.Persistence;
+using WorkOrders.Api.Tests.Persistence;
 
 namespace WorkOrders.Api.Tests.WorkOrders;
 
@@ -60,34 +54,13 @@ public sealed class WorkOrderListSqlTests(ApiFixture fixture)
     {
         var shop = await Shop.OpenAsync(fixture);
         var commands = new SentCommands();
-        await using var factory = fixture
-            .CreateFactory(
-                fixture.ConnectionString,
-                settings: [("Login:AttemptsPerMinute", "100000"), ("SampleData:Enabled", "false")])
-            .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-                services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(commands))));
-        using var client = factory.CreateClient();
+        await using var api = commands.CreateApi(fixture);
+        using var client = api.CreateClient();
         await client.LoginAsync(shop.Manager);
 
         await client.GetJsonAsync($"/api/work-orders?{sort}");
 
         var sql = Assert.Single(commands.Texts, text => text.Contains("OFFSET"));
         return Regex.Replace(sql, @"\s+", " ");
-    }
-
-    /// <summary>Keeps the text of every query that EF sends.</summary>
-    private sealed class SentCommands : DbCommandInterceptor
-    {
-        public ConcurrentQueue<string> Texts { get; } = [];
-
-        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
-            DbCommand command,
-            CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken = default)
-        {
-            Texts.Enqueue(command.CommandText);
-            return ValueTask.FromResult(result);
-        }
     }
 }
