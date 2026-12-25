@@ -142,7 +142,18 @@ The limits are constants in Domain. Request validation uses them. The database r
 
 ## 5. Screens
 
-The app is called "Repair Shop" in the header, on the login page and in the page titles. The menu item and the list page are called "Work orders".
+The app is called "Repair Shop" in the sidebar, on the login page and in the page titles. The menu item and the list page are called "Work orders".
+
+**Look and layout.**
+- A dark sidebar on the left has the logo, the menu, the user's name and role, and Log out. The page is next to it. When the window is low, the sidebar scrolls by itself, so Log out can always be reached.
+- On a phone the sidebar is a bar at the top with the logo and a "Menu" button. The button opens the menu with the name and Log out. Choosing a page, Escape or the button closes it.
+- The logo is a wrench in a teal square, next to the name "Repair Shop". It is in the sidebar and on the login page, and it is the icon of the browser tab.
+- The login page has two halves from 960 px: a dark panel with the logo and one sentence about the app, and the form. On a phone it shows only the logo and the form. The start page and the "can't reach the server" page use the same frame.
+- Dashboard, lists and the monthly report use up to 1600 px, order pages up to 1280 px. Forms stay narrow.
+- Colors, spacing and corner sizes are CSS variables in one file, `web/src/styles/_tokens.scss`. Pages and components use the variables and have no color values of their own.
+- Teal is the main color. Amber means waiting for parts, and a due date that is close (planned for phase 9c). Red means overdue or an error. Neither is used for anything else.
+- The status label "Completed" has a check icon, so it differs from "In progress" by more than its color.
+- Dark mode is planned for phase 9c. It changes only the values in that file.
 
 **Login.** Email and password. The browser demo has two buttons in their place: "Enter as manager" and "Enter as technician".
 
@@ -152,6 +163,16 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 - Every number is counted with the filters of the list it opens, so the number and the list total are always the same.
 - The month is the company's month. The answer has its first and last day in `monthStart` and `monthEnd`, and the link uses them. Angular doesn't work the month out.
 - "Completed this month" counts by the completed date, so an order that is Closed by now still counts.
+
+Planned for phase 9b, the dashboard gets a new version:
+- Cards: open orders, overdue, due this week, done on time.
+- "Due this week": open orders with a due date from Monday to Sunday of the current week, in company time.
+- "Done on time": of the orders completed this month that have a due date, the share completed on or before that date. With no such orders it shows a dash.
+- Charts: open orders by status, completed per week for the last 8 weeks, and open orders per technician (managers only).
+- "Needs attention": the 5 open orders that are overdue or due next, oldest due date first.
+- "Completed this month" stays visible, next to the chart per week.
+- A technician sees only the numbers of their own orders.
+- Numbers still open the matching list.
 
 **Work order list.** Number, title, customer, technician, priority, status, due date, created date.
 - Every item says if the order is overdue, in `isOverdue`. Angular doesn't work that out itself.
@@ -173,7 +194,7 @@ The app is called "Repair Shop" in the header, on the login page and in the page
 - The header row is bold and stays in place, and it has a filter. No matching orders gives a file with only the header row.
 - Text is always written as text. A name that starts with `=`, `+`, `-` or `@` never becomes a formula. Control characters are left out, because the file format can't hold them.
 - While an export runs, a second click does nothing. A failed export shows a message and saves no file.
-- On a phone, the table becomes cards and sorting becomes a select. The filters start closed there, unless one is set.
+- On a narrow screen, below 1280 px, the table becomes cards and sorting becomes a select. The filters start closed there, unless one is set.
 - The four date filters sit under "More filters", closed unless one of them is set.
 - A technician doesn't get the technician column, because every order in the list is their own.
 - A manager who opens a link with a customer filter sees the customer's name, also when the list is empty. A technician sees "One customer".
@@ -265,6 +286,7 @@ All paths start with `/api`.
 | GET /reports/monthly?year=&month= | Monthly report |
 | GET /health | Health check, including the database (no login needed) |
 
+- `GET /dashboard` gets the numbers of the new dashboard in phase 9b (planned). Phase 9a changes nothing in the API.
 - Changes to an order or its lines send `version`. A stale version returns 409. DELETE sends `version` in the query string.
 - Every change to an order, its lines or its notes returns the updated order details with the current `version` and `allowedActions`. Creating an order answers 201, every other change 200.
 - `allowedActions` is a list of `{ action, commentRequired }`. The action names are: edit, changeCustomer, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel, addNote, editLines. `POST /work-orders/{id}/status` sends the same names.
@@ -352,7 +374,7 @@ Api  ->  Application  ->  Domain
 - One Docker image: ASP.NET Core serves the API and the built Angular files.
 - Every address needs a login unless it says otherwise, also one that doesn't exist. The Angular files and the page addresses are the exception: a GET outside `/api` is answered before the login check. An address without a file ending gets `index.html`, so a page opens from its address. A missing file answers 404, and an unknown `/api` address answers 401 or 404 as JSON. Neither ever gets the Angular page.
 - `index.html` and files without a hash in the name are sent with `no-cache`. Files with a hash in the name are cached for a year.
-- Every answer has `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options`. Outside Development it also has a Content-Security-Policy that allows scripts, styles, images and requests from the app's own address only. Inline styles are allowed, because Angular adds the component styles that way. Inline scripts are not. Development leaves the policy out, because the API page loads its script from another host.
+- Every answer has `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options`. Outside Development it also has a Content-Security-Policy that allows scripts, styles, images, fonts and requests from the app's own address only. Inline styles are allowed, because Angular adds the component styles that way. Inline scripts are not. Development leaves the policy out, because the API page loads its script from another host.
 - The app doesn't send HSTS and doesn't redirect to HTTPS. TLS ends at the proxy in front of it, and both belong there.
 - The Data Protection keys sign the login cookie. With `DataProtection:KeysPath` set they are kept in that folder, and Compose puts a volume there, so a new container doesn't log everyone out. They are not encrypted in the volume.
 - The container runs as a user without root rights.
@@ -361,6 +383,14 @@ Api  ->  Application  ->  Domain
 - `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data. The app waits until the database is healthy. It is on http://localhost:8080, open on 127.0.0.1 only.
 - Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off. `SampleData:Orders`, default 300, sets the number of orders. A number below 1 stops the start.
 - Applying migrations at startup is only for Development and Demo. [production.md](production.md) explains using a migration bundle in production.
+
+### Look
+
+- Angular Material stays and is themed. There is no second component library.
+- The font is Inter, under the SIL Open Font License 1.1. The app serves the font file itself. Nothing is loaded from another host.
+- The icons are Material Symbols, under Apache 2.0. They are SVG files in the repository, and the build puts them next to the app's other files.
+- The charts planned for phase 9b are small components of my own in SVG or CSS, without a chart package. Every value is also there as text.
+- Angular Material gets its colors from the same CSS variables as the pages.
 
 ### Performance
 
@@ -406,7 +436,7 @@ There is no coverage target. Every rule in this document has a test.
 
 ## 11. Phases
 
-All phases are done. Each one left `main` working. The larger ones have two pull requests.
+Phases 0 to 9a are done. 9b and 9c are planned. Each one left `main` working. The larger ones have two pull requests.
 
 | Phase | Result |
 |---|---|
@@ -419,6 +449,9 @@ All phases are done. Each one left `main` working. The larger ones have two pull
 | 6. Dashboard and reports | Dashboard, Excel export, monthly report |
 | 7. Release | Full Compose setup, performance check, Playwright |
 | 8. Browser demo | Browser demo with a smoke test, full README, check for a public repository |
+| 9a. New look | Design tokens, the font Inter, icons, logo, sidebar with a phone menu, login page, and the shared parts: buttons, cards, status labels, tables, form fields and dialogs |
+| 9b. Dashboard (planned) | Number cards, charts and a "Needs attention" list |
+| 9c. Other pages (planned) | Progress steps and a history timeline on the order page, initials and clearer due dates in the list, bars in the monthly report, loading placeholders, empty pages, dark mode and a new README screenshot |
 
 ### Done means
 
@@ -436,6 +469,6 @@ All phases are done. Each one left `main` working. The larger ones have two pull
 6. How it is built: one small diagram and the folder layout.
 7. Main decisions, with links to `docs/decisions/`.
 8. What would change for a larger system.
-9. Licence: MIT.
+9. Licence: MIT, with the licences of the font and the icons.
 
 It is about two screens long and states only what is true and measured. The endpoints, development and production have their own files: [api.md](api.md), [development.md](development.md) and [production.md](production.md).
