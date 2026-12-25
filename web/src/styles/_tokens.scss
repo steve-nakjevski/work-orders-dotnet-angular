@@ -24,7 +24,6 @@
   --color-sidebar-active: #1b3a44;
   --color-sidebar-accent: #4fc3b5;
   --color-sidebar-border: #2a4650;
-  --color-logo: #0f8478;
 
   /* Amber: waiting. Red: overdue and errors. Nothing else uses them. */
   --color-warning-soft: #fff3d6;
@@ -72,4 +71,13 @@
   --type-label: 500 0.8125rem/1.25rem var(--font-family);
   --type-body: 400 0.875rem/1.25rem var(--font-family);
   --type-small: 400 0.75rem/1rem var(--font-family);
+
+  /* Text in a form field. A phone zooms into a field with text under 16 px. */
+  --size-field-text: 1rem;
+}
+
+@media (min-width: 960px) {
+  :root {
+    --size-field-text: 0.875rem;
+  }
 }

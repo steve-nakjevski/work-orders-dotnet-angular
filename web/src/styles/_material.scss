@@ -1,4 +1,13 @@
+@use 'sass:map';
 @use '@angular/material' as mat;
+
+/* Material spaces the letters for its own font. Inter is drawn with its spacing built in. */
+$spacing: ();
+@each $level in (display, headline, title, body, label) {
+  @each $size in (large, medium, small) {
+    $spacing: map.set($spacing, #{$level}-#{$size}-tracking, normal);
+  }
+}
 
 /* Material gets every color from the tokens. The palette is only a base for the few values
    that are not named here. */
@@ -17,42 +26,45 @@ html {
       ),
       density: -2,
     ),
-    (
-      primary: var(--color-primary),
-      on-primary: var(--color-on-primary),
-      primary-container: var(--color-primary-soft),
-      on-primary-container: var(--color-on-primary-soft),
-      secondary: var(--color-primary),
-      on-secondary: var(--color-on-primary),
-      secondary-container: var(--color-primary-soft),
-      on-secondary-container: var(--color-on-primary-soft),
-      tertiary: var(--color-primary),
-      on-tertiary: var(--color-on-primary),
-      tertiary-container: var(--color-primary-soft),
-      on-tertiary-container: var(--color-on-primary-soft),
-      error: var(--color-danger),
-      on-error: var(--color-on-danger),
-      error-container: var(--color-danger-soft),
-      on-error-container: var(--color-on-danger-soft),
-      background: var(--color-page),
-      on-background: var(--color-text),
-      surface: var(--color-surface),
-      on-surface: var(--color-text),
-      surface-variant: var(--color-surface-quiet),
-      on-surface-variant: var(--color-text-muted),
-      surface-dim: var(--color-page),
-      surface-bright: var(--color-surface),
-      surface-container-lowest: var(--color-surface),
-      surface-container-low: var(--color-surface),
-      surface-container: var(--color-surface),
-      surface-container-high: var(--color-surface),
-      surface-container-highest: var(--color-surface-quiet),
-      surface-tint: var(--color-primary),
-      outline: var(--color-border-strong),
-      outline-variant: var(--color-border),
-      inverse-surface: var(--color-sidebar),
-      inverse-on-surface: var(--color-sidebar-text-strong),
-      inverse-primary: var(--color-sidebar-accent),
+    map.merge(
+      $spacing,
+      (
+        primary: var(--color-primary),
+        on-primary: var(--color-on-primary),
+        primary-container: var(--color-primary-soft),
+        on-primary-container: var(--color-on-primary-soft),
+        secondary: var(--color-primary),
+        on-secondary: var(--color-on-primary),
+        secondary-container: var(--color-primary-soft),
+        on-secondary-container: var(--color-on-primary-soft),
+        tertiary: var(--color-primary),
+        on-tertiary: var(--color-on-primary),
+        tertiary-container: var(--color-primary-soft),
+        on-tertiary-container: var(--color-on-primary-soft),
+        error: var(--color-danger),
+        on-error: var(--color-on-danger),
+        error-container: var(--color-danger-soft),
+        on-error-container: var(--color-on-danger-soft),
+        background: var(--color-page),
+        on-background: var(--color-text),
+        surface: var(--color-surface),
+        on-surface: var(--color-text),
+        surface-variant: var(--color-surface-quiet),
+        on-surface-variant: var(--color-text-muted),
+        surface-dim: var(--color-page),
+        surface-bright: var(--color-surface),
+        surface-container-lowest: var(--color-surface),
+        surface-container-low: var(--color-surface),
+        surface-container: var(--color-surface),
+        surface-container-high: var(--color-surface),
+        surface-container-highest: var(--color-surface-quiet),
+        surface-tint: var(--color-primary),
+        outline: var(--color-border-strong),
+        outline-variant: var(--color-border),
+        inverse-surface: var(--color-sidebar),
+        inverse-on-surface: var(--color-sidebar-text-strong),
+        inverse-primary: var(--color-sidebar-accent),
+      )
     )
   );
 
@@ -70,11 +82,17 @@ html {
   @include mat.form-field-overrides(
     (
       outlined-container-shape: var(--radius-control),
+      container-text-size: var(--size-field-text),
+      outlined-label-text-size: var(--size-field-text),
     )
   );
 
+  /* The title of a dialog is as big as the title of an order. */
   @include mat.dialog-overrides(
     (
+      subhead-size: 1.25rem,
+      subhead-line-height: 1.75rem,
+      subhead-weight: 600,
       container-shape: var(--radius-card),
       container-elevation-shadow: var(--shadow-float),
     )
@@ -82,6 +100,7 @@ html {
 
   @include mat.select-overrides(
     (
+      trigger-text-size: var(--size-field-text),
       container-elevation-shadow: var(--shadow-float),
     )
   );
