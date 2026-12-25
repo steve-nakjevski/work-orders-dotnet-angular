@@ -310,6 +310,62 @@ describe('MemoryApi', () => {
       expect(numbers).not.toContain('WO-000002');
     });
 
+    it('filters by the due date with both days included, and with one end only', () => {
+      const days = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04'];
+      data.orders = data.orders.slice(0, days.length);
+      days.forEach((day, index) => {
+        data.orders[index].dueDate = day;
+      });
+      const numbers = (filter: string) =>
+        list(`${filter}&sort=dueDate&direction=asc`).items.map((one) => one.number);
+
+      expect(numbers('dueFrom=2026-06-02&dueTo=2026-06-03')).toEqual(['WO-000002', 'WO-000003']);
+      expect(numbers('dueFrom=2026-06-02&dueTo=2026-06-02')).toEqual(['WO-000002']);
+      expect(numbers('dueFrom=2026-06-03')).toEqual(['WO-000003', 'WO-000004']);
+      expect(numbers('dueTo=2026-06-02')).toEqual(['WO-000001', 'WO-000002']);
+    });
+
+    it.each(['dueFrom=2026-06-01', 'dueTo=2026-06-30', 'dueFrom=2026-06-01&dueTo=2026-06-30'])(
+      'leaves out an order without a due date for %s',
+      (filter) => {
+        const [due, open] = data.orders;
+        due.dueDate = '2026-06-15';
+        open.dueDate = null;
+        data.orders = [due, open];
+
+        expect(list(filter).items.map((one) => one.id)).toEqual([due.id]);
+      },
+    );
+
+    it('takes every status in the due date filter, and works with the status filter', () => {
+      const started = orderIn('inProgress');
+      const completed = orderIn('completed');
+      const cancelled = orderIn('cancelled');
+      data.orders = [started, completed, cancelled];
+      for (const order of data.orders) {
+        order.dueDate = '2026-06-02';
+      }
+      const ids = (filter: string) =>
+        list(`dueFrom=2026-06-02&dueTo=2026-06-02&${filter}`).items.map((one) => one.id);
+
+      expect(ids('').sort()).toEqual([started.id, completed.id, cancelled.id].sort());
+      expect(ids('status=inProgress')).toEqual([started.id]);
+    });
+
+    it('gives a technician only their own orders in the due date filter', () => {
+      const mine = orderIn('assigned');
+      const other = orderIn('inProgress', OTHER_TECHNICIAN);
+      data.orders = [mine, other];
+      for (const order of data.orders) {
+        order.dueDate = '2026-06-02';
+      }
+      enter(TECHNICIAN);
+
+      expect(list('dueFrom=2026-06-02&dueTo=2026-06-02').items.map((one) => one.id)).toEqual([
+        mine.id,
+      ]);
+    });
+
     it('calls an order overdue from midnight at the company', () => {
       const order = orderIn('inProgress');
       order.dueDate = '2026-06-15';
@@ -328,7 +384,8 @@ describe('MemoryApi', () => {
     it('names every wrong value of the address', () => {
       const answer = send(
         'GET',
-        '/work-orders?status=open&priority=big&createdFrom=1999-12-31&sort=title&page=0&pageSize=101',
+        '/work-orders?status=open&priority=big&createdFrom=1999-12-31&dueFrom=1999-12-31' +
+          '&dueTo=2101-01-01&sort=title&page=0&pageSize=101',
       );
 
       expect(answer).toEqual({
@@ -340,6 +397,8 @@ describe('MemoryApi', () => {
             status: ['This value is not one of the choices.'],
             priority: ['This value is not one of the choices.'],
             createdFrom: ['Use a date from 2000 to 2100.'],
+            dueFrom: ['Use a date from 2000 to 2100.'],
+            dueTo: ['Use a date from 2000 to 2100.'],
             sort: ['This value is not one of the choices.'],
             page: ['Use a number from 1 to 10000.'],
             pageSize: ['Use a number from 1 to 100.'],

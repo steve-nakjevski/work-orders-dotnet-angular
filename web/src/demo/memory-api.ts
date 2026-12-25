@@ -204,6 +204,8 @@ export class MemoryApi {
       createdTo: text('createdTo'),
       completedFrom: text('completedFrom'),
       completedTo: text('completedTo'),
+      dueFrom: text('dueFrom'),
+      dueTo: text('dueTo'),
       search: params.get('search'),
       sort: text('sort'),
       direction: text('direction'),
@@ -215,6 +217,8 @@ export class MemoryApi {
       .day('createdTo', query.createdTo)
       .day('completedFrom', query.completedFrom)
       .day('completedTo', query.completedTo)
+      .day('dueFrom', query.dueFrom)
+      .day('dueTo', query.dueTo)
       .optionalText('search', query.search, 100)
       .choice('sort', query.sort, SORTS)
       .choice('direction', query.direction, DIRECTIONS);
