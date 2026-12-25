@@ -190,8 +190,15 @@ export class ListPage extends Page {
   /** What the page says in place of the table. */
   messages(): string[] {
     return Array.from(
-      this.root.querySelectorAll('.message[role="status"], .message [role="status"]'),
+      this.root.querySelectorAll(
+        '.message [role="status"], app-loading [role="status"], app-empty [role="status"]',
+      ),
     ).map((item) => textOf(item));
+  }
+
+  /** The picture, the sentence and the button of a list without orders. */
+  empty(): Page {
+    return new Page(this.harness.fixture, () => this.root.querySelector('app-empty'));
   }
 }
 

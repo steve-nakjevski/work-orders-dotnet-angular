@@ -217,6 +217,7 @@ describe('WorkOrderList', () => {
 
       expect(list.root.querySelector('h1')?.textContent).toBe('Work orders');
       expect(list.messages()).toEqual(['Loading...']);
+      expect(list.root.querySelector('app-loading .table')).not.toBeNull();
 
       await list.answer(paged([order()]));
 
@@ -418,17 +419,55 @@ describe('WorkOrderList', () => {
   });
 
   describe('without rows', () => {
-    it('says that there are no orders yet when no filter is set', async () => {
+    it('says that there are no orders yet and offers a new one to a manager', async () => {
       list = await ListPage.show(paged([]));
 
       expect(list.messages()).toEqual(['There are no work orders yet.']);
+      expect(list.empty().link('New order').getAttribute('href')).toBe('/work-orders/new');
       expect(list.root.querySelector('table')).toBeNull();
     });
 
-    it('says that no order matches when a filter is set', async () => {
-      list = await ListPage.show(paged([]), '/work-orders?status=closed');
+    it('tells a technician that no order is assigned, without a button', async () => {
+      list = await ListPage.show(paged([]), '/work-orders', technician);
 
-      expect(list.messages()).toEqual(['No work orders match these filters.']);
+      expect(list.messages()).toEqual(['No work orders are assigned to you yet.']);
+      expect(list.empty().root.querySelector('a, button')).toBeNull();
+    });
+
+    describe('when a filter is set', () => {
+      beforeEach(async () => {
+        list = await ListPage.show(paged([]), '/work-orders?status=closed&sort=dueDate');
+      });
+
+      it('says that no order matches and offers to clear the filters', async () => {
+        expect(list.messages()).toEqual(['No work orders match these filters.']);
+
+        list.empty().button('Clear filters').click();
+        await list.answer();
+
+        expect(router.url).toBe('/work-orders?sort=dueDate');
+        expect(list.rows()).toHaveLength(1);
+      });
+
+      it('moves the focus to the heading at the click, because the button goes away', async () => {
+        const button = list.empty().button('Clear filters');
+        button.focus();
+        button.click();
+
+        expect(document.activeElement).toBe(list.root.querySelector('h1'));
+        await list.answer();
+      });
+
+      it('keeps its sentence until the next answer is there', async () => {
+        list.empty().button('Clear filters').click();
+        await settle();
+
+        expect(list.messages()).toEqual(['No work orders match these filters.']);
+
+        await list.answer(paged([]));
+
+        expect(list.messages()).toEqual(['There are no work orders yet.']);
+      });
     });
   });
 
