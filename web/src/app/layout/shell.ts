@@ -28,11 +28,15 @@ const pathOf = (url: string) => url.split(/[?#]/)[0];
   imports: [Icon, Logo, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
-  host: { '(keydown.escape)': 'closeMenu()' },
+  host: {
+    '(keydown.escape)': 'closeMenu()',
+    '(document:pointerdown)': 'closeOnTapOutside($event)',
+  },
 })
 export class Shell {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   private readonly menuButton = viewChild.required<ElementRef<HTMLElement>>('menuButton');
   protected readonly session = inject(Session);
@@ -87,6 +91,17 @@ export class Shell {
   protected closeWhenFocusLeaves(event: FocusEvent): void {
     const header = event.currentTarget as Node;
     if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) {
+      this.menuOpen.set(false);
+    }
+  }
+
+  /**
+   * A tap on a phone often moves the focus nowhere, so the menu can't wait for the focus to
+   * leave. The focus is not moved to the Menu button: the user is busy with the page.
+   */
+  protected closeOnTapOutside(event: Event): void {
+    const header = this.header().nativeElement;
+    if (this.menuOpen() && event.target instanceof Node && !header.contains(event.target)) {
       this.menuOpen.set(false);
     }
   }
