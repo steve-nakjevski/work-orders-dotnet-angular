@@ -32,6 +32,7 @@ The full description is in [docs/PROJECT.md](docs/PROJECT.md). I build it in pha
 - The monthly report, for managers: per technician the completed orders, the average hours from created to completed, the late ones, and the labour and parts totals. The query is hand-written SQL.
 - The whole app in Docker: one image with the API and the built Angular files, started with one command.
 - Security headers with a Content-Security-Policy on every answer.
+- Fast with 50,000 orders: every query of the list, the dashboard and the report takes less than 200 ms on my machine. The numbers are in [docs/performance.md](docs/performance.md).
 - Playwright tests that drive the app in Docker through a real browser.
 - GitHub Actions that run build, tests, lint, format checks and the Playwright tests.
 
@@ -46,6 +47,8 @@ docker compose up --build
 Open http://localhost:8080 and log in with one of the logins below.
 
 This builds one image with the API and the Angular app, starts PostgreSQL, waits until it is healthy and starts the app in the Demo environment. The first start creates the tables and adds the sample data. Both happen only in the Development and Demo environments. `docker compose down -v` removes the data, and the next start creates it again.
+
+With `SAMPLE_ORDERS=50000` in the environment, the first start adds 50,000 orders in place of 300.
 
 The app and the database are open on 127.0.0.1 and nowhere else. The database password in `compose.yaml` is for local use only.
 

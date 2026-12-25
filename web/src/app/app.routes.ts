@@ -1,12 +1,17 @@
 import { Routes } from '@angular/router';
 import { loggedIn, loggedOut, managerOnly } from './core/guards';
 import { NotFound } from './layout/not-found';
+import { pageOnDemand } from './layout/page-on-demand';
 import { Shell } from './layout/shell';
 import { Login } from './login/login';
 
 const title = (page: string) => `${page} - Repair Shop`;
-const orderForm = () => import('./work-orders/work-order-form').then((m) => m.WorkOrderForm);
-const customerForm = () => import('./customers/customer-form').then((m) => m.CustomerForm);
+const orderForm = pageOnDemand(() =>
+  import('./work-orders/work-order-form').then((m) => m.WorkOrderForm),
+);
+const customerForm = pageOnDemand(() =>
+  import('./customers/customer-form').then((m) => m.CustomerForm),
+);
 
 export const routes: Routes = [
   { path: 'login', component: Login, canActivate: [loggedOut], title: title('Log in') },
@@ -18,12 +23,14 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
-        loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard),
+        loadComponent: pageOnDemand(() => import('./dashboard/dashboard').then((m) => m.Dashboard)),
         title: title('Dashboard'),
       },
       {
         path: 'work-orders',
-        loadComponent: () => import('./work-orders/work-order-list').then((m) => m.WorkOrderList),
+        loadComponent: pageOnDemand(() =>
+          import('./work-orders/work-order-list').then((m) => m.WorkOrderList),
+        ),
         title: title('Work orders'),
       },
       {
@@ -42,14 +49,17 @@ export const routes: Routes = [
       },
       {
         path: 'work-orders/:id',
-        loadComponent: () =>
+        loadComponent: pageOnDemand(() =>
           import('./work-orders/work-order-detail').then((m) => m.WorkOrderDetail),
+        ),
         title: title('Work order'),
       },
       {
         path: 'customers',
         canMatch: [managerOnly],
-        loadComponent: () => import('./customers/customer-list').then((m) => m.CustomerList),
+        loadComponent: pageOnDemand(() =>
+          import('./customers/customer-list').then((m) => m.CustomerList),
+        ),
         title: title('Customers'),
       },
       {
@@ -67,7 +77,9 @@ export const routes: Routes = [
       {
         path: 'reports/monthly',
         canMatch: [managerOnly],
-        loadComponent: () => import('./reports/monthly-report').then((m) => m.MonthlyReport),
+        loadComponent: pageOnDemand(() =>
+          import('./reports/monthly-report').then((m) => m.MonthlyReport),
+        ),
         title: title('Monthly report'),
       },
       { path: '**', component: NotFound, title: title('Page not found') },

@@ -337,6 +337,7 @@ Api  ->  Application  ->  Domain
 - Angular asks for a new antiforgery token at start, after login and logout, and after a 401, because the token belongs to the user. A 401 can mean the server ended the login, and the old token is refused from then on.
 - A 401 from `/auth/me` at start means "not logged in". It opens the login page without a message.
 - If the API can't be reached at start, Angular shows a message with a Retry button, not an empty page.
+- The pages load on demand. If the file of a page can't be loaded, because a new version has replaced it or the connection is down, Angular shows "This page could not be loaded. Reload to try again." with a Reload button that loads the address the user wanted. The app never reloads by itself.
 - When a login ends while the user works, Angular opens the login page once, also when several requests get a 401 at the same moment. The page says that the login has ended. After the next login the user is back on the page they were on.
 - The return address after login must be inside the app. Anything else opens the start page.
 - Log out lands on the login page also when the login has already ended.
@@ -357,12 +358,13 @@ Api  ->  Application  ->  Domain
 - The date filters and the overdue rule need the time zone data for `Company:TimeZone`. The app refuses to start when .NET or PostgreSQL doesn't know the zone, so a container that starts has it. The Playwright tests open the monthly report in the container.
 - The container has no fonts installed. The Excel export uses fixed column widths so that it doesn't need any. A Playwright test downloads the export from the container.
 - `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data. The app waits until the database is healthy. It is on http://localhost:8080, open on 127.0.0.1 only.
-- Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off.
+- Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off. `SampleData:Orders`, default 300, sets the number of orders. A number below 1 stops the start.
 - Applying migrations at startup is only for Development and Demo. The README explains using a migration bundle in production.
 
 ### Performance
 
-- The seeder has a large option: 50,000 orders.
+- The seeder has a large option: 50,000 orders. With Compose it is `SAMPLE_ORDERS=50000` on the first start.
+- Every query except the export takes less than 200 ms with that data.
 - With that data, check the list and report queries with `EXPLAIN (ANALYZE, BUFFERS)`.
 - Add indexes only where the plan shows a need, and record the plan before and after in `docs/performance.md`, with the real numbers.
 
