@@ -1,13 +1,30 @@
 /* A row of its own above the app, so it never lies on top of the page. */
 .demo-banner {
   margin: 0;
-  padding: 6px 16px;
-  background: var(--mat-sys-tertiary-container);
-  color: var(--mat-sys-on-tertiary-container);
-  font: var(--mat-sys-body-medium);
+  padding: 6px var(--space-4);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+  font: var(--type-body);
   text-align: center;
 }
 
 .demo-banner a {
   color: inherit;
+}
+
+/* Next to the sidebar the row stays in sight. The sidebar and the login page start below it. */
+@media (min-width: 960px) {
+  :root {
+    --banner-height: 32px;
+  }
+
+  .demo-banner {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    height: var(--banner-height);
+    overflow: hidden;
+    white-space: nowrap;
+  }
 }
