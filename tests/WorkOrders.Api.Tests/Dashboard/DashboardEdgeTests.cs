@@ -148,6 +148,37 @@ public sealed class DashboardEdgeTests(ApiFixture fixture)
         Assert.Equal(lastWeeks, Weeks(answer)[^lastWeeks.Length..]);
     }
 
+    /// <summary>
+    /// The orders for the week chart and for the month are read together, up to the later end of the two.
+    /// A completion after now needs a server clock that was wrong, but the number must still be the total of its list.
+    /// </summary>
+    [Theory]
+    [InlineData("dashboard_month_ends_last", "2026-04-01T10:00:00Z", 2, 1)]
+    [InlineData("dashboard_week_ends_last", "2026-03-30T10:00:00Z", 0, 1)]
+    public async Task An_order_completed_after_now_is_counted_as_in_the_list(
+        string database, string now, int completedThisMonth, int completedThisWeek)
+    {
+        await using var api = await ApiAtFixedTime.StartAsync(fixture, database, Time(now));
+        var shop = await ShopAsync(api);
+
+        // In both cases the week ends on 5 April. The month ends on 30 April or on 31 March.
+        await api.SaveAsync(
+            shop.OrderIn(WorkOrderStatus.Completed, completedAt: Time("2026-04-03T10:00:00Z")),
+            shop.OrderIn(WorkOrderStatus.Completed, completedAt: Time("2026-04-10T10:00:00Z")));
+
+        using var client = await api.CreateClientAsync(shop.Manager);
+        var answer = await client.GetJsonAsync(Url);
+        var month = await client.GetJsonAsync(
+            $"{Orders.Url}?completedFrom={answer.GetProperty("monthStart").GetString()}"
+            + $"&completedTo={answer.GetProperty("monthEnd").GetString()}");
+        var week = await client.GetJsonAsync($"{Orders.Url}?completedFrom=2026-03-30&completedTo=2026-04-05");
+
+        Assert.Equal(completedThisMonth, answer.GetProperty("completedThisMonth").GetInt32());
+        Assert.Equal(completedThisMonth, month.GetProperty("total").GetInt32());
+        Assert.Equal(completedThisWeek, WeekCounts(answer)[^1]);
+        Assert.Equal(completedThisWeek, week.GetProperty("total").GetInt32());
+    }
+
     [Fact]
     public async Task A_company_without_orders_gets_a_0_for_every_number()
     {
