@@ -93,7 +93,7 @@ Any other change is rejected. **Closed** and **Cancelled** are final.
 4. **Labour and parts** can be changed while the order is In progress or Waiting for parts. A manager can also correct them when it is Completed. The last labour line of a Completed order can't be removed (**409**, `work_order.labour_required`). The kind of a line can't be changed: delete it and add a new one.
 5. **Completed date:** set on Complete, cleared on Reopen.
 6. **History:** each of these actions writes one row with who, when, from, to and comment: create, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel. Editing details, lines or notes writes no row. History can't be edited or deleted.
-7. **Overdue:** the due date is before today and the order is not Completed, Closed or Cancelled. "Today" uses the company time zone.
+7. **Overdue:** the due date is before today and the order is not Completed, Closed or Cancelled. "Today" uses the company time zone. An order that is not Completed, Closed or Cancelled is **due soon** when its due date is today or tomorrow. Due soon changes only how the date is shown.
 8. **Customers** are archived, never deleted. An archived customer can't get new orders. Existing orders stay.
 9. **Two people editing:** if the order changed after it was loaded, saving returns **409**, and the page asks the user to reload. Nobody's work is overwritten silently. The `version` goes up on every change to details, status, assignment or lines. Adding a note needs no version and doesn't change it.
 
@@ -151,9 +151,11 @@ The app is called "Repair Shop" in the sidebar, on the login page and in the pag
 - The login page has two halves from 960 px: a dark panel with the logo and one sentence about the app, and the form. On a phone it shows only the logo and the form. The start page and the "can't reach the server" page use the same frame.
 - Dashboard, lists and the monthly report use up to 1600 px, order pages up to 1280 px. Forms stay narrow.
 - Colors, spacing and corner sizes are CSS variables in one file, `web/src/styles/_tokens.scss`. Pages and components use the variables and have no color values of their own.
-- Teal is the main color. Amber means waiting for parts, and a due date that is close (planned for phase 9c). Red means overdue or an error. Neither is used for anything else.
+- Teal is the main color. Amber means waiting for parts, and an open order that is due today or tomorrow. Red means overdue or an error. Neither is used for anything else.
 - The status label "Completed" has a check icon, so it differs from "In progress" by more than its color.
-- Dark mode is planned for phase 9c. It changes only the values in that file.
+- Dark mode is planned for phase 9c-2. It changes only the values in that file.
+- A page that loads shows grey blocks in the shape of the page, but only when loading takes longer than 200 ms. A fast answer shows no blocks. A screen reader gets "Loading..." at once. The blocks don't move.
+- An empty page has an icon, one sentence and, where it helps, one button, like "Clear filters" or "New order". When the button goes away with the click, the focus is on the heading of the page.
 
 **Login.** Email and password. The browser demo has two buttons in their place: "Enter as manager" and "Enter as technician".
 
@@ -167,7 +169,7 @@ The app is called "Repair Shop" in the sidebar, on the login page and in the pag
 - Open orders by status: one bar with a legend and the numbers.
 - Completed per week: the last 8 weeks, Monday to Sunday in company time. The current week comes last and is marked as not finished. "Completed this month" is next to the title. Both count by the completed date, so an order that is Closed by now still counts.
 - Open orders per technician, for managers: highest first. Everyone who holds an open order has a bar, also a technician who is not active any more. Active technicians without open orders are shown with 0. Below the chart is the number of new orders that have no technician yet.
-- "Needs attention": the 5 open orders that are overdue or due next, oldest due date first, with "3 days late" or "Due tomorrow". Orders without a due date are not in it.
+- "Needs attention": open orders that are overdue or due in the next 7 days, the seventh day included. It shows 5 at most, oldest due date first, with "3 days late" in red, "Due today" or "Due tomorrow" in amber, or "Due in 4 days". Orders without a due date are not in it.
 - A technician gets the numbers of their own orders, and no chart per technician.
 - Every number is counted with the filters of the list it opens, so the number and the list total are always the same. That holds for each card, bar segment, column and technician bar.
 - The day, the week and the month are the company's. The answer has the days, and the links use them. Angular doesn't work them out.
@@ -175,7 +177,11 @@ The app is called "Repair Shop" in the sidebar, on the login page and in the pag
 - Zero is shown as zero: a status without orders stays in the legend, a week without completed orders shows 0, and an empty list says "Nothing needs attention."
 
 **Work order list.** Number, title, customer, technician, priority, status, due date, created date.
-- Every item says if the order is overdue, in `isOverdue`. Angular doesn't work that out itself.
+- Every item says if the order is overdue, in `isOverdue`, and if it is due soon, in `isDueSoon`. The answer has the company's day in `today`. Angular doesn't work these out itself. It only counts the days between the two dates.
+- An overdue order has "3 days late" in red at its due date. An order that is due soon has "Due today" or "Due tomorrow" in amber. These are the words of the dashboard.
+- Dates are short, like "Dec 14". The year shows only when it is not the company's current year.
+- A technician has a small circle with the initials next to the name, in one neutral color.
+- At 1440 px most rows fit on one line. Title and customer get the room that the short columns leave.
 - Filters: status (several), priority, technician (manager only), customer, overdue only, created from and to, completed from and to, due from and to, and text search in number, title and customer name.
 - Date filters include both days and use the company time zone. A day runs from midnight to the next midnight at the company, which is 23 or 25 hours when the clock changes.
 - A due date is a plain day, so the due filters need no time zone. An order without a due date is never in a list filtered by due date.
@@ -196,12 +202,19 @@ The app is called "Repair Shop" in the sidebar, on the login page and in the pag
 - Text is always written as text. A name that starts with `=`, `+`, `-` or `@` never becomes a formula. Control characters are left out, because the file format can't hold them.
 - While an export runs, a second click does nothing. A failed export shows a message and saves no file.
 - On a narrow screen, below 1280 px, the table becomes cards and sorting becomes a select. The filters start closed there, unless one is set.
-- The six date filters sit under "More filters", closed unless one of them is set.
+- The six date filters sit under "More filters", closed unless one of them is set. "Overdue only", "More filters" and "Clear filters" share one row.
+- A list without rows says why, and offers one button. With filters: "No work orders match these filters." and "Clear filters". Without filters, for a manager: "There are no work orders yet." and "New order". For a technician: "No work orders are assigned to you yet.", with no button.
 - A technician doesn't get the technician column, because every order in the list is their own.
 - A manager who opens a link with a customer filter sees the customer's name, also when the list is empty. A technician sees "One customer".
 - Known limit: dates are shown in the browser's time zone, but the date filters use the company's. For a user in another time zone, an order near midnight can show one day and be found under the next. It stays, because the company works in one time zone.
 
 **Work order details.** Order and customer data, labour and parts with totals, notes, and the history as a timeline. A technician gets the customer's name, phone and address, but not the email. Buttons come from `allowedActions` in the response. The list depends only on status, role and assignment. So Complete is offered even without a labour line, and the server answers with a clear error.
+- At the top are five steps: New, Assigned, In progress, Completed, Closed. A finished step has a check and its date. The current step stands out and has its date too. The date is the last time the order moved into that step. Resume after waiting for parts doesn't count as a new start.
+- Waiting for parts is shown on the In progress step, in amber and with its name. After a reopen, In progress is the current step again, and Completed and Closed are open.
+- A cancelled order shows no steps. It shows one line with the date and the comment, like "Cancelled on Dec 21, 2026".
+- Below 600 px the steps are one line, like "Step 3 of 5: In progress", with a thin bar. While the order waits for parts, the line says so and the bar is amber.
+- From 1280 px the page has two columns: labour, parts and notes on the left, order data, customer and history on the right. The columns don't share a height, so a long history leaves no gap on the left, and many lines leave none on the right. Below 1280 px it is one column, with order and customer first.
+- The history has a small icon per action. The entries keep their order, oldest first.
 - All amounts are shown in EUR.
 - The list shows dates. Notes and history show the date and the time.
 - After every change the page shows the order from the answer, with its new version and buttons.
@@ -237,6 +250,7 @@ The app is called "Repair Shop" in the sidebar, on the login page and in the pag
 - Archiving a customer twice succeeds and changes nothing.
 - The customer's orders are the order list with the customer filter.
 - In the web app the search, "show archived" and the page live in the address, like the filters of the order list.
+- A list without rows says why, and offers one button. With a search: "No customers match this search." and "Clear search". When every customer is archived: "There are no active customers." and "Show archived". With no customers at all: "There are no customers yet." and "New customer".
 - Archive asks first and says what it means: the customer can't get new orders, its orders stay, and it can't be undone. After archiving the focus is on the heading of the page.
 - Save and Cancel in the customer form open the list with the search and page it had. Logging out forgets them.
 - Known limit: a customer has no `version`. If two managers edit the same customer, the last save wins. It stays, because a customer changes rarely and only managers can change it.
@@ -256,7 +270,8 @@ Report rules: an order counts in the month of its completed date in the company 
 - Without `year` and `month` the answer is the current month of the company. The answer always names its year and month.
 - `year` is 2000 to 2100 and `month` is 1 to 12. A value outside, or one of the two without the other, returns 400.
 - A month in the future is allowed and shows zeros.
-- In the web app the month lives in the address, with buttons for the previous and the next month. A wrong month in the address counts as no month.
+- In the web app the month lives in the address. One control changes it: an arrow, the name of the month, an arrow. A wrong month in the address counts as no month.
+- Completed, labour and parts have a thin bar under the number, so the technicians are easy to compare. The highest value of a column fills the bar. The numbers stay as text.
 - A month without completed orders says so above the table. The table stays, with the zeros.
 - On a phone the table becomes one card per technician.
 
@@ -287,7 +302,7 @@ All paths start with `/api`.
 | GET /reports/monthly?year=&month= | Monthly report |
 | GET /health | Health check, including the database (no login needed) |
 
-- `GET /dashboard` answers with days and counts only: `today`, the open orders by status, overdue, due this week and today, done on time, completed this month and per week, the open orders per technician (`null` for a technician) and the five orders of "Needs attention" in the shape of list items.
+- `GET /dashboard` answers with days and counts only: `today`, the open orders by status, overdue, due this week and today, done on time, completed this month and per week, the open orders per technician (`null` for a technician) and up to five orders of "Needs attention" in the shape of list items.
 - Changes to an order or its lines send `version`. A stale version returns 409. DELETE sends `version` in the query string.
 - Every change to an order, its lines or its notes returns the updated order details with the current `version` and `allowedActions`. Creating an order answers 201, every other change 200.
 - `allowedActions` is a list of `{ action, commentRequired }`. The action names are: edit, changeCustomer, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel, addNote, editLines. `POST /work-orders/{id}/status` sends the same names.
@@ -304,7 +319,7 @@ All paths start with `/api`.
 - Errors use problem details with a stable `code`, for example `work_order.stale_version`.
 - Invalid input returns 400 with `errors`, a list of messages for each field. A body or a value that can't be read at all, like text where a number belongs, returns 400 without that list.
 - The list filters are query parameters: `status` (can repeat), `priority`, `technicianId`, `customerId`, `overdue`, `createdFrom`, `createdTo`, `completedFrom`, `completedTo`, `dueFrom`, `dueTo`, `search`, `sort` (number, priority, dueDate, createdAt), `direction` (asc, desc), `page`, `pageSize`. Names are written as in the JSON, in any case. Dates are `2026-03-29`.
-- A list answers with `items`, `page`, `pageSize` and `total`.
+- A list answers with `items`, `page`, `pageSize` and `total`. The order list also has `today`, the company's day.
 - The OpenAPI document and an API page are available in Development.
 - Excel export is limited to 10,000 rows. Above that, return 400 with a message that asks the user to narrow the filters. No single field is wrong, so there is no `errors` list. The orders are counted first and not loaded.
 
@@ -437,7 +452,7 @@ There is no coverage target. Every rule in this document has a test.
 
 ## 11. Phases
 
-Phases 0 to 9b are done. 9c is planned. Each one left `main` working. The larger ones have two pull requests.
+Phases 0 to 9c-1 are done. 9c-2 is planned. Each one left `main` working. The larger ones have two pull requests.
 
 | Phase | Result |
 |---|---|
@@ -452,7 +467,8 @@ Phases 0 to 9b are done. 9c is planned. Each one left `main` working. The larger
 | 8. Browser demo | Browser demo with a smoke test, full README, check for a public repository |
 | 9a. New look | Design tokens, the font Inter, icons, logo, sidebar with a phone menu, login page, and the shared parts: buttons, cards, status labels, tables, form fields and dialogs |
 | 9b. Dashboard | Number cards, charts and a "Needs attention" list, a due date filter for the list, and a phone bar that stays at the top |
-| 9c. Other pages (planned) | Progress steps and a history timeline on the order page, initials and clearer due dates in the list, bars in the monthly report, loading placeholders, empty pages, dark mode and a new README screenshot |
+| 9c-1. Other pages | Progress steps and two columns on the order page, icons in the history, initials and clearer due dates in the list, one control for the month and bars in the monthly report, loading placeholders and empty pages |
+| 9c-2. Dark mode (planned) | Dark mode and a new README screenshot |
 
 ### Done means
 
