@@ -1,0 +1,189 @@
+:host {
+  display: block;
+}
+
+ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Every step but the last takes the same share, so the line to the next one has room. */
+li {
+  position: relative;
+  flex: 1 1 0;
+  padding-right: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+li:last-child {
+  flex: 0 0 auto;
+  padding-right: 0;
+}
+
+/* The line to the next step. It is teal up to the step where the order is. */
+li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: 36px;
+  right: var(--space-2);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-border);
+}
+
+li.done:not(:last-child)::after {
+  background: var(--color-primary);
+}
+
+.marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: var(--space-1);
+  border: 2px solid var(--color-border-strong);
+  border-radius: 50%;
+  font: var(--type-label);
+}
+
+.marker app-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.done .marker {
+  border-color: var(--color-primary-soft);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+}
+
+.current .marker {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.waiting .marker {
+  border-color: var(--color-on-warning-soft);
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+}
+
+.name,
+.date,
+.note {
+  display: block;
+  width: fit-content;
+  white-space: nowrap;
+}
+
+.name {
+  font: var(--type-label);
+}
+
+.done .name,
+.current .name {
+  color: var(--color-text);
+}
+
+.current .name {
+  font: var(--type-strong);
+}
+
+.date {
+  font: var(--type-small);
+}
+
+.note {
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: var(--radius-label);
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+  font: var(--type-label);
+}
+
+.short {
+  display: none;
+}
+
+p {
+  margin: 0;
+}
+
+.short p {
+  color: var(--color-text-muted);
+}
+
+.short strong {
+  color: var(--color-text);
+  font: var(--type-strong);
+}
+
+.bar {
+  height: 6px;
+  margin-top: var(--space-2);
+  border-radius: 3px;
+  background: var(--color-chart-track);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--color-primary);
+}
+
+.short.waiting .bar i {
+  background: var(--color-chart-waiting);
+}
+
+@media (max-width: 599.98px) {
+  ol {
+    display: none;
+  }
+
+  .short {
+    display: block;
+  }
+}
+
+.cancelled {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-quiet);
+}
+
+.when {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-strong);
+}
+
+.when app-icon {
+  color: var(--color-text-muted);
+}
+
+.comment {
+  margin-top: var(--space-1);
+  padding-left: 28px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* High contrast has no backgrounds. The bar and the box keep an edge. */
+@media (forced-colors: active) {
+  .bar,
+  .cancelled {
+    border: 1px solid CanvasText;
+  }
+
+  .bar i {
+    background: Highlight;
+  }
+}
