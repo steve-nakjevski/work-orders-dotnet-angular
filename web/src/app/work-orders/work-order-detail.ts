@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, Injector, signal, Type } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
+import { MatButtonAppearance, MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -42,8 +42,19 @@ const buttonNames = new Map<string, string>([
   ...Object.entries(statusButtons),
 ]);
 
+/** The step that moves an order forward is the filled button. Cancel is the quiet one. */
+const buttonLooks = new Map<string, MatButtonAppearance>([
+  ['assign', 'filled'],
+  ['start', 'filled'],
+  ['resume', 'filled'],
+  ['complete', 'filled'],
+  ['close', 'filled'],
+  ['cancel', 'text'],
+]);
+
 interface ActionButton extends AllowedAction {
   name: string;
+  look: MatButtonAppearance;
 }
 
 /**
@@ -90,7 +101,8 @@ export class WorkOrderDetail {
   protected readonly buttons = computed<ActionButton[]>(() =>
     (this.changes.order()?.allowedActions ?? []).flatMap((allowed) => {
       const name = buttonNames.get(allowed.action);
-      return name ? [{ ...allowed, name }] : [];
+      const look = buttonLooks.get(allowed.action) ?? 'outlined';
+      return name ? [{ ...allowed, name, look }] : [];
     }),
   );
 
