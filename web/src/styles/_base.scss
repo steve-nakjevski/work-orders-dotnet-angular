@@ -106,6 +106,15 @@ input[type='date'].mat-mdc-input-element {
   padding-right: var(--space-4);
 }
 
+/* Next to the sidebar a window of 1280 px leaves the table 966 px. The columns stand closer
+   there, so all of them fit. */
+@media (max-width: 1439.98px) {
+  .table th,
+  .table td {
+    padding-inline: var(--space-2);
+  }
+}
+
 .table thead th {
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface-quiet);
@@ -161,6 +170,13 @@ mat-paginator {
   color: var(--color-on-danger-soft);
   font: var(--type-label);
   white-space: nowrap;
+}
+
+/* In a table the mark stands under its date, so the column is as narrow as a date. */
+.table .overdue {
+  display: block;
+  width: fit-content;
+  margin: 2px 0 0;
 }
 
 /* Loading, empty and error states of a page. */
