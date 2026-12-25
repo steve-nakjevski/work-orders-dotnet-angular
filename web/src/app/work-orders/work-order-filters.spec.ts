@@ -81,7 +81,8 @@ describe('WorkOrderFilters', () => {
         paged([order()]),
         `/work-orders?status=new&status=assigned&priority=urgent&technicianId=${TIMO}` +
           '&overdue=true&createdFrom=2026-03-01&createdTo=2026-03-31' +
-          '&completedFrom=2026-04-01&completedTo=2026-04-30&search=pump',
+          '&completedFrom=2026-04-01&completedTo=2026-04-30' +
+          '&dueFrom=2026-05-04&dueTo=2026-05-10&search=pump',
       );
 
       expect(await valueOf('Status')).toBe('New, Assigned');
@@ -92,6 +93,8 @@ describe('WorkOrderFilters', () => {
       expect(list.input('Created to').value).toBe('2026-03-31');
       expect(list.input('Completed from').value).toBe('2026-04-01');
       expect(list.input('Completed to').value).toBe('2026-04-30');
+      expect(list.input('Due from').value).toBe('2026-05-04');
+      expect(list.input('Due to').value).toBe('2026-05-10');
       expect(list.input('Search').value).toBe('pump');
     });
 
@@ -166,6 +169,8 @@ describe('WorkOrderFilters', () => {
       ['Created to', 'createdTo'],
       ['Completed from', 'completedFrom'],
       ['Completed to', 'completedTo'],
+      ['Due from', 'dueFrom'],
+      ['Due to', 'dueTo'],
     ])('writes the date "%s" to the address', async (label, name) => {
       list = await ListPage.show(paged([order()]), '/work-orders?page=2');
 
@@ -209,19 +214,33 @@ describe('WorkOrderFilters', () => {
   describe('More filters', () => {
     const more = () => list.root.querySelector('form details') as HTMLDetailsElement;
 
-    it('holds the four date filters and starts closed', async () => {
+    it('holds the six date filters and starts closed', async () => {
       list = await ListPage.show(paged([order()]), '/work-orders?status=new');
 
+      const labels = Array.from(more().querySelectorAll('label')).map((label) =>
+        label.textContent?.trim(),
+      );
       expect(more().querySelector('summary')?.textContent?.trim()).toBe('More filters');
-      expect(more().querySelectorAll('input[type="date"]')).toHaveLength(4);
+      expect(labels).toEqual([
+        'Created from',
+        'Created to',
+        'Completed from',
+        'Completed to',
+        'Due from',
+        'Due to',
+      ]);
+      expect(more().querySelectorAll('input[type="date"]')).toHaveLength(6);
       expect(more().open).toBe(false);
     });
 
-    it('starts open when the address has a date', async () => {
-      list = await ListPage.show(paged([order()]), '/work-orders?completedTo=2026-04-30');
+    it.each(['completedTo=2026-04-30', 'dueFrom=2026-05-04', 'dueTo=2026-05-10'])(
+      'starts open when the address has the date %s',
+      async (date) => {
+        list = await ListPage.show(paged([order()]), `/work-orders?${date}`);
 
-      expect(more().open).toBe(true);
-    });
+        expect(more().open).toBe(true);
+      },
+    );
   });
 
   describe('Clear filters', () => {
@@ -252,8 +271,8 @@ describe('WorkOrderFilters', () => {
     it('takes all filters away and keeps the sort and the page size', async () => {
       list = await ListPage.show(
         paged([order()]),
-        `/work-orders?status=new&customerId=${BAKERY}&overdue=true&search=pump` +
-          '&sort=dueDate&page=2&pageSize=50',
+        `/work-orders?status=new&customerId=${BAKERY}&overdue=true&dueTo=2026-05-10` +
+          '&search=pump&sort=dueDate&page=2&pageSize=50',
       );
 
       list.button('Clear filters').click();
@@ -262,6 +281,7 @@ describe('WorkOrderFilters', () => {
       expect(router.url).toBe('/work-orders?sort=dueDate&pageSize=50');
       expect(await valueOf('Status')).toBe('');
       expect(await (await overdue()).isChecked()).toBe(false);
+      expect(list.input('Due to').value).toBe('');
       expect(list.input('Search').value).toBe('');
       expect(isOff()).toBe(true);
     });
@@ -272,6 +292,15 @@ describe('WorkOrderFilters', () => {
       list = await ListPage.show(paged([order()]), '/work-orders?status=new&overdue=true&page=2');
 
       expect(summary()).toBe('Filters (2 active)');
+    });
+
+    it('counts the two ends of a date filter one each', async () => {
+      list = await ListPage.show(
+        paged([order()]),
+        '/work-orders?status=new&status=assigned&dueFrom=2026-05-04&dueTo=2026-05-10',
+      );
+
+      expect(summary()).toBe('Filters (3 active)');
     });
 
     it('has no count when none is set', async () => {

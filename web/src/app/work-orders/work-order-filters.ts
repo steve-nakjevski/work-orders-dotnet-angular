@@ -97,6 +97,8 @@ export class WorkOrderFilters {
     { name: 'createdTo', label: 'Created to' },
     { name: 'completedFrom', label: 'Completed from' },
     { name: 'completedTo', label: 'Completed to' },
+    { name: 'dueFrom', label: 'Due from' },
+    { name: 'dueTo', label: 'Due to' },
   ] as const;
 
   protected readonly form = this.builder.group({
@@ -108,6 +110,8 @@ export class WorkOrderFilters {
     createdTo: ['', dayOrEmpty],
     completedFrom: ['', dayOrEmpty],
     completedTo: ['', dayOrEmpty],
+    dueFrom: ['', dayOrEmpty],
+    dueTo: ['', dayOrEmpty],
   });
   protected readonly search = this.builder.control('');
   protected readonly customerText = new FormControl<string | Customer>('', { nonNullable: true });
