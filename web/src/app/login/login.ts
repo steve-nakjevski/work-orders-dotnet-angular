@@ -7,12 +7,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ApiError, apiErrorOf } from '../core/api-error';
 import { safeReturnUrl } from '../core/return-url';
 import { Session } from '../core/session';
+import { Entry } from '../layout/entry';
 
 type Field = 'email' | 'password';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [Entry, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })

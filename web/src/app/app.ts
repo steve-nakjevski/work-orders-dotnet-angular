@@ -3,9 +3,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterOutlet } from '@angular/router';
 import { safeReturnUrl } from './core/return-url';
 import { Session } from './core/session';
+import { Entry } from './layout/entry';
 
 @Component({
-  imports: [MatButtonModule, RouterOutlet],
+  imports: [Entry, MatButtonModule, RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

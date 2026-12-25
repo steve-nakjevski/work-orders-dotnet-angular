@@ -1,13 +1,15 @@
 @switch (session.state()) {
   @case ('starting') {
-    <p class="start" role="status">Loading...</p>
+    <app-entry>
+      <p role="status">Loading...</p>
+    </app-entry>
   }
   @case ('unreachable') {
-    <main class="start">
-      <h1>Repair Shop</h1>
+    <app-entry>
+      <h1>No connection</h1>
       <p role="alert">The server can not be reached. Check your connection.</p>
       <button matButton="filled" type="button" (click)="retry()">Retry</button>
-    </main>
+    </app-entry>
   }
   @default {
     <router-outlet />
