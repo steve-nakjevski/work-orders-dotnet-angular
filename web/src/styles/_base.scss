@@ -57,6 +57,17 @@ input[type='date'].mat-mdc-input-element {
   line-height: 24px;
 }
 
+/* Words that a sighted reader doesn't need, for a screen reader only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* The page is grey. What the user reads or fills in sits on a white card. */
 .surface {
   box-sizing: border-box;
