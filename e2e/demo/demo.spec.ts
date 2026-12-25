@@ -98,7 +98,7 @@ test('the banner covers nothing on a phone', async ({ page }) => {
   for (const name of ['Dashboard', 'Work orders', 'Customers', 'Monthly report']) {
     await page.getByRole('button', { name: 'Menu' }).click();
     await page.getByRole('link', { name, exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 
     const above = (await page.getByText(banner).boundingBox())!;
     const app = (await page.locator('app-root header').boundingBox())!;
