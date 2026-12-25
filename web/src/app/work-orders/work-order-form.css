@@ -1,8 +1,9 @@
 form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: 640px;
+  gap: var(--space-2);
+  max-width: var(--width-form);
+  padding: var(--space-5);
 }
 
 p {
@@ -12,31 +13,31 @@ p {
 :host > button,
 :host > a {
   display: inline-block;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .customer {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
 }
 
 .customer .quiet:first-child {
   display: block;
-  font: var(--mat-sys-label-medium);
+  font: var(--type-label);
 }
 
 .pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px 16px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .note {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .buttons {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }

@@ -7,8 +7,8 @@ ol {
 /* The line on the left ties the entries together as a timeline. */
 li {
   position: relative;
-  padding: 0 0 16px 20px;
-  border-left: 2px solid var(--mat-sys-outline-variant);
+  padding: 0 0 var(--space-4) 20px;
+  border-left: 2px solid var(--color-border);
 }
 
 li:last-child {
@@ -23,7 +23,7 @@ li::before {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--mat-sys-primary);
+  background: var(--color-primary);
 }
 
 p {
@@ -31,11 +31,11 @@ p {
 }
 
 app-status-label {
-  margin-left: 4px;
+  margin-left: var(--space-1);
 }
 
 .comment {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   overflow-wrap: anywhere;
   white-space: pre-line;
 }

@@ -33,11 +33,7 @@ import { OrderChanges } from './order-changes';
   `,
   styles: `
     .problem {
-      margin-top: 12px;
-      padding: 8px 12px;
-      border-radius: 4px;
-      background: var(--mat-sys-error-container);
-      color: var(--mat-sys-on-error-container);
+      margin: var(--space-3) 0 0;
     }
 
     p {
@@ -45,11 +41,11 @@ import { OrderChanges } from './order-changes';
     }
 
     p + p {
-      margin-top: 4px;
+      margin-top: var(--space-1);
     }
 
     button {
-      margin-top: 8px;
+      margin-top: var(--space-2);
     }
   `,
 })
