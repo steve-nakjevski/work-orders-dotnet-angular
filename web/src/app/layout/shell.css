@@ -59,7 +59,7 @@ app-logo {
   display: none;
 }
 
-/* The bar no longer scrolls away, so a low screen scrolls the menu to reach Log out. */
+/* The bar stays at the top, so on a low screen the menu scrolls by itself to reach Log out. */
 .open .menu {
   position: absolute;
   inset: 100% 0 auto;
