@@ -15,7 +15,7 @@ for (const role of ['manager', 'technician'] as Role[]) {
       if (count > 0) {
         await expect(page.getByText(new RegExp(`^\\s*1 – \\d+ of ${count}\\s*$`))).toBeVisible();
       } else {
-        await expect(page.locator('mat-paginator')).toHaveCount(0);
+        await expect(page.getByText('No work orders match these filters.')).toBeVisible();
       }
     });
   }

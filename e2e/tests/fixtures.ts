@@ -22,7 +22,10 @@ export interface Order {
   title: string;
 }
 
-/** Makes the data a test needs, over the API as the manager. No test reads the sample orders. */
+/**
+ * Makes the data a test needs, over the API as the manager. The orders have no due date, because the
+ * dashboard test counts the sample orders that have one.
+ */
 export class Shop {
   constructor(private readonly api: APIRequestContext) {}
 
