@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node run.mjs"
+    "test": "node run.mjs",
+    "demo": "node demo/run.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"

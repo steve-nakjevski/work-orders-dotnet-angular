@@ -12,7 +12,7 @@ public sealed class ArchitectureTests
     [InlineData("WorkOrders.Api", "WorkOrders.Application", "WorkOrders.Infrastructure")]
     public void Project_references_only_the_projects_it_is_allowed_to(string project, params string[] allowed)
     {
-        var projectFile = XDocument.Load(Path.Combine(FindRepositoryRoot(), "src", project, $"{project}.csproj"));
+        var projectFile = XDocument.Load(Path.Combine(Repository.FindRoot(), "src", project, $"{project}.csproj"));
 
         // Project files use backslashes, which Path does not split on Linux.
         var referenced = projectFile.Descendants()
@@ -51,16 +51,4 @@ public sealed class ArchitectureTests
 
     private static bool BelongsTo(string assembly, string library) =>
         assembly == library || assembly.StartsWith(library + ".", StringComparison.Ordinal);
-
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "WorkOrders.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName
-            ?? throw new InvalidOperationException("WorkOrders.slnx was not found above the test folder.");
-    }
 }

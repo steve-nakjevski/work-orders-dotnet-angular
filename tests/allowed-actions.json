@@ -1,0 +1,33 @@
+{
+  "commentRequired": ["waitForParts", "reopen", "cancel"],
+  "allowed": {
+    "new": {
+      "manager": ["edit", "changeCustomer", "assign", "cancel", "addNote"],
+      "assignedTechnician": []
+    },
+    "assigned": {
+      "manager": ["edit", "reassign", "unassign", "start", "cancel", "addNote"],
+      "assignedTechnician": ["start", "addNote"]
+    },
+    "inProgress": {
+      "manager": ["edit", "reassign", "waitForParts", "complete", "cancel", "addNote", "editLines"],
+      "assignedTechnician": ["waitForParts", "complete", "addNote", "editLines"]
+    },
+    "waitingForParts": {
+      "manager": ["edit", "reassign", "resume", "cancel", "addNote", "editLines"],
+      "assignedTechnician": ["resume", "addNote", "editLines"]
+    },
+    "completed": {
+      "manager": ["edit", "reopen", "close", "addNote", "editLines"],
+      "assignedTechnician": ["addNote"]
+    },
+    "closed": {
+      "manager": [],
+      "assignedTechnician": []
+    },
+    "cancelled": {
+      "manager": [],
+      "assignedTechnician": []
+    }
+  }
+}

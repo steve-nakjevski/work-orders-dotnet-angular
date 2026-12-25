@@ -8,7 +8,8 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom, map } from 'rxjs';
+import { map } from 'rxjs';
+import { ExportButton } from './export-button';
 import {
   countActive,
   Direction,
@@ -17,9 +18,7 @@ import {
   SortField,
   toParams,
 } from './list-filters';
-import { apiErrorOfFile } from '../core/api-error';
 import { Paged } from '../core/paged.model';
-import { saveFile } from '../core/save-file';
 import { PAGE_SIZES } from '../core/paging';
 import { Session } from '../core/session';
 import { ListAddress } from '../core/list-address';
@@ -58,6 +57,7 @@ const SORT_CHOICES: SortChoice[] = [
   selector: 'app-work-order-list',
   imports: [
     DatePipe,
+    ExportButton,
     MatButtonModule,
     MatFormFieldModule,
     MatPaginatorModule,
@@ -126,7 +126,6 @@ export class WorkOrderList {
 
   protected readonly pageSizes = PAGE_SIZES;
 
-  protected readonly exporting = signal(false);
   protected readonly exportProblem = signal<string | null>(null);
 
   constructor() {
@@ -153,33 +152,6 @@ export class WorkOrderList {
     const next = { ...now, page: 1, ...change };
     const moreTyping = now.search !== '' && next.search !== '' && next.search !== now.search;
     void this.router.navigate([], { queryParams: toParams(next), replaceUrl: moreTyping });
-  }
-
-  /**
-   * Exports what the filters on the screen show, on all pages. A click while one export runs does
-   * nothing. A refused export shows a message, and no file is saved.
-   */
-  protected async export(): Promise<void> {
-    if (this.exporting()) {
-      return;
-    }
-
-    this.exporting.set(true);
-    this.exportProblem.set(null);
-
-    try {
-      const file = await firstValueFrom(this.api.export(this.filters()));
-      saveFile(file.content, file.name);
-    } catch (caught) {
-      const error = await apiErrorOfFile(caught);
-      // After a 401 the login page opens, and it says that the login has ended.
-      if (error.status !== 401) {
-        const tooLong = error.status === 400 ? error.message : null;
-        this.exportProblem.set(tooLong ?? 'The export did not work. Try again.');
-      }
-    } finally {
-      this.exporting.set(false);
-    }
   }
 
   /** The names of the sorted columns are the names the API sorts by. */

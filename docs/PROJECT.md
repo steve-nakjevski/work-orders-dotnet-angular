@@ -144,7 +144,7 @@ The limits are constants in Domain. Request validation uses them. The database r
 
 The app is called "Repair Shop" in the header, on the login page and in the page titles. The menu item and the list page are called "Work orders".
 
-**Login.** Email and password. The browser demo also has two buttons: "Enter as manager" and "Enter as technician".
+**Login.** Email and password. The browser demo has two buttons in their place: "Enter as manager" and "Enter as technician".
 
 **Dashboard.** Open orders by status, overdue, completed this month. There is no separate number for orders without a technician: a New order never has one, and every other open order has one, so New is that number. Each number opens the matching filtered list. "Completed this month" opens the list with the completed from and to filters.
 - It is the start page and the first item in the menu. A page that was asked for before the login still wins after it.
@@ -373,11 +373,14 @@ Api  ->  Application  ->  Domain
 The browser demo is the Angular app with sample data in the browser. It has no backend. It is not the same thing as the Demo environment, which runs the full app.
 
 - A separate Angular build configuration named `demo` replaces the HTTP layer with an in-memory version of `/api`. None of this code is in the normal build.
-- It needs a small copy of the status rules. This is the only allowed copy, and the file says so at the top.
+- It needs a small copy of the status rules. This is the only allowed copy, and the file says so at the top. `tests/allowed-actions.json` lists status, role and allowed actions, and a .NET test and an Angular test check their rules against it.
+- The answers are the same as from the real API, also the errors.
+- The sample data is written by the real seeder. The dates move with today.
 - Changes disappear on refresh. A banner says: "Demo with sample data. Changes are not saved."
 - Excel export is disabled, with a note that it works in the full version.
-- Output is static files that can be hosted anywhere.
-- One small smoke test covers it: a Playwright test against the demo build.
+- Output is static files that work in any folder, also after a reload of a page address. It sends nothing to any server.
+- A small Playwright smoke test runs the built files from a subfolder.
+- A workflow publishes it to GitHub Pages. It is started by hand only.
 
 ## 9. Sample data
 
@@ -395,7 +398,7 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 | Report tests | Month borders in the company time zone, reopened orders, several lines per order, technicians with no orders |
 | Angular unit tests | Filters to URL and back, form validation, error states |
 | Playwright | Against the real app with the real API and database. Manager creates and assigns an order. Technician starts and completes it. Manager closes it. Technician can't open another technician's order. The Excel file downloads. A page opens from its address. Every test makes its own order, and any error in the browser console fails it. |
-| Browser demo smoke test | The demo build opens and shows the work order list |
+| Browser demo smoke test | The demo build runs from a subfolder. The manager sees the list and assigns an order, and the technician sees it. The normal build has none of the demo code. |
 
 There is no coverage target. Every rule in this document has a test.
 
