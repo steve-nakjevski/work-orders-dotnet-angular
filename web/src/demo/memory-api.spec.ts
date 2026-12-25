@@ -1081,6 +1081,32 @@ describe('MemoryApi', () => {
     });
   });
 
+  // One week from Monday to Sunday that starts a month, and a month that starts on a Friday.
+  it.each([
+    '2026-06-01',
+    '2026-06-02',
+    '2026-06-03',
+    '2026-06-04',
+    '2026-06-05',
+    '2026-06-06',
+    '2026-06-07',
+    '2027-01-01',
+    '2027-01-02',
+    '2027-01-03',
+  ])('has a dashboard that looks like a working company on %s', (today) => {
+    start(`${today}T08:30:00+02:00`);
+    enter(MANAGER);
+
+    const { completedPerWeek, open, overdue } = get<DashboardNumbers>('/dashboard');
+    const finishedWeeks = completedPerWeek.slice(0, -1).map(({ count }) => count);
+    const allOpen = open.reduce((sum, { count }) => sum + count, 0);
+
+    expect(Math.min(...finishedWeeks), 'the emptiest week before this one').toBeGreaterThan(0);
+    expect(finishedWeeks.at(-1), 'the week before this one').toBeGreaterThan(1);
+    expect(overdue / allOpen, 'the overdue part').toBeGreaterThan(0.15);
+    expect(overdue / allOpen, 'the overdue part').toBeLessThan(0.35);
+  });
+
   // The days around the changes of the clock, a leap day and the turn of a year.
   describe.each(['2027-03-28', '2028-02-29', '2026-10-25', '2027-01-01', '2030-07-09'])(
     'on %s',
