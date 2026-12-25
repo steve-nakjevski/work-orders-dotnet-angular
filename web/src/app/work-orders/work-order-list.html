@@ -44,7 +44,7 @@
       </mat-form-field>
 
       <div [class.loading]="orders.isLoading()" [attr.aria-busy]="orders.isLoading()">
-        <app-work-order-cards [orders]="result.items" />
+        <app-work-order-cards [orders]="result.items" [today]="result.today" />
       </div>
     } @else {
       <div
@@ -80,12 +80,12 @@
                 <td class="nowrap">
                   <a [routerLink]="['/work-orders', order.id]">{{ order.number }}</a>
                 </td>
-                <td>{{ order.title }}</td>
+                <td class="title">{{ order.title }}</td>
                 <td>{{ order.customerName }}</td>
                 @if (isManager()) {
                   <td class="nowrap">
-                    @if (order.technicianName) {
-                      {{ order.technicianName }}
+                    @if (order.technicianName; as name) {
+                      <app-technician-name [name]="name" />
                     } @else {
                       <span class="quiet">Not assigned</span>
                     }
@@ -96,12 +96,10 @@
                 </td>
                 <td><app-status-label [status]="order.status" /></td>
                 <td class="nowrap">
-                  {{ order.dueDate | date: 'mediumDate' }}
-                  @if (order.isOverdue) {
-                    <span class="overdue">Overdue</span>
-                  }
+                  {{ order.dueDate | shortDate: result.today }}
+                  <app-due-mark [order]="order" [today]="result.today" />
                 </td>
-                <td class="nowrap">{{ order.createdAt | date: 'mediumDate' }}</td>
+                <td class="nowrap">{{ order.createdAt | shortDate: result.today }}</td>
               </tr>
             }
           </tbody>

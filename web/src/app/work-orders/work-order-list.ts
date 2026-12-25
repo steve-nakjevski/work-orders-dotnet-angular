@@ -1,5 +1,4 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,14 +18,16 @@ import {
   toParams,
 } from './list-filters';
 import { Icon } from '../core/icon';
-import { Paged } from '../core/paged.model';
 import { PAGE_SIZES } from '../core/paging';
 import { Session } from '../core/session';
+import { ShortDate } from '../core/short-date';
 import { ListAddress } from '../core/list-address';
+import { DueMark } from './due-mark';
 import { StatusLabel } from './status-label';
+import { TechnicianName } from './technician-name';
 import { WorkOrderCards } from './work-order-cards';
 import { WorkOrderFilters } from './work-order-filters';
-import { priorityNames, WorkOrderListItem } from './work-order.model';
+import { priorityNames, WorkOrderListResult } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
 
 /** Under this width the eight columns of the table get too narrow to read next to the sidebar. */
@@ -57,7 +58,7 @@ const SORT_CHOICES: SortChoice[] = [
 @Component({
   selector: 'app-work-order-list',
   imports: [
-    DatePipe,
+    DueMark,
     ExportButton,
     Icon,
     MatButtonModule,
@@ -66,7 +67,9 @@ const SORT_CHOICES: SortChoice[] = [
     MatSelectModule,
     MatSortModule,
     RouterLink,
+    ShortDate,
     StatusLabel,
+    TechnicianName,
     WorkOrderCards,
     WorkOrderFilters,
   ],
@@ -119,8 +122,8 @@ export class WorkOrderList {
 
   /** The last answer stays on the screen while the next one loads, so the table doesn't blink. */
   protected readonly shown = linkedSignal<
-    Paged<WorkOrderListItem> | undefined,
-    Paged<WorkOrderListItem> | undefined
+    WorkOrderListResult | undefined,
+    WorkOrderListResult | undefined
   >({
     source: () => (this.orders.hasValue() ? this.orders.value() : undefined),
     computation: (loaded, previous) => loaded ?? previous?.value,
@@ -170,7 +173,7 @@ export class WorkOrderList {
     this.apply(sizeChanged ? { pageSize: event.pageSize } : { page: event.pageIndex + 1 });
   }
 
-  protected lastPage(result: Paged<WorkOrderListItem>): number {
+  protected lastPage(result: WorkOrderListResult): number {
     return Math.ceil(result.total / result.pageSize);
   }
 }

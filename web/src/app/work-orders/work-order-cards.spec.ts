@@ -25,7 +25,10 @@ describe('WorkOrderList on a narrow screen', () => {
 
   it('shows each order as a card with the data of a row', async () => {
     list = await ListPage.show(
-      paged([order({ isOverdue: true }), order({ id: 'b', number: 'WO-000124' })]),
+      paged([
+        order({ dueDate: '2026-03-17', isOverdue: true }),
+        order({ id: 'b', number: 'WO-000124' }),
+      ]),
     );
 
     expect(list.root.querySelector('table')).toBeNull();
@@ -37,15 +40,28 @@ describe('WorkOrderList on a narrow screen', () => {
       'Customer',
       'Bakery Sommer',
       'Technician',
-      'Timo Berg',
+      'TBTimo Berg',
       'Priority',
       'High',
       'Due date',
-      'Mar 29, 2026 Overdue',
+      'Mar 17 3 days late',
       'Created',
-      'Mar 10, 2026',
+      'Mar 10',
     ]);
-    expect(list.cards()[1]).toContain('Mar 29, 2026');
+    expect(list.cards()[1]).toContain('Mar 29');
+  });
+
+  it('says in amber that an order is due tomorrow', async () => {
+    list = await ListPage.show(paged([order({ dueDate: '2026-03-21', isDueSoon: true })]));
+
+    expect(list.cards()[0]).toContain('Mar 21 Due tomorrow');
+    expect(list.root.querySelector('.cards .due-soon')?.textContent).toBe('Due tomorrow');
+  });
+
+  it('shows the year of a date that is not in the year of the server', async () => {
+    list = await ListPage.show(paged([order({ dueDate: '2027-01-05' })]));
+
+    expect(list.cards()[0]).toContain('Jan 5, 2027');
   });
 
   it('links the number of a card to the details of the order', async () => {
