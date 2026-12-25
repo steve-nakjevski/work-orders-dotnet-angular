@@ -115,6 +115,28 @@ public sealed class WorkOrderExportTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task The_due_filter_gives_the_orders_due_from_the_first_to_the_last_day()
+    {
+        var shop = await Shop.OpenAsync(fixture);
+        var first = shop.Order(dueDate: new DateOnly(2026, 5, 2));
+        var last = shop.Order(dueDate: new DateOnly(2026, 5, 3));
+        await shop.SaveAsync(
+            shop.Order(dueDate: new DateOnly(2026, 5, 1)),
+            first,
+            last,
+            shop.Order(dueDate: new DateOnly(2026, 5, 4)),
+            shop.Order(dueDate: null));
+        using var client = await shop.ManagerClientAsync();
+
+        using var book = await ExportAsync(
+            client, Export(shop) + "&dueFrom=2026-05-02&dueTo=2026-05-03&sort=dueDate&direction=asc");
+
+        Assert.Equal(
+            new[] { first, last }.Select(order => $"WO-{order.Number:D6}"),
+            Rows(book).Select(row => row.Cell(Number).GetString()));
+    }
+
+    [Fact]
     public async Task Without_matching_orders_the_file_has_only_the_header_row()
     {
         var shop = await Shop.OpenAsync(fixture);
