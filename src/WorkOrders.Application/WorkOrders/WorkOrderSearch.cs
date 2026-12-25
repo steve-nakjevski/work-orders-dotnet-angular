@@ -75,6 +75,17 @@ public sealed class WorkOrderSearch(IAppDbContext db, ICurrentUser user, Company
             orders = orders.Where(order => order.CompletedAt < end);
         }
 
+        // A due date is a day without a time, so it is compared as it is. An order without one never matches.
+        if (query.DueFrom is { } dueFrom)
+        {
+            orders = orders.Where(order => order.DueDate >= dueFrom);
+        }
+
+        if (query.DueTo is { } dueTo)
+        {
+            orders = orders.Where(order => order.DueDate <= dueTo);
+        }
+
         if (Rules.TrimToNull(query.Search) is { } search)
         {
             // Lower case on both sides, because the search doesn't care about case.

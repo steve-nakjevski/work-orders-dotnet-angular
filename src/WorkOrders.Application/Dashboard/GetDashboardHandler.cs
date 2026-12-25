@@ -19,7 +19,7 @@ public sealed class GetDashboardHandler(WorkOrderSearch search, CompanyTime comp
     ];
 
     private static readonly WorkOrderListQuery NoFilter =
-        new(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        new(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     public async Task<DashboardResponse> HandleAsync(CancellationToken cancellationToken)
     {

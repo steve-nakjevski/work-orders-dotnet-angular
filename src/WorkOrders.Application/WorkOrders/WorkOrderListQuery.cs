@@ -18,7 +18,8 @@ public enum SortDirection
 }
 
 /// <summary>
-/// The query string of the work order list. The date filters are days at the company and include both ends.
+/// The query string of the work order list. The date filters include both ends. Created and completed
+/// are days at the company, a due date is compared as it is.
 /// Status, priority, sort and direction are names like "waitingForParts", written as in the JSON.
 /// </summary>
 public sealed record WorkOrderListQuery(
@@ -31,6 +32,8 @@ public sealed record WorkOrderListQuery(
     DateOnly? CreatedTo,
     DateOnly? CompletedFrom,
     DateOnly? CompletedTo,
+    DateOnly? DueFrom,
+    DateOnly? DueTo,
     string? Search,
     string? Sort,
     string? Direction,
@@ -46,6 +49,8 @@ public sealed record WorkOrderListQuery(
             .Day("createdTo", CreatedTo)
             .Day("completedFrom", CompletedFrom)
             .Day("completedTo", CompletedTo)
+            .Day("dueFrom", DueFrom)
+            .Day("dueTo", DueTo)
             .Optional("search", Search, Limits.SearchMax)
             .Choice<WorkOrderSort>("sort", Sort)
             .Choice<SortDirection>("direction", Direction)
