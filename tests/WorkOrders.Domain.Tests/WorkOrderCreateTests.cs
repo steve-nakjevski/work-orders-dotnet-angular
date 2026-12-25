@@ -101,4 +101,13 @@ public sealed class WorkOrderCreateTests
 
         Assert.False(order.IsOverdue(DueDate.AddYears(1)));
     }
+
+    [Theory]
+    [InlineData("2026-03-19", true)]
+    [InlineData("2026-03-20", true)]
+    [InlineData("2026-03-21", false)]
+    public void An_order_was_on_time_when_it_was_completed_by_its_due_date(string completedOn, bool onTime)
+    {
+        Assert.Equal(onTime, WorkOrder.WasOnTime(DueDate, DateOnly.Parse(completedOn)));
+    }
 }

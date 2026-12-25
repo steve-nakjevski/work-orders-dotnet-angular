@@ -113,6 +113,10 @@ public sealed class WorkOrder
                 || order.Status == WaitingForParts)
             && order.DueDate < today;
 
+    /// <summary>An order completed on its due date was on time. The monthly report counts late orders the same way.</summary>
+    /// <param name="completedOn">The day of completion in the company time zone.</param>
+    public static bool WasOnTime(DateOnly dueDate, DateOnly completedOn) => completedOn <= dueDate;
+
     /// <summary>
     /// The actions this user can ask for now. It asks <see cref="Permit"/> about each one,
     /// so the list and the methods can't disagree.
