@@ -69,9 +69,10 @@ input[type='date'].mat-mdc-input-element {
 }
 
 /* The colon in the name of a chart link, only for a screen reader. It stays in the line, or the
-   browser puts a space before it. */
+   browser puts a space before it. Without the line height it makes the line higher. */
 .colon {
   font-size: 0;
+  line-height: 0;
 }
 
 /* The page is grey. What the user reads or fills in sits on a white card. */

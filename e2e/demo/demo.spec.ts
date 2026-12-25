@@ -238,6 +238,18 @@ test('the links of the charts are called what their text says', async ({ page })
   }
 });
 
+test('the name of a technician is on one line with the number', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as manager' }).click();
+
+  const row = page.locator('app-technician-bars').getByRole('listitem').first();
+  await expect(row).toBeVisible();
+  const name = (await row.locator('.name').boundingBox())!;
+  const count = (await row.locator('.count').boundingBox())!;
+  expect(name.y).toBeCloseTo(count.y, 0);
+  expect(name.height).toBeCloseTo(count.height, 0);
+});
+
 test('the numbers and the charts fit the window of a laptop', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./');
