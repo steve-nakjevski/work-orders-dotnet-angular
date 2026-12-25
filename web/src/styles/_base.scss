@@ -7,9 +7,10 @@
   src: url('../assets/fonts/InterVariable.woff2') format('woff2');
 }
 
-html,
+/* At least one screen high, never exactly one. A sticky row lets go at the end of its parent, and
+   the banner of the demo sticks in the body. */
 body {
-  height: 100%;
+  min-height: 100dvh;
 }
 
 /* The bar of a phone stays at the top. A field or a link that gets the focus is scrolled to

@@ -136,3 +136,32 @@ test('the bar of a phone stays at the top and hides no focus', async ({ page }) 
   expect(above.y, 'the bar after the focus moved').toBe(0);
   expect(focused.y, 'the link with the focus').toBeGreaterThanOrEqual(above.height);
 });
+
+test('the banner stays above the sidebar at the end of a long page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as manager' }).click();
+  await page.getByRole('link', { name: 'Work orders' }).click();
+  await expect(page.getByText('1 – 25 of 300')).toBeVisible();
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+
+  const above = (await page.getByText(banner).boundingBox())!;
+  const sidebar = (await page.locator('app-shell > header').boundingBox())!;
+  expect(above.y, 'the banner').toBe(0);
+  expect(sidebar.y, 'the sidebar').toBe(above.height);
+  expect(sidebar.height, 'the sidebar').toBe(720 - above.height);
+});
+
+test('the login page fills the screen below the banner', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('./');
+  await expect(page.getByRole('button', { name: 'Enter as manager' })).toBeVisible();
+
+  const above = (await page.getByText(banner).boundingBox())!;
+  const frame = (await page.locator('app-entry').boundingBox())!;
+  const form = (await page.locator('app-entry main').boundingBox())!;
+  expect(frame.y, 'the page').toBe(above.height);
+  expect(frame.height, 'the page').toBe(720 - above.height);
+  expect(form.y + form.height / 2, 'the middle of the form').toBeCloseTo(360 + above.height / 2, 0);
+});
