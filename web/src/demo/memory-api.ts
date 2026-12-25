@@ -12,10 +12,9 @@ import {
   PRIORITIES,
   STATUSES,
   StatusAction,
-  WorkOrderStatus,
 } from '../app/work-orders/work-order.model';
 import { Checks, trimToNull } from './checks';
-import { addDays, dayOf, firstDayOfMonth, startOf } from './company-time';
+import { addDays, dayOf, firstDayOfMonth, startOf, startOfWeek } from './company-time';
 import { OrderQuery, Orders, noQuery, totalOf } from './orders';
 import {
   Problem,
@@ -27,10 +26,15 @@ import {
   wrongLogin,
 } from './problem';
 import { Data, IdKind, Order, User, idOf } from './sample-data';
+import { isOpen } from './status-rules';
 
 const TEXT_MAX = 2000;
 const YEAR_MIN = 2000;
 const YEAR_MAX = 2100;
+const WEEKS = 8;
+const NEEDS_ATTENTION_ROWS = 5;
+
+const OPEN_STATUSES = STATUSES.filter(isOpen);
 
 const LINE_KINDS: readonly LineKind[] = ['labour', 'part'];
 const STATUS_ACTIONS: readonly StatusAction[] = [
@@ -387,20 +391,63 @@ export class MemoryApi {
 
   /** Every number is a count of the list with the filter that the number links to, as in the API. */
   private dashboard(user: CurrentUser): DashboardNumbers {
-    const [year, month] = dayOf(this.now()).split('-').map(Number);
+    const today = dayOf(this.now());
+    const [year, month] = today.split('-').map(Number);
     const monthStart = firstDayOfMonth(year, month);
     const monthEnd = addDays(firstDayOfMonth(year, month + 1), -1);
-    const count = (query: Partial<OrderQuery>) =>
-      this.orders.search({ ...noQuery, ...query }, user).length;
-    const open: WorkOrderStatus[] = ['new', 'assigned', 'inProgress', 'waitingForParts'];
+    const monday = startOfWeek(today);
+    const sunday = addDays(monday, 6);
+
+    const find = (query: Partial<OrderQuery>) => this.orders.search({ ...noQuery, ...query }, user);
+    const count = (query: Partial<OrderQuery>) => find(query).length;
+    const completed = find({ completedFrom: monthStart, completedTo: monthEnd });
+    const withDueDate = completed.filter((order) => order.dueDate !== null);
 
     return {
-      open: open.map((status) => ({ status, count: count({ status: [status] }) })),
+      today,
+      open: OPEN_STATUSES.map((status) => ({ status, count: count({ status: [status] }) })),
       overdue: count({ overdue: true }),
-      completedThisMonth: count({ completedFrom: monthStart, completedTo: monthEnd }),
+      dueThisWeek: {
+        from: monday,
+        to: sunday,
+        count: count({ status: OPEN_STATUSES, dueFrom: monday, dueTo: sunday }),
+        dueToday: count({ status: OPEN_STATUSES, dueFrom: today, dueTo: today }),
+      },
+      doneOnTime: {
+        onTime: withDueDate.filter((order) => !wasLate(order)).length,
+        withDueDate: withDueDate.length,
+      },
+      completedThisMonth: completed.length,
       monthStart,
       monthEnd,
+      completedPerWeek: Array.from({ length: WEEKS }, (_, index) => {
+        const from = addDays(monday, 7 * (index + 1 - WEEKS));
+        const to = addDays(from, 6);
+        return { from, to, count: count({ completedFrom: from, completedTo: to }) };
+      }),
+      openPerTechnician:
+        user.role === 'manager'
+          ? this.openPerTechnician((id) => count({ status: OPEN_STATUSES, technicianId: id }))
+          : null,
+      needsAttention: this.orders
+        .sort(find({ status: OPEN_STATUSES }), 'dueDate', 'asc')
+        .filter((order) => order.dueDate !== null)
+        .slice(0, NEEDS_ATTENTION_ROWS)
+        .map((order) => this.orders.toListItem(order)),
     };
+  }
+
+  /** Everyone who holds an open order, also someone who left, and the active technicians with 0. */
+  private openPerTechnician(countOf: (id: string) => number) {
+    const compareNames = byName((user: User) => user.displayName);
+    return this.data.users
+      .map((user) => ({ user, count: countOf(user.id) }))
+      .filter(({ user, count }) => count > 0 || (user.role === 'technician' && user.isActive))
+      .sort(
+        (a, b) =>
+          b.count - a.count || compareNames(a.user, b.user) || a.user.id.localeCompare(b.user.id),
+      )
+      .map(({ user, count }) => ({ technicianId: user.id, name: user.displayName, count }));
   }
 
   private report(params: HttpParams): MonthlyReport {
@@ -529,6 +576,11 @@ function checkedCustomer(values: Body<CustomerValues>): CustomerValues {
   };
 }
 
+/** For a completed order. The due date still counts, up to midnight at the company. */
+function wasLate(order: Order): boolean {
+  return order.dueDate !== null && dayOf(order.completedAt!) > order.dueDate;
+}
+
 function reportRow(user: User, orders: Order[]): MonthlyReportRow {
   const hours = orders.map(
     (order) => (order.completedAt!.getTime() - order.createdAt.getTime()) / (60 * 60 * 1000),
@@ -542,8 +594,7 @@ function reportRow(user: User, orders: Order[]): MonthlyReportRow {
     technicianName: user.displayName,
     completed: orders.length,
     averageHours: orders.length > 0 ? Math.round(average * 10) / 10 : null,
-    late: orders.filter((order) => order.dueDate && dayOf(order.completedAt!) > order.dueDate)
-      .length,
+    late: orders.filter(wasLate).length,
     labourTotal: totalOf(lines, 'labour'),
     partsTotal: totalOf(lines, 'part'),
   };

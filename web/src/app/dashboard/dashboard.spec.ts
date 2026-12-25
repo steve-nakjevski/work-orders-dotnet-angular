@@ -21,6 +21,7 @@ import { DashboardNumbers } from './dashboard.model';
 const DASHBOARD_URL = '/api/dashboard';
 
 const numbers: DashboardNumbers = {
+  today: '2026-04-15',
   open: [
     { status: 'new', count: 2 },
     { status: 'assigned', count: 3 },
@@ -28,9 +29,14 @@ const numbers: DashboardNumbers = {
     { status: 'waitingForParts', count: 0 },
   ],
   overdue: 5,
+  dueThisWeek: { from: '2026-04-13', to: '2026-04-19', count: 3, dueToday: 1 },
+  doneOnTime: { onTime: 9, withDueDate: 11 },
   completedThisMonth: 17,
   monthStart: '2026-04-01',
   monthEnd: '2026-04-30',
+  completedPerWeek: [],
+  openPerTechnician: [],
+  needsAttention: [],
 };
 
 describe('Dashboard', () => {
