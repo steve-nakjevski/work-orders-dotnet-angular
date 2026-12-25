@@ -17,7 +17,6 @@ const NOBODY = '99999999-0000-4000-8000-000000000000';
 
 const OPEN_ORDERS = 'status=new&status=assigned&status=inProgress&status=waitingForParts';
 
-
 describe('MemoryApi', () => {
   let now: Date;
   let data: Data;
