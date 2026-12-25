@@ -278,7 +278,7 @@ describe('Dashboard', () => {
     expect(page.link('New: 0 open orders')).toBeTruthy();
     expect(page.link('This week: 0 completed so far')).toBeTruthy();
     expect(page.link('Timo Berg: 0 open orders')).toBeTruthy();
-    expect(page.text).toContain('Every open order has a technician.');
+    expect(page.text).toContain('No order needs a technician.');
     expect(page.text).toContain('Nothing needs attention.');
     expect(page.text).not.toContain('NaN');
   });

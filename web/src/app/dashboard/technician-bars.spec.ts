@@ -68,10 +68,10 @@ describe('TechnicianBars', () => {
     expect(page.link('1 new order has no technician yet')).toBeTruthy();
   });
 
-  it('says that every open order has a technician when none is new', async () => {
+  it('says that no order needs a technician when none is new', async () => {
     await show(withNew(0));
 
-    expect(page.text).toContain('Every open order has a technician.');
+    expect(page.text).toContain('No order needs a technician.');
     expect(rows()).toHaveLength(page.root.querySelectorAll('a').length);
   });
 

@@ -6,7 +6,7 @@
       @for (technician of technicians(); track technician.id) {
         <li>
           <a routerLink="/work-orders" [queryParams]="technician.list">
-            <span class="name">{{ technician.name }}: </span>
+            <span class="name">{{ technician.name }}<span class="colon">: </span></span>
             <span class="count">{{ technician.count }}</span>
             <span class="visually-hidden"> open {{ plural(technician.count, 'order') }}</span>
             <span class="track">
@@ -29,7 +29,7 @@
         {{ notAssigned() === 1 ? 'has' : 'have' }} no technician yet
       </a>
     } @else {
-      Every open order has a technician.
+      No order needs a technician.
     }
   </p>
 </section>
