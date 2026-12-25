@@ -173,6 +173,21 @@ test('the banner hides no focus next to the sidebar', async ({ page }) => {
   expect(focused.y, 'the link with the focus').toBeGreaterThanOrEqual(above.height);
 });
 
+test('a from date and its to date share a row of More filters on a laptop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as manager' }).click();
+  await page.getByRole('link', { name: 'Work orders' }).click();
+  await page.getByText('More filters').click();
+
+  for (const dates of ['Created', 'Completed', 'Due']) {
+    const from = (await page.getByLabel(`${dates} from`).boundingBox())!;
+    const to = (await page.getByLabel(`${dates} to`).boundingBox())!;
+    expect(to.y, `${dates} to`).toBe(from.y);
+    expect(to.x, `${dates} to`).toBeGreaterThan(from.x);
+  }
+});
+
 test('the login page fills the screen below the banner', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('./');

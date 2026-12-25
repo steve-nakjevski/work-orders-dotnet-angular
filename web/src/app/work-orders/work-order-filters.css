@@ -6,13 +6,15 @@ form {
   margin-top: var(--space-3);
 }
 
-.wide {
+.wide,
+.range {
   grid-column: span 2;
 }
 
 /* Two columns of 200 px do not fit a phone. */
 @media (max-width: 480px) {
-  .wide {
+  .wide,
+  .range {
     grid-column: auto;
   }
 }
@@ -50,4 +52,12 @@ form > button {
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: var(--space-3);
   margin-top: var(--space-2);
+}
+
+/* A from field and its to field are one item of the row, so they wrap together. Their two
+   columns are the columns of the row. */
+.range {
+  display: grid;
+  grid-template-columns: subgrid;
+  gap: var(--space-3);
 }
