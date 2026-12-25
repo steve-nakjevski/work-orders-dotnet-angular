@@ -1,0 +1,8 @@
+/* The demo starts from its own file, so the pages it replaces are not compiled a second time. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "files": ["src/demo/main.ts"]
+}

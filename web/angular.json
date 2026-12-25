@@ -49,6 +49,44 @@
                 }
               }
             },
+            "demo": {
+              "browser": "src/demo/main.ts",
+              "tsConfig": "tsconfig.demo.json",
+              "index": {
+                "input": "src/demo/index.html",
+                "output": "index.html"
+              },
+              "outputPath": "dist/demo",
+              "styles": ["src/styles.scss", "src/demo/banner.css"],
+              "fileReplacements": [
+                {
+                  "replace": "src/app/login/login.ts",
+                  "with": "src/demo/login.ts"
+                },
+                {
+                  "replace": "src/app/work-orders/export-button.ts",
+                  "with": "src/demo/export-button.ts"
+                }
+              ],
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "1.5MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all",
+              "optimization": {
+                "styles": {
+                  "inlineCritical": false
+                }
+              }
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
