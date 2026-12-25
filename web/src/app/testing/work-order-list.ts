@@ -8,10 +8,13 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { provideApi } from '../core/api';
-import { Paged } from '../core/paged.model';
 import { CurrentUser } from '../core/user.model';
 import { Customer } from '../customers/customer.model';
-import { Technician, WorkOrderListItem } from '../work-orders/work-order.model';
+import {
+  Technician,
+  WorkOrderListItem,
+  WorkOrderListResult,
+} from '../work-orders/work-order.model';
 import { WorkOrderList } from '../work-orders/work-order-list';
 import {
   BlankPage,
@@ -27,6 +30,9 @@ import { Page } from './page';
 export const TIMO = '0b6f4c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b';
 export const NORA = '3c9d5e7f-1a2b-4c3d-8e9f-a0b1c2d3e4f5';
 export const BAKERY = '7d1e2f3a-4b5c-4d6e-9f8a-1b2c3d4e5f6a';
+
+/** The day at the company in the answers of the list. */
+export const TODAY = '2026-03-20';
 
 export const staff: Technician[] = [
   { id: NORA, displayName: 'Nora Falk' },
@@ -54,6 +60,7 @@ export const order = (changes: Partial<WorkOrderListItem> = {}): WorkOrderListIt
   status: 'inProgress',
   dueDate: '2026-03-29',
   isOverdue: false,
+  isDueSoon: false,
   createdAt: '2026-03-10T09:00:00Z',
   completedAt: null,
   ...changes,
@@ -61,8 +68,15 @@ export const order = (changes: Partial<WorkOrderListItem> = {}): WorkOrderListIt
 
 export const paged = (
   items: WorkOrderListItem[],
-  changes: Partial<Paged<WorkOrderListItem>> = {},
-): Paged<WorkOrderListItem> => ({ items, page: 1, pageSize: 25, total: items.length, ...changes });
+  changes: Partial<WorkOrderListResult> = {},
+): WorkOrderListResult => ({
+  items,
+  page: 1,
+  pageSize: 25,
+  total: items.length,
+  today: TODAY,
+  ...changes,
+});
 
 /** A test has no screen, so it says how wide the screen is. */
 const screen = (narrow: boolean): Provider => ({
@@ -124,7 +138,7 @@ export class ListPage extends Page {
 
   /** Opens the list and answers its first request for orders. */
   static async show(
-    result: Paged<WorkOrderListItem> = paged([order()]),
+    result: WorkOrderListResult = paged([order()]),
     url = '/work-orders',
     user: CurrentUser = manager,
   ): Promise<ListPage> {
@@ -133,7 +147,7 @@ export class ListPage extends Page {
     return list;
   }
 
-  async answer(result: Paged<WorkOrderListItem> = paged([order()])): Promise<TestRequest> {
+  async answer(result: WorkOrderListResult = paged([order()])): Promise<TestRequest> {
     const request = await nextRequestTo(ORDERS_URL);
     request.flush(result);
     await this.harness.fixture.whenStable();

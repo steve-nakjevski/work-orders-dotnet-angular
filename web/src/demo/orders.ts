@@ -112,6 +112,8 @@ export class Orders {
   }
 
   toListItem(order: Order): WorkOrderListItem {
+    const today = dayOf(this.now());
+
     return {
       id: order.id,
       number: numberOf(order),
@@ -123,7 +125,8 @@ export class Orders {
       priority: order.priority,
       status: order.status,
       dueDate: order.dueDate,
-      isOverdue: isOverdue(order, dayOf(this.now())),
+      isOverdue: isOverdue(order, today),
+      isDueSoon: isDueSoon(order, today),
       createdAt: order.createdAt.toISOString(),
       completedAt: order.completedAt?.toISOString() ?? null,
     };
@@ -385,6 +388,16 @@ function numberOf(order: Order): string {
 
 function isOverdue(order: Order, today: string): boolean {
   return isOpen(order.status) && order.dueDate !== null && order.dueDate < today;
+}
+
+/** Due today or tomorrow, and still open. */
+function isDueSoon(order: Order, today: string): boolean {
+  return (
+    isOpen(order.status) &&
+    order.dueDate !== null &&
+    order.dueDate >= today &&
+    order.dueDate <= addDays(today, 1)
+  );
 }
 
 /** The two days belong to the range. They run from midnight to midnight at the company. */

@@ -1,3 +1,5 @@
+import { Paged } from '../core/paged.model';
+
 export const STATUSES = [
   'new',
   'assigned',
@@ -29,7 +31,10 @@ export const priorityNames: Record<Priority, string> = {
   urgent: 'Urgent',
 };
 
-/** One row of the list. The server works out isOverdue with the company's date. */
+/**
+ * One row of the list. The server works out isOverdue and isDueSoon with the company's date:
+ * an open order is due soon when its due date is today or tomorrow.
+ */
 export interface WorkOrderListItem {
   id: string;
   number: string;
@@ -42,8 +47,14 @@ export interface WorkOrderListItem {
   status: WorkOrderStatus;
   dueDate: string | null;
   isOverdue: boolean;
+  isDueSoon: boolean;
   createdAt: string;
   completedAt: string | null;
+}
+
+/** One page of the list, with the day at the company. The page never asks the browser for the day. */
+export interface WorkOrderListResult extends Paged<WorkOrderListItem> {
+  today: string;
 }
 
 export interface Technician {
