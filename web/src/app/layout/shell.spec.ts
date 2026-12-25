@@ -182,6 +182,46 @@ describe('Shell', () => {
       expect(focus).toHaveBeenCalledOnce();
     });
 
+    // Tab goes on to the page behind the open menu. The menu would cover what has the focus.
+    it('closes the menu when the focus moves on to the page, and leaves the focus there', async () => {
+      const focus = vi.spyOn(page.button('Menu'), 'focus');
+      await page.click('Menu');
+
+      page.button('Log out').dispatchEvent(
+        new FocusEvent('focusout', {
+          bubbles: true,
+          relatedTarget: page.root.querySelector('main'),
+        }),
+      );
+      await harness.fixture.whenStable();
+
+      expect(expanded()).toBe('false');
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    it('keeps the menu open while the focus moves inside it', async () => {
+      await page.click('Menu');
+
+      page
+        .link('Dashboard')
+        .dispatchEvent(
+          new FocusEvent('focusout', { bubbles: true, relatedTarget: page.link('Work orders') }),
+        );
+      await harness.fixture.whenStable();
+
+      expect(expanded()).toBe('true');
+    });
+
+    // The focus goes nowhere when the user changes to another window.
+    it('keeps the menu open when the focus goes nowhere', async () => {
+      await page.click('Menu');
+
+      page.button('Log out').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await harness.fixture.whenStable();
+
+      expect(expanded()).toBe('true');
+    });
+
     it('leaves the focus alone on Escape while the menu is closed', async () => {
       const focus = vi.spyOn(page.button('Menu'), 'focus');
 

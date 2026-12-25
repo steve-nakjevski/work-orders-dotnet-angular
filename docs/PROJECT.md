@@ -146,7 +146,7 @@ The app is called "Repair Shop" in the sidebar, on the login page and in the pag
 
 **Look and layout.**
 - A dark sidebar on the left has the logo, the menu, the user's name and role, and Log out. The page is next to it. When the window is low, the sidebar scrolls by itself, so Log out can always be reached.
-- On a phone the sidebar is a bar at the top with the logo and a "Menu" button. The button opens the menu with the name and Log out. Choosing a page, Escape or the button closes it.
+- On a phone the sidebar is a bar at the top with the logo and a "Menu" button. The button opens the menu with the name and Log out. Choosing a page, Escape or the button closes it. It also closes when the keyboard focus leaves it.
 - The logo is a wrench in a teal square, next to the name "Repair Shop". It is in the sidebar and on the login page, and it is the icon of the browser tab.
 - The login page has two halves from 960 px: a dark panel with the logo and one sentence about the app, and the form. On a phone it shows only the logo and the form. The start page and the "can't reach the server" page use the same frame.
 - Dashboard, lists and the monthly report use up to 1600 px, order pages up to 1280 px. Forms stay narrow.

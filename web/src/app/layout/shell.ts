@@ -80,6 +80,17 @@ export class Shell {
     }
   }
 
+  /**
+   * Tab goes on from Log out to the page, and the open menu would cover what has the focus.
+   * The focus stays where the user put it.
+   */
+  protected closeWhenFocusLeaves(event: FocusEvent): void {
+    const header = event.currentTarget as Node;
+    if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) {
+      this.menuOpen.set(false);
+    }
+  }
+
   protected async logout(): Promise<void> {
     this.loggingOut.set(true);
     this.logoutFailed.set(false);
