@@ -111,6 +111,22 @@ html {
       container-elevation-shadow: var(--shadow-float),
     )
   );
+
+  @include mat.icon-button-overrides(
+    (
+      container-shape: var(--radius-control),
+    )
+  );
+
+  /* Material marks the keyboard focus of its buttons, checkboxes, options and sort headers
+     with a tint. This gives them the ring of every other control. */
+  @include mat.strong-focus-indicators(
+    (
+      border-color: var(--color-primary),
+      border-width: 2px,
+      border-radius: var(--radius-label),
+    )
+  );
 }
 
 /* An icon in a button sits before its text, or after it with the class "after". */
