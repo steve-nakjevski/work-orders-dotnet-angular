@@ -233,6 +233,44 @@ public sealed class WorkOrderListTests(ApiFixture fixture)
         Assert.Equal(orders.Select(order => order.IsOverdue(today)), flags);
     }
 
+    [Fact]
+    public async Task Every_item_says_if_the_order_is_due_soon()
+    {
+        var shop = await Shop.OpenAsync(fixture);
+        var today = shop.Today();
+        var tomorrow = today.AddDays(1);
+        WorkOrder[] orders =
+        [
+            shop.Order(dueDate: today.AddDays(-1)),
+            shop.Order(dueDate: today),
+            shop.OrderIn(WorkOrderStatus.WaitingForParts, dueDate: tomorrow),
+            shop.Order(dueDate: today.AddDays(2)),
+            shop.Order(dueDate: null),
+            shop.OrderIn(WorkOrderStatus.Completed, dueDate: today),
+            shop.OrderIn(WorkOrderStatus.Closed, dueDate: tomorrow),
+            shop.OrderIn(WorkOrderStatus.Cancelled, dueDate: today),
+        ];
+        await shop.SaveAsync([.. orders]);
+        using var client = await shop.ManagerClientAsync();
+
+        var page = await client.GetJsonAsync($"{shop.ListUrl}&sort=number&direction=asc");
+
+        var flags = page.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("isDueSoon").GetBoolean());
+        Assert.Equal([false, true, true, false, false, false, false, false], flags);
+        Assert.Equal(orders.Select(order => order.IsDueSoon(today)), flags);
+    }
+
+    [Fact]
+    public async Task The_list_says_which_day_it_is_at_the_company()
+    {
+        var shop = await Shop.OpenAsync(fixture);
+        using var client = await shop.ManagerClientAsync();
+
+        var page = await client.GetJsonAsync(shop.ListUrl);
+
+        Assert.Equal(shop.Today().ToString("yyyy-MM-dd"), page.GetProperty("today").GetString());
+    }
+
     /// <summary>
     /// 29 March 2026 is the day the clock goes forward in Berlin. The day runs from 23:00 UTC
     /// the evening before to 22:00 UTC, which is 23 hours. Start plus 24 hours would also take

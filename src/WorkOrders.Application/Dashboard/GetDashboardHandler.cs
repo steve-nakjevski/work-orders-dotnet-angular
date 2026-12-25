@@ -14,6 +14,7 @@ public sealed class GetDashboardHandler(
 {
     private const int Weeks = 8;
     private const int NeedsAttentionRows = 5;
+    private const int NeedsAttentionDays = 7;
 
     private static readonly WorkOrderStatus[] OpenStatuses =
     [
@@ -115,11 +116,19 @@ public sealed class GetDashboardHandler(
             .OrderByDescending(technician => technician.Count)];
     }
 
+    /// <summary>
+    /// The open orders that are overdue or due in the next seven days, the earliest first.
+    /// The due filter of the list leaves out the orders without a due date.
+    /// </summary>
     private Task<List<WorkOrderListItem>> NeedsAttentionAsync(CancellationToken cancellationToken)
     {
         var earliest = search
-            .Sorted(OpenOrders with { Sort = nameof(WorkOrderSort.DueDate), Direction = nameof(SortDirection.Asc) })
-            .Where(order => order.DueDate != null)
+            .Sorted(OpenOrders with
+            {
+                DueTo = companyTime.Today.AddDays(NeedsAttentionDays),
+                Sort = nameof(WorkOrderSort.DueDate),
+                Direction = nameof(SortDirection.Asc),
+            })
             .Take(NeedsAttentionRows);
 
         return search.ToItems(earliest).ToListAsync(cancellationToken);

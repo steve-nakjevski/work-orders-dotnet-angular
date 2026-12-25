@@ -334,17 +334,16 @@ public sealed class DashboardTests(DashboardApi dashboard) : IClassFixture<Dashb
     [Theory]
     [InlineData(Role.Manager)]
     [InlineData(Role.Technician)]
-    public async Task Needs_attention_has_the_first_rows_with_a_due_date_of_the_list_sorted_by_due_date(Role role)
+    public async Task Needs_attention_has_the_first_rows_of_the_list_of_open_orders_due_in_seven_days_or_earlier(Role role)
     {
         using var client = await ClientAsync(role);
         var answer = await client.GetJsonAsync(Url);
 
-        var list = await client.GetJsonAsync($"{Orders.Url}?{OpenOrders}&sort=dueDate&direction=asc&pageSize=100");
+        // Today is 1 April, so 8 April is the last day.
+        var list = await client.GetJsonAsync(
+            $"{Orders.Url}?{OpenOrders}&dueTo=2026-04-08&sort=dueDate&direction=asc&pageSize=5");
 
-        var expected = list.GetProperty("items").EnumerateArray()
-            .Where(row => row.GetProperty("dueDate").ValueKind != JsonValueKind.Null)
-            .Take(5)
-            .Select(row => row.GetRawText());
+        var expected = list.GetProperty("items").EnumerateArray().Select(row => row.GetRawText());
         Assert.Equal(expected, answer.GetProperty("needsAttention").EnumerateArray().Select(row => row.GetRawText()));
     }
 

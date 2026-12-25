@@ -179,6 +179,25 @@ public sealed class DashboardEdgeTests(ApiFixture fixture)
         Assert.Equal(completedThisWeek, week.GetProperty("total").GetInt32());
     }
 
+    /// <summary>Wednesday 17 June 2026. An order due in more than a week doesn't need attention yet.</summary>
+    [Fact]
+    public async Task Needs_attention_ends_seven_days_after_today()
+    {
+        await using var api = await ApiAtFixedTime.StartAsync(fixture, "dashboard_seven_days", Time("2026-06-17T10:00:00Z"));
+        var shop = await ShopAsync(api);
+        var today = new DateOnly(2026, 6, 17);
+        await api.SaveAsync(
+            shop.OrderIn(WorkOrderStatus.Assigned, dueDate: today.AddDays(8)),
+            shop.OrderIn(WorkOrderStatus.InProgress, dueDate: today.AddDays(7)),
+            shop.OrderIn(WorkOrderStatus.New),
+            shop.OrderIn(WorkOrderStatus.WaitingForParts, dueDate: today.AddDays(-30)),
+            shop.OrderIn(WorkOrderStatus.Completed, dueDate: today, completedAt: Time("2026-06-17T09:00:00Z")));
+
+        var answer = await GetAsync(api, shop.Manager);
+
+        Assert.Equal(["2026-05-18", "2026-06-24"], DueDates(answer));
+    }
+
     [Fact]
     public async Task A_company_without_orders_gets_a_0_for_every_number()
     {
