@@ -112,6 +112,13 @@ html {
     )
   );
 
+  /* The options of a list are as big as the text of its field. */
+  @include mat.option-overrides(
+    (
+      label-text-size: var(--size-field-text),
+    )
+  );
+
   @include mat.icon-button-overrides(
     (
       container-shape: var(--radius-control),
@@ -159,7 +166,9 @@ html {
   margin-inline: 6px -4px;
 }
 
-/* The list of a select opens as a panel of its own, like the list of an autocomplete. */
-.mat-mdc-select-panel {
+/* The list of a select opens as a panel of its own, like the list of an autocomplete.
+   Material's own rules name the div and up to two classes, so this one names three.
+   The panel opens inside the select, not in the overlay container. */
+.cdk-overlay-pane div.mat-mdc-select-panel.mdc-menu-surface {
   border-radius: var(--radius-control);
 }
