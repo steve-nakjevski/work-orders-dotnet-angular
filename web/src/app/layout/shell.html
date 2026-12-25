@@ -17,17 +17,33 @@
 
   <div class="menu" id="menu">
     <nav aria-label="Main">
-      <a routerLink="/dashboard" routerLinkActive="current" ariaCurrentWhenActive="page"
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="page"
+        (click)="closeMenu()"
         ><app-icon name="dashboard" />Dashboard</a
       >
-      <a routerLink="/work-orders" routerLinkActive="current" ariaCurrentWhenActive="page"
+      <a
+        routerLink="/work-orders"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="page"
+        (click)="closeMenu()"
         ><app-icon name="assignment" />Work orders</a
       >
       @if (isManager()) {
-        <a routerLink="/customers" routerLinkActive="current" ariaCurrentWhenActive="page"
+        <a
+          routerLink="/customers"
+          routerLinkActive="current"
+          ariaCurrentWhenActive="page"
+          (click)="closeMenu()"
           ><app-icon name="group" />Customers</a
         >
-        <a routerLink="/reports/monthly" routerLinkActive="current" ariaCurrentWhenActive="page"
+        <a
+          routerLink="/reports/monthly"
+          routerLinkActive="current"
+          ariaCurrentWhenActive="page"
+          (click)="closeMenu()"
           ><app-icon name="bar_chart" />Monthly report</a
         >
       }

@@ -69,7 +69,10 @@ export class Shell {
     this.main().nativeElement.focus();
   }
 
-  /** The focus was inside the menu, and that part is hidden now. */
+  /**
+   * The focus was inside the menu, and that part is hidden now. A link calls this too, because
+   * the router does nothing when the link leads to the page that is open.
+   */
   protected closeMenu(): void {
     if (this.menuOpen()) {
       this.menuOpen.set(false);

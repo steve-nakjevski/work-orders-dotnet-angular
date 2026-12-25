@@ -158,6 +158,16 @@ describe('Shell', () => {
       expect(expanded()).toBe('false');
     });
 
+    // The router does nothing for the address it is on, so no navigation closes the menu here.
+    it('closes the menu when the open page is chosen again', async () => {
+      await page.click('Menu');
+
+      page.link('Work orders').click();
+      await settle();
+
+      expect(expanded()).toBe('false');
+    });
+
     // The test window is wide and hides the button, so the button can't take the focus there.
     it('closes the menu on Escape and gives the focus to the button', async () => {
       const focus = vi.spyOn(page.button('Menu'), 'focus');
