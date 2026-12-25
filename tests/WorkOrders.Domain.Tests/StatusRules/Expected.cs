@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using static WorkOrders.Domain.WorkOrderAction;
 using static WorkOrders.Domain.WorkOrderStatus;
 
@@ -5,10 +7,13 @@ namespace WorkOrders.Domain.Tests.StatusRules;
 
 /// <summary>
 /// Sections 2 and 3 of the specification written out as a table: who may do what in which status.
-/// The tests compare the order with this table.
+/// The tests compare the order with this table. It is the file tests/allowed-actions.json, because the
+/// browser demo has a copy of the rules and its tests compare that copy with the same file.
 /// </summary>
 internal static class Expected
 {
+    private static readonly Table TheTable = ReadTable();
+
     public static readonly WorkOrderStatus[] Statuses = Enum.GetValues<WorkOrderStatus>();
 
     public static readonly Actor[] Actors = Enum.GetValues<Actor>();
@@ -23,32 +28,18 @@ internal static class Expected
     public static readonly WorkOrderAction[] ManagerOnly =
         [Edit, ChangeCustomer, Assign, Reassign, Unassign, Reopen, Close, Cancel];
 
-    /// <summary>In the order of the <see cref="WorkOrderAction"/> enum.</summary>
-    public static AllowedAction[] Actions(WorkOrderStatus status, Actor actor) => (status, actor) switch
+    /// <summary>In the order of the <see cref="WorkOrderAction"/> enum. Another technician gets nothing.</summary>
+    public static AllowedAction[] Actions(WorkOrderStatus status, Actor actor)
     {
-        (New, Actor.Manager) =>
-            [Plain(Edit), Plain(ChangeCustomer), Plain(Assign), WithComment(Cancel), Plain(AddNote)],
-        (Assigned, Actor.Manager) =>
-            [Plain(Edit), Plain(Reassign), Plain(Unassign), Plain(Start), WithComment(Cancel), Plain(AddNote)],
-        (InProgress, Actor.Manager) =>
-        [
-            Plain(Edit), Plain(Reassign), WithComment(WaitForParts), Plain(Complete), WithComment(Cancel),
-            Plain(AddNote), Plain(EditLines),
-        ],
-        (WaitingForParts, Actor.Manager) =>
-            [Plain(Edit), Plain(Reassign), Plain(Resume), WithComment(Cancel), Plain(AddNote), Plain(EditLines)],
-        (Completed, Actor.Manager) =>
-            [Plain(Edit), WithComment(Reopen), Plain(Close), Plain(AddNote), Plain(EditLines)],
+        var actions = actor switch
+        {
+            Actor.Manager => TheTable.Allowed[status].Manager,
+            Actor.AssignedTechnician => TheTable.Allowed[status].AssignedTechnician,
+            _ => [],
+        };
 
-        (Assigned, Actor.AssignedTechnician) => [Plain(Start), Plain(AddNote)],
-        (InProgress, Actor.AssignedTechnician) =>
-            [WithComment(WaitForParts), Plain(Complete), Plain(AddNote), Plain(EditLines)],
-        (WaitingForParts, Actor.AssignedTechnician) => [Plain(Resume), Plain(AddNote), Plain(EditLines)],
-        (Completed, Actor.AssignedTechnician) => [Plain(AddNote)],
-
-        // Closed and Cancelled are final. A New order has no technician. Another technician gets nothing.
-        _ => [],
-    };
+        return [.. actions.Select(action => new AllowedAction(action, TheTable.CommentRequired.Contains(action)))];
+    }
 
     public static bool Allows(WorkOrderStatus status, Actor actor, WorkOrderAction action) =>
         Actions(status, actor).Any(allowed => allowed.Action == action);
@@ -70,7 +61,20 @@ internal static class Expected
         _ => Cancel,
     };
 
-    private static AllowedAction Plain(WorkOrderAction action) => new(action, CommentRequired: false);
+    private static Table ReadTable()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+            RespectRequiredConstructorParameters = true,
+        };
+        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "allowed-actions.json"));
+        return JsonSerializer.Deserialize<Table>(json, options)!;
+    }
 
-    private static AllowedAction WithComment(WorkOrderAction action) => new(action, CommentRequired: true);
+    private sealed record Table(
+        WorkOrderAction[] CommentRequired, Dictionary<WorkOrderStatus, ActionsByActor> Allowed);
+
+    private sealed record ActionsByActor(WorkOrderAction[] Manager, WorkOrderAction[] AssignedTechnician);
 }
