@@ -1,10 +1,10 @@
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideApi } from '../core/api';
 import { CurrentUser } from '../core/user.model';
-import { numbers, ownNumbers } from '../testing/dashboard';
+import { numbers, ownNumbers, TIMO_ROW } from '../testing/dashboard';
 import {
   answerToken,
   BlankPage,
@@ -73,6 +73,8 @@ describe('Dashboard', () => {
     Array.from(card(name).root.children)
       .map((line) => (line.textContent ?? '').replace(/\s+/g, ' ').trim())
       .filter((line) => line !== '');
+  const sections = () =>
+    Array.from(page.root.querySelectorAll('h2')).map((title) => title.textContent?.trim());
   const addresses = (part: Page) =>
     Array.from(part.root.querySelectorAll('a')).map((link) => link.getAttribute('href'));
   const openStatuses = 'status=new&status=assigned&status=inProgress&status=waitingForParts';
@@ -234,6 +236,58 @@ describe('Dashboard', () => {
     expect(page.link('In progress: 4 open orders').getAttribute('href')).toBe(
       '/work-orders?status=inProgress',
     );
+  });
+
+  it('shows a manager the weeks, the technicians and the orders that need attention', async () => {
+    await show();
+
+    expect(sections()).toEqual([
+      'Open orders by status',
+      'Completed per week',
+      'Open orders per technician',
+      'Needs attention',
+    ]);
+    expect(page.link('This week: 2 completed so far')).toBeTruthy();
+    expect(page.link('Timo Berg: 6 open orders')).toBeTruthy();
+    expect(page.link('WO-000123')).toBeTruthy();
+    expect(page.text).toContain('3 days late');
+  });
+
+  it('shows a technician nothing about the other technicians', async () => {
+    await showOwn();
+
+    expect(sections()).toEqual(['Open orders by status', 'Completed per week', 'Needs attention']);
+    expect(page.text).not.toContain('no technician yet');
+  });
+
+  it('keeps every part when there are no orders at all', async () => {
+    await show(
+      numbers({
+        open: noOpenOrders,
+        overdue: 0,
+        dueThisWeek: { ...numbers().dueThisWeek, count: 0, dueToday: 0 },
+        doneOnTime: { onTime: 0, withDueDate: 0 },
+        completedThisMonth: 0,
+        completedPerWeek: numbers().completedPerWeek.map((week) => ({ ...week, count: 0 })),
+        openPerTechnician: [{ ...TIMO_ROW, count: 0 }],
+        needsAttention: [],
+      }),
+    );
+
+    expect(sections()).toHaveLength(4);
+    expect(page.link('New: 0 open orders')).toBeTruthy();
+    expect(page.link('This week: 0 completed so far')).toBeTruthy();
+    expect(page.link('Timo Berg: 0 open orders')).toBeTruthy();
+    expect(page.text).toContain('Every open order has a technician.');
+    expect(page.text).toContain('Nothing needs attention.');
+    expect(page.text).not.toContain('NaN');
+  });
+
+  it('has one main heading and asks the server once', async () => {
+    await show();
+
+    expect(page.root.querySelectorAll('h1')).toHaveLength(1);
+    TestBed.inject(HttpTestingController).expectNone(DASHBOARD_URL);
   });
 
   describe('when the request fails', () => {

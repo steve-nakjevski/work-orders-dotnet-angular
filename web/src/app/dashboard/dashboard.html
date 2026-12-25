@@ -93,13 +93,13 @@
     <app-status-bar [open]="page.numbers.open" />
 
     <div class="charts">
-      <div class="weeks"></div>
-      @if (isManager()) {
-        <div class="technicians"></div>
+      <app-week-columns [numbers]="page.numbers" />
+      @if (page.numbers.openPerTechnician) {
+        <app-technician-bars [numbers]="page.numbers" />
       }
     </div>
 
-    <div class="attention"></div>
+    <app-attention-list [orders]="page.numbers.needsAttention" [today]="page.numbers.today" />
   </div>
 } @else {
   <p class="message" role="status">Loading...</p>

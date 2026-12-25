@@ -4,10 +4,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Session } from '../core/session';
 import { DashboardApi } from './dashboard.api';
+import { AttentionList } from './attention-list';
 import { dueThisWeek, dueToday, openOrders, overdueOrders, withStatus } from './dashboard-links';
 import { plural, share } from './dashboard-text';
 import { DashboardNumbers } from './dashboard.model';
 import { StatusBar } from './status-bar';
+import { TechnicianBars } from './technician-bars';
+import { WeekColumns } from './week-columns';
 
 /**
  * The start page. Every number is a link to the list with the filter that the server counted
@@ -15,7 +18,7 @@ import { StatusBar } from './status-bar';
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [MatButtonModule, RouterLink, StatusBar],
+  imports: [AttentionList, MatButtonModule, RouterLink, StatusBar, TechnicianBars, WeekColumns],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
