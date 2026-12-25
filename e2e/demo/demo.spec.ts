@@ -90,6 +90,7 @@ test('the banner covers nothing on a phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Enter as manager' }).click();
 
   for (const name of ['Dashboard', 'Work orders', 'Customers', 'Monthly report']) {
+    await page.getByRole('button', { name: 'Menu' }).click();
     await page.getByRole('link', { name, exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
