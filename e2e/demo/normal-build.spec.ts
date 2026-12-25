@@ -21,9 +21,10 @@ function textOf(build: string): string {
 
 const isDemo = (source: string) => source.includes('src/demo/');
 
-// Texts of the demo: the banner, a button, the note of the export and a customer of the sample data.
+// Texts of the demo: the banner, its link, a button, the note of the export and a customer of the sample data.
 const traces = [
   'Demo with sample data',
+  'See the code',
   'Enter as manager',
   'Works in the full version',
   'Hair Salon Kamm und Schere',

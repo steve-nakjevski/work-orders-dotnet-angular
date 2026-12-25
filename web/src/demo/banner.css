@@ -7,3 +7,7 @@
   font: var(--mat-sys-body-medium);
   text-align: center;
 }
+
+.demo-banner a {
+  color: inherit;
+}

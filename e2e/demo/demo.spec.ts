@@ -69,6 +69,19 @@ test('a page address opens again after a reload, and the changes are gone', asyn
   await expect(note).toHaveCount(0);
 });
 
+test('the banner links to the code and to nothing else', async ({ page }) => {
+  await page.goto('./');
+
+  const links = page.getByText(banner).getByRole('link');
+
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveText('See the code');
+  await expect(links).toHaveAttribute(
+    'href',
+    'https://github.com/steve-nakjevski/work-orders-dotnet-angular',
+  );
+});
+
 test('the banner covers nothing on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await page.goto('./');
