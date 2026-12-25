@@ -1,8 +1,14 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const banner = 'Demo with sample data. Changes are not saved.';
 
 const statusOf = (page: Page) => page.locator('header app-status-label');
+
+const numberIn = async (part: Locator) =>
+  Number((await part.locator('.count').innerText()).match(/\d+/)?.[0]);
+
+const expectList = (page: Page, total: number) =>
+  expect(page.getByText(new RegExp(`^\\s*1 – \\d+ of ${total}\\s*$`))).toBeVisible();
 
 // The demo runs without a server. A request other than for its own files, or an error in the
 // console, fails the test.
@@ -185,6 +191,73 @@ test('a from date and its to date share a row of More filters on a laptop', asyn
     const to = (await page.getByLabel(`${dates} to`).boundingBox())!;
     expect(to.y, `${dates} to`).toBe(from.y);
     expect(to.x, `${dates} to`).toBeGreaterThan(from.x);
+  }
+});
+
+test('a number of the dashboard opens a list with that many orders', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as manager' }).click();
+
+  // The whole card opens the list, so the click goes to its empty corner.
+  const card = page.locator('.card').filter({ hasText: 'Open:' });
+  const open = await numberIn(card);
+  const { width } = (await card.boundingBox())!;
+  await card.click({ position: { x: width - 8, y: 8 } });
+  await expectList(page, open);
+
+  // The first technician has the most orders.
+  await page.goBack();
+  const technician = page.locator('app-technician-bars li').first();
+  const held = await numberIn(technician);
+  await technician.locator('.track').click();
+  await expectList(page, held);
+
+  // A column opens its week over its whole height, also above a low bar.
+  await page.goBack();
+  const weeks = page.locator('app-week-columns li');
+  await expect(weeks).toHaveCount(8);
+  const counts = (await weeks.locator('.count').allTextContents()).map(Number);
+  const lowest = Math.min(...counts.filter((count) => count > 0));
+  await weeks.nth(counts.indexOf(lowest)).click({ position: { x: 4, y: 4 } });
+  await expectList(page, lowest);
+});
+
+test('the numbers and the charts fit the window of a laptop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as manager' }).click();
+
+  for (const chart of ['app-status-bar', 'app-week-columns', 'app-technician-bars']) {
+    await expect(page.locator(chart), chart).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('the dashboard of a technician has no chart of the technicians', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as technician' }).click();
+
+  await expect(page.getByText('Your work orders.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'Open orders by status',
+    'Completed per week',
+    'Needs attention',
+  ]);
+  const charts = (await page.locator('.charts').boundingBox())!;
+  const weeks = (await page.locator('app-week-columns').boundingBox())!;
+  expect(weeks.width, 'the weeks take the full row').toBe(charts.width);
+});
+
+test('the dashboard fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as manager' }).click();
+  const attention = page.locator('app-attention-list');
+  await expect(attention.getByRole('link')).toHaveCount(5);
+
+  // A table that is too wide scrolls in its own card, so the page alone doesn't tell.
+  for (const part of [page.locator('html'), attention.locator('.table')]) {
+    const overflow = await part.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow, 'wider than the screen').toBe(0);
   }
 });
 
