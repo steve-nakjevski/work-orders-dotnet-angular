@@ -59,14 +59,19 @@ internal sealed class Shop(ApiFixture fixture, TestLogin manager, TestLogin tech
             customer ?? Customer, title, "It stops after the first cup.", "Coffee machine", priority, dueDate,
             Manager.User, createdAt ?? Now).Value;
 
-    /// <summary>An order taken to a status through its own methods, not saved yet.</summary>
+    /// <summary>
+    /// An order taken to a status through its own methods, not saved yet.
+    /// Everything before the completion happens at <paramref name="createdAt"/>.
+    /// </summary>
     public WorkOrder OrderIn(
         WorkOrderStatus status,
         TestLogin? technician = null,
         DateOnly? dueDate = null,
-        DateTimeOffset? completedAt = null)
+        DateTimeOffset? completedAt = null,
+        DateTimeOffset? createdAt = null)
     {
-        var order = Order(dueDate: dueDate);
+        var created = createdAt ?? Now;
+        var order = Order(dueDate: dueDate, createdAt: created);
         var assignee = (technician ?? Technician).User;
         var manager = Manager.User;
 
@@ -77,17 +82,17 @@ internal sealed class Shop(ApiFixture fixture, TestLogin manager, TestLogin tech
 
         if (status is WorkOrderStatus.Cancelled)
         {
-            Must(order.ChangeStatus(StatusAction.Cancel, "The customer bought a new machine", manager, Now));
+            Must(order.ChangeStatus(StatusAction.Cancel, "The customer bought a new machine", manager, created));
             return order;
         }
 
-        Must(order.Assign(assignee, manager, Now));
+        Must(order.Assign(assignee, manager, created));
         if (status is WorkOrderStatus.Assigned)
         {
             return order;
         }
 
-        Must(order.ChangeStatus(StatusAction.Start, null, assignee, Now));
+        Must(order.ChangeStatus(StatusAction.Start, null, assignee, created));
         if (status is WorkOrderStatus.InProgress)
         {
             return order;
@@ -95,15 +100,15 @@ internal sealed class Shop(ApiFixture fixture, TestLogin manager, TestLogin tech
 
         if (status is WorkOrderStatus.WaitingForParts)
         {
-            Must(order.ChangeStatus(StatusAction.WaitForParts, "The pump is ordered", assignee, Now));
+            Must(order.ChangeStatus(StatusAction.WaitForParts, "The pump is ordered", assignee, created));
             return order;
         }
 
         Must(order.AddLine(LineKind.Labour, "Replaced the pump", 1.5m, 48m, assignee));
-        Must(order.ChangeStatus(StatusAction.Complete, null, assignee, completedAt ?? Now));
+        Must(order.ChangeStatus(StatusAction.Complete, null, assignee, completedAt ?? created));
         if (status is WorkOrderStatus.Closed)
         {
-            Must(order.ChangeStatus(StatusAction.Close, null, manager, completedAt ?? Now));
+            Must(order.ChangeStatus(StatusAction.Close, null, manager, completedAt ?? created));
         }
 
         return order;
