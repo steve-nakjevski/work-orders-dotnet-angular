@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using WorkOrders.Api.Tests.Auth;
+using WorkOrders.Api.Tests.Dashboard;
 using WorkOrders.Api.Tests.Time;
 using WorkOrders.Domain;
 using WorkOrders.Infrastructure.Persistence;
@@ -184,6 +185,43 @@ public sealed class SampleDataTests(SeededApi api, ApiFixture fixture) : IClassF
 
         Assert.InRange(overdue, 1, open.Count);
         Assert.InRange((double)overdue / open.Count, 0.15, 0.35);
+    }
+
+    /// <summary>
+    /// Every day of one week, which is also the start of a month: Monday 1 June 2026 is the first clock.
+    /// On that Monday nothing is completed yet, neither this week nor this month.
+    /// </summary>
+    [Theory]
+    [InlineData("monday_morning", "2026-06-01T05:00:00Z", 0)]
+    [InlineData("tuesday", "2026-06-02T05:00:00Z", 1)]
+    [InlineData("wednesday", "2026-06-03T10:00:00Z", 1)]
+    [InlineData("thursday", "2026-06-04T14:00:00Z", 1)]
+    [InlineData("friday", "2026-06-05T05:00:00Z", 1)]
+    [InlineData("saturday", "2026-06-06T10:00:00Z", 1)]
+    [InlineData("sunday_evening", "2026-06-07T18:00:00Z", 1)]
+    public async Task The_dashboard_has_completed_orders_on_every_day(string name, string now, int leastThisMonth)
+    {
+        await using var factory = await CreateSeededAtAsync(name, DateTimeOffset.Parse(now));
+        using var client = factory.CreateClient();
+        using var login = await client.LoginAsync("manager@example.com", SampleDataSeeder.DemoPassword);
+
+        var numbers = await client.GetJsonAsync(DashboardAnswer.Url);
+
+        var finishedWeeks = DashboardAnswer.WeekCounts(numbers)[..^1];
+        Assert.DoesNotContain(0, finishedWeeks);
+        Assert.InRange(finishedWeeks[^1], finishedWeeks[..^1].Average() / 2, int.MaxValue);
+        Assert.InRange(numbers.GetProperty("completedThisMonth").GetInt32(), leastThisMonth, int.MaxValue);
+        Assert.InRange(
+            numbers.GetProperty("doneOnTime").GetProperty("withDueDate").GetInt32(), leastThisMonth, int.MaxValue);
+
+        var perStatus = numbers.GetProperty("open").EnumerateArray()
+            .Select(status => status.GetProperty("count").GetInt32())
+            .ToList();
+        var open = perStatus.Sum();
+        Assert.InRange(open, 25, 40);
+        // Four statuses of the same size would look made up in the status bar.
+        Assert.InRange(perStatus.Max(), 2 * perStatus.Min(), int.MaxValue);
+        Assert.InRange((double)numbers.GetProperty("overdue").GetInt32() / open, 0.15, 0.35);
     }
 
     /// <summary>Many repairs need a part, so the parts column of the report is not empty.</summary>

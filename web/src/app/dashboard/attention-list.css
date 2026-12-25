@@ -1,0 +1,103 @@
+/* The table reaches the edges of its card. */
+section {
+  padding: 0;
+  overflow: hidden;
+}
+
+section h2 {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+p {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  color: var(--color-text-muted);
+}
+
+thead th {
+  border-top: 1px solid var(--color-border);
+}
+
+.order a {
+  display: inline-block;
+  margin: -2px 0;
+  padding: 2px 0;
+  border-radius: var(--radius-label);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.order,
+.due {
+  white-space: nowrap;
+}
+
+/* The labels stand on the same line as the text next to them. */
+td {
+  overflow-wrap: anywhere;
+}
+
+tbody td {
+  vertical-align: baseline;
+}
+
+.due .overdue {
+  margin: 0;
+}
+
+/* Five columns don't fit a phone. A row becomes three lines and needs no headers there. */
+@media (max-width: 599.98px) {
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table {
+    position: relative;
+  }
+
+  tbody tr {
+    display: grid;
+    grid-template:
+      'order due' auto
+      'title title' auto
+      'customer status' auto / 1fr auto;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+
+  tbody tr > td:is(.order, .title, .customer, .status, .due) {
+    padding: 0;
+    border: 0;
+  }
+
+  .order {
+    grid-area: order;
+  }
+
+  .title {
+    grid-area: title;
+    font: var(--type-strong);
+  }
+
+  .customer {
+    grid-area: customer;
+    color: var(--color-text-muted);
+  }
+
+  .status {
+    grid-area: status;
+    justify-self: end;
+  }
+
+  .due {
+    grid-area: due;
+    justify-self: end;
+  }
+}

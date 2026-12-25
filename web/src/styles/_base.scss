@@ -7,12 +7,18 @@
   src: url('../assets/fonts/InterVariable.woff2') format('woff2');
 }
 
-html,
-body {
-  height: 100%;
+/* The bar of a phone stays at the top. A field or a link that gets the focus is scrolled to
+   below it, with room for the focus ring. */
+@media (max-width: 959.98px) {
+  html {
+    scroll-padding-top: calc(var(--height-phone-bar) + var(--space-5));
+  }
 }
 
 body {
+  /* At least one screen high, never exactly one. A sticky row lets go at the end of its parent,
+     and the banner of the demo sticks in the body. */
+  min-height: 100dvh;
   margin: 0;
   background: var(--color-page);
   color: var(--color-text);
@@ -49,6 +55,24 @@ input[type='date'].mat-mdc-input-element {
   height: 24px;
   margin: -4px 0;
   line-height: 24px;
+}
+
+/* Words that a sighted reader doesn't need, for a screen reader only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The colon in the name of a chart link, only for a screen reader. It stays in the line, or the
+   browser puts a space before it. Without the line height it makes the line higher. */
+.colon {
+  font-size: 0;
+  line-height: 0;
 }
 
 /* The page is grey. What the user reads or fills in sits on a white card. */

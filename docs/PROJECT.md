@@ -146,7 +146,7 @@ The app is called "Repair Shop" in the sidebar, on the login page and in the pag
 
 **Look and layout.**
 - A dark sidebar on the left has the logo, the menu, the user's name and role, and Log out. The page is next to it. When the window is low, the sidebar scrolls by itself, so Log out can always be reached.
-- On a phone the sidebar is a bar at the top with the logo and a "Menu" button. The button opens the menu with the name and Log out. Choosing a page, Escape or the button closes it. It also closes when the keyboard focus leaves it.
+- On a phone the sidebar is a bar at the top with the logo and a "Menu" button. The bar stays at the top while the page scrolls, and a field or link that gets the focus is never hidden under it. The button opens the menu with the name and Log out. Choosing a page, Escape, the button or a tap outside the menu closes it. It also closes when the keyboard focus leaves it.
 - The logo is a wrench in a teal square, next to the name "Repair Shop". It is in the sidebar and on the login page, and it is the icon of the browser tab.
 - The login page has two halves from 960 px: a dark panel with the logo and one sentence about the app, and the form. On a phone it shows only the logo and the form. The start page and the "can't reach the server" page use the same frame.
 - Dashboard, lists and the monthly report use up to 1600 px, order pages up to 1280 px. Forms stay narrow.
@@ -157,27 +157,28 @@ The app is called "Repair Shop" in the sidebar, on the login page and in the pag
 
 **Login.** Email and password. The browser demo has two buttons in their place: "Enter as manager" and "Enter as technician".
 
-**Dashboard.** Open orders by status, overdue, completed this month. There is no separate number for orders without a technician: a New order never has one, and every other open order has one, so New is that number. Each number opens the matching filtered list. "Completed this month" opens the list with the completed from and to filters.
+**Dashboard.** Four cards, three charts and a list. Every number opens the matching filtered list.
 - It is the start page and the first item in the menu. A page that was asked for before the login still wins after it.
-- A technician gets the numbers of their own orders.
-- Every number is counted with the filters of the list it opens, so the number and the list total are always the same.
-- The month is the company's month. The answer has its first and last day in `monthStart` and `monthEnd`, and the link uses them. Angular doesn't work the month out.
-- "Completed this month" counts by the completed date, so an order that is Closed by now still counts.
-
-Planned for phase 9b, the dashboard gets a new version:
-- Cards: open orders, overdue, due this week, done on time.
-- "Due this week": open orders with a due date from Monday to Sunday of the current week, in company time.
-- "Done on time": of the orders completed this month that have a due date, the share completed on or before that date. With no such orders it shows a dash.
-- Charts: open orders by status, completed per week for the last 8 weeks, and open orders per technician (managers only).
-- "Needs attention": the 5 open orders that are overdue or due next, oldest due date first.
-- "Completed this month" stays visible, next to the chart per week.
-- A technician sees only the numbers of their own orders.
-- Numbers still open the matching list.
+- Cards: open, overdue, due this week, done on time. The whole card opens the list, not only the number.
+- "Open" has the number of orders that are not assigned below it. That is no separate count: a New order never has a technician, and every other open order has one, so New is that number.
+- "Overdue" is red only when it is above 0. Below it is the share of the open orders.
+- "Due this week": open orders with a due date from Monday to Sunday of the current week, in company time. Below it is how many are due today. An order can be in this card and in "Overdue".
+- "Done on time": of the orders completed this month that have a due date, the share completed on or before that date, by the company's day. With no such orders it shows a dash. It is not a link, because no list shows a share.
+- Open orders by status: one bar with a legend and the numbers.
+- Completed per week: the last 8 weeks, Monday to Sunday in company time. The current week comes last and is marked as not finished. "Completed this month" is next to the title. Both count by the completed date, so an order that is Closed by now still counts.
+- Open orders per technician, for managers: highest first. Everyone who holds an open order has a bar, also a technician who is not active any more. Active technicians without open orders are shown with 0. Below the chart is the number of new orders that have no technician yet.
+- "Needs attention": the 5 open orders that are overdue or due next, oldest due date first, with "3 days late" or "Due tomorrow". Orders without a due date are not in it.
+- A technician gets the numbers of their own orders, and no chart per technician.
+- Every number is counted with the filters of the list it opens, so the number and the list total are always the same. That holds for each card, bar segment, column and technician bar.
+- The day, the week and the month are the company's. The answer has the days, and the links use them. Angular doesn't work them out.
+- Every value is on the page as text. Every link in a chart works with the keyboard and has a name a screen reader can read, like "Week of Dec 14: 4 completed".
+- Zero is shown as zero: a status without orders stays in the legend, a week without completed orders shows 0, and an empty list says "Nothing needs attention."
 
 **Work order list.** Number, title, customer, technician, priority, status, due date, created date.
 - Every item says if the order is overdue, in `isOverdue`. Angular doesn't work that out itself.
-- Filters: status (several), priority, technician (manager only), customer, overdue only, created from and to, completed from and to, and text search in number, title and customer name.
+- Filters: status (several), priority, technician (manager only), customer, overdue only, created from and to, completed from and to, due from and to, and text search in number, title and customer name.
 - Date filters include both days and use the company time zone. A day runs from midnight to the next midnight at the company, which is 23 or 25 hours when the clock changes.
+- A due date is a plain day, so the due filters need no time zone. An order without a due date is never in a list filtered by due date.
 - A technician who sends the technician filter gets it on top of their own orders. Another technician's id gives an empty list.
 - Search doesn't care about case. The number is searched as it is shown, so `WO-000123` and `123` both find it.
 - Sorting on number, priority, due date and created date. Paging happens on the server. Without a sort, the newest number comes first.
@@ -195,7 +196,7 @@ Planned for phase 9b, the dashboard gets a new version:
 - Text is always written as text. A name that starts with `=`, `+`, `-` or `@` never becomes a formula. Control characters are left out, because the file format can't hold them.
 - While an export runs, a second click does nothing. A failed export shows a message and saves no file.
 - On a narrow screen, below 1280 px, the table becomes cards and sorting becomes a select. The filters start closed there, unless one is set.
-- The four date filters sit under "More filters", closed unless one of them is set.
+- The six date filters sit under "More filters", closed unless one of them is set.
 - A technician doesn't get the technician column, because every order in the list is their own.
 - A manager who opens a link with a customer filter sees the customer's name, also when the list is empty. A technician sees "One customer".
 - Known limit: dates are shown in the browser's time zone, but the date filters use the company's. For a user in another time zone, an order near midnight can show one day and be found under the next. It stays, because the company works in one time zone.
@@ -286,7 +287,7 @@ All paths start with `/api`.
 | GET /reports/monthly?year=&month= | Monthly report |
 | GET /health | Health check, including the database (no login needed) |
 
-- `GET /dashboard` gets the numbers of the new dashboard in phase 9b (planned). Phase 9a changes nothing in the API.
+- `GET /dashboard` answers with days and counts only: `today`, the open orders by status, overdue, due this week and today, done on time, completed this month and per week, the open orders per technician (`null` for a technician) and the five orders of "Needs attention" in the shape of list items.
 - Changes to an order or its lines send `version`. A stale version returns 409. DELETE sends `version` in the query string.
 - Every change to an order, its lines or its notes returns the updated order details with the current `version` and `allowedActions`. Creating an order answers 201, every other change 200.
 - `allowedActions` is a list of `{ action, commentRequired }`. The action names are: edit, changeCustomer, assign, reassign, unassign, start, waitForParts, resume, complete, reopen, close, cancel, addNote, editLines. `POST /work-orders/{id}/status` sends the same names.
@@ -302,7 +303,7 @@ All paths start with `/api`.
 - Login checks run in this order: 429, 400, 401. A wrong email, a wrong password, a locked account and an inactive user get the same 401 and the same message.
 - Errors use problem details with a stable `code`, for example `work_order.stale_version`.
 - Invalid input returns 400 with `errors`, a list of messages for each field. A body or a value that can't be read at all, like text where a number belongs, returns 400 without that list.
-- The list filters are query parameters: `status` (can repeat), `priority`, `technicianId`, `customerId`, `overdue`, `createdFrom`, `createdTo`, `completedFrom`, `completedTo`, `search`, `sort` (number, priority, dueDate, createdAt), `direction` (asc, desc), `page`, `pageSize`. Names are written as in the JSON, in any case. Dates are `2026-03-29`.
+- The list filters are query parameters: `status` (can repeat), `priority`, `technicianId`, `customerId`, `overdue`, `createdFrom`, `createdTo`, `completedFrom`, `completedTo`, `dueFrom`, `dueTo`, `search`, `sort` (number, priority, dueDate, createdAt), `direction` (asc, desc), `page`, `pageSize`. Names are written as in the JSON, in any case. Dates are `2026-03-29`.
 - A list answers with `items`, `page`, `pageSize` and `total`.
 - The OpenAPI document and an API page are available in Development.
 - Excel export is limited to 10,000 rows. Above that, return 400 with a message that asks the user to narrow the filters. No single field is wrong, so there is no `errors` list. The orders are counted first and not loaded.
@@ -389,7 +390,7 @@ Api  ->  Application  ->  Domain
 - Angular Material stays and is themed. There is no second component library.
 - The font is Inter, under the SIL Open Font License 1.1. The app serves the font file itself. Nothing is loaded from another host.
 - The icons are Material Symbols, under Apache 2.0. They are SVG files in the repository, and the build puts them next to the app's other files.
-- The charts planned for phase 9b are small components of my own in SVG or CSS, without a chart package. Every value is also there as text.
+- The charts of the dashboard are small components of my own in CSS, without a chart package. Their colors are variables in the same file as the others. Every value is also there as text.
 - Angular Material gets its colors from the same CSS variables as the pages.
 
 ### Performance
@@ -419,7 +420,7 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 - Realistic repairs: washing machines, coffee machines, printers, fridges, air conditioners.
 - Same data on every run (fixed random seed), with dates relative to the day the data is created, so the dashboard looks alive. All times are between 08:00 and 18:00 company time. `docker compose down -v` removes the data, and the next start creates it again.
 - The steps of one order never happen at the same moment, so its history always has the right order.
-- Some orders overdue, some New with no technician yet, some without a due date, and one with a very long title.
+- About a quarter of the open orders are overdue, and every finished week of the dashboard has completed orders. Some orders are New with no technician yet, some have no due date, and one has a very long title.
 
 ## 10. Tests
 
@@ -429,14 +430,14 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 | API integration tests | Main path, permissions, validation, stale version, filters and paging for each endpoint |
 | Report tests | Month borders in the company time zone, reopened orders, several lines per order, technicians with no orders |
 | Angular unit tests | Filters to URL and back, form validation, error states |
-| Playwright | Against the real app with the real API and database. Manager creates and assigns an order. Technician starts and completes it. Manager closes it. Technician can't open another technician's order. The Excel file downloads. A page opens from its address. Every test makes its own order, and any error in the browser console fails it. |
-| Browser demo smoke test | The demo build runs from a subfolder. The manager sees the list and assigns an order, and the technician sees it. The banner has its one link. The normal build has none of the demo code. |
+| Playwright | Against the real app with the real API and database. Manager creates and assigns an order. Technician starts and completes it. Manager closes it. Technician can't open another technician's order. The Excel file downloads. A page opens from its address. Two numbers of the dashboard open a list with that many orders, as manager and as technician. Every other test makes its own order, and any error in the browser console fails it. |
+| Browser demo smoke test | The demo build runs from a subfolder. The manager sees the list and assigns an order, and the technician sees it. The numbers of the dashboard open lists with the same total. The bar of a phone stays at the top. The banner has its one link. The normal build has none of the demo code. |
 
 There is no coverage target. Every rule in this document has a test.
 
 ## 11. Phases
 
-Phases 0 to 9a are done. 9b and 9c are planned. Each one left `main` working. The larger ones have two pull requests.
+Phases 0 to 9b are done. 9c is planned. Each one left `main` working. The larger ones have two pull requests.
 
 | Phase | Result |
 |---|---|
@@ -450,7 +451,7 @@ Phases 0 to 9a are done. 9b and 9c are planned. Each one left `main` working. Th
 | 7. Release | Full Compose setup, performance check, Playwright |
 | 8. Browser demo | Browser demo with a smoke test, full README, check for a public repository |
 | 9a. New look | Design tokens, the font Inter, icons, logo, sidebar with a phone menu, login page, and the shared parts: buttons, cards, status labels, tables, form fields and dialogs |
-| 9b. Dashboard (planned) | Number cards, charts and a "Needs attention" list |
+| 9b. Dashboard | Number cards, charts and a "Needs attention" list, a due date filter for the list, and a phone bar that stays at the top |
 | 9c. Other pages (planned) | Progress steps and a history timeline on the order page, initials and clearer due dates in the list, bars in the monthly report, loading placeholders, empty pages, dark mode and a new README screenshot |
 
 ### Done means

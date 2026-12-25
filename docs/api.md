@@ -11,7 +11,7 @@ All addresses start with `/api`. Every endpoint needs a login, except the health
 | POST /api/auth/login | Takes `email` and `password`, sets the login cookie |
 | POST /api/auth/logout | Removes the login cookie |
 | GET /api/auth/me | The current user: id, name and role |
-| GET /api/dashboard | Open orders by status, overdue orders and orders completed this month. A technician gets the numbers of their own orders. |
+| GET /api/dashboard | Days and counts for the dashboard: open orders by status, overdue, due this week and today, done on time, completed this month and per week, open orders per technician (manager), and the five orders that need attention. A technician gets the numbers of their own orders. |
 | GET /api/technicians | Active technicians (manager) |
 | GET, POST /api/customers | List with `search`, `includeArchived`, `page` and `pageSize`, and create (manager) |
 | GET, PUT /api/customers/{id} | Read and edit a customer (manager) |

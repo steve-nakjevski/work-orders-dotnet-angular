@@ -1,6 +1,6 @@
 <button class="skip" type="button" (click)="skipToContent()">Skip to content</button>
 
-<header [class.open]="menuOpen()" (focusout)="closeWhenFocusLeaves($event)">
+<header #header [class.open]="menuOpen()" (focusout)="closeWhenFocusLeaves($event)">
   <div class="bar">
     <app-logo />
     <button

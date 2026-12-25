@@ -24,6 +24,8 @@ export interface OrderQuery {
   createdTo: string | null;
   completedFrom: string | null;
   completedTo: string | null;
+  dueFrom: string | null;
+  dueTo: string | null;
   search: string | null;
   sort: string | null;
   direction: string | null;
@@ -39,6 +41,8 @@ export const noQuery: OrderQuery = {
   createdTo: null,
   completedFrom: null,
   completedTo: null,
+  dueFrom: null,
+  dueTo: null,
   search: null,
   sort: null,
   direction: null,
@@ -83,6 +87,7 @@ export class Orders {
         (!query.overdue || isOverdue(order, today)) &&
         isWithin(order.createdAt, query.createdFrom, query.createdTo) &&
         isWithin(order.completedAt, query.completedFrom, query.completedTo) &&
+        isDueWithin(order.dueDate, query.dueFrom, query.dueTo) &&
         (!text ||
           order.title.toLowerCase().includes(text) ||
           numberOf(order).toLowerCase().includes(text) ||
@@ -388,6 +393,11 @@ function isWithin(moment: Date | null, from: string | null, to: string | null): 
     (!from || (moment !== null && moment >= startOf(from))) &&
     (!to || (moment !== null && moment < startOf(addDays(to, 1))))
   );
+}
+
+/** A due date is a day without a time, so the days are compared as text. */
+function isDueWithin(day: string | null, from: string | null, to: string | null): boolean {
+  return (!from || (day !== null && day >= from)) && (!to || (day !== null && day <= to));
 }
 
 function hasLabour(lines: Line[]): boolean {

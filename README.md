@@ -14,7 +14,7 @@ This is a sample project with invented data, not client work. It uses .NET 11, A
 - Technicians see only their own orders. They start and complete them, and add labour, parts and notes.
 - The list has search, filters, sorting and paging. All of it is in the address, so a link shows the same list.
 - When two people change the same order, the second one gets a message and overwrites nothing.
-- The dashboard shows open, overdue and completed orders. Managers also get a monthly report and an Excel export.
+- The dashboard shows what is open, overdue and due this week, with small charts per status, week and technician. Every number opens its list. Managers also get a monthly report and an Excel export.
 - It works with a keyboard and on a phone.
 
 ## Run it

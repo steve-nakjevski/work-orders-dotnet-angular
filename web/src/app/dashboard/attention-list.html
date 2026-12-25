@@ -1,0 +1,36 @@
+<section class="surface">
+  <h2 id="attention">Needs attention</h2>
+
+  @if (rows().length > 0) {
+    <div class="table">
+      <table aria-labelledby="attention">
+        <thead>
+          <tr>
+            <th scope="col">Number</th>
+            <th scope="col">Title</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Status</th>
+            <th scope="col">Due</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.order.id) {
+            <tr>
+              <td class="order">
+                <a [routerLink]="['/work-orders', row.order.id]">{{ row.order.number }}</a>
+              </td>
+              <td class="title">{{ row.order.title }}</td>
+              <td class="customer">{{ row.order.customerName }}</td>
+              <td class="status"><app-status-label [status]="row.order.status" /></td>
+              <td class="due">
+                <span [class.overdue]="row.order.isOverdue">{{ row.due }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p>Nothing needs attention.</p>
+  }
+</section>

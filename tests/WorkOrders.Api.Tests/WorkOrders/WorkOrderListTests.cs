@@ -317,6 +317,84 @@ public sealed class WorkOrderListTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task The_due_filter_includes_both_days_and_works_with_one_end_only()
+    {
+        var shop = await Shop.OpenAsync(fixture);
+        var monday = shop.Order(dueDate: new DateOnly(2026, 6, 1));
+        var tuesday = shop.Order(dueDate: new DateOnly(2026, 6, 2));
+        var wednesday = shop.Order(dueDate: new DateOnly(2026, 6, 3));
+        var thursday = shop.Order(dueDate: new DateOnly(2026, 6, 4));
+        await shop.SaveAsync(monday, tuesday, wednesday, thursday);
+        using var client = await shop.ManagerClientAsync();
+        const string sorted = "sort=dueDate&direction=asc";
+
+        var both = await client.GetJsonAsync($"{shop.ListUrl}&dueFrom=2026-06-02&dueTo=2026-06-03&{sorted}");
+        var oneDay = await client.GetJsonAsync($"{shop.ListUrl}&dueFrom=2026-06-02&dueTo=2026-06-02&{sorted}");
+        var from = await client.GetJsonAsync($"{shop.ListUrl}&dueFrom=2026-06-03&{sorted}");
+        var to = await client.GetJsonAsync($"{shop.ListUrl}&dueTo=2026-06-02&{sorted}");
+
+        Assert.Equal([tuesday.Id, wednesday.Id], Ids(both));
+        Assert.Equal([tuesday.Id], Ids(oneDay));
+        Assert.Equal([wednesday.Id, thursday.Id], Ids(from));
+        Assert.Equal([monday.Id, tuesday.Id], Ids(to));
+    }
+
+    [Theory]
+    [InlineData("dueFrom=2026-06-01")]
+    [InlineData("dueTo=2026-06-30")]
+    [InlineData("dueFrom=2026-06-01&dueTo=2026-06-30")]
+    public async Task The_due_filter_leaves_out_orders_without_a_due_date(string filter)
+    {
+        var shop = await Shop.OpenAsync(fixture);
+        var due = shop.Order(dueDate: new DateOnly(2026, 6, 15));
+        await shop.SaveAsync(due, shop.Order(dueDate: null));
+        using var client = await shop.ManagerClientAsync();
+
+        var page = await client.GetJsonAsync($"{shop.ListUrl}&{filter}");
+
+        Assert.Equal([due.Id], Ids(page));
+    }
+
+    /// <summary>The filter asks only for the day. Open or not is the job of the status filter.</summary>
+    [Fact]
+    public async Task The_due_filter_takes_every_status_and_works_with_the_status_filter()
+    {
+        var shop = await Shop.OpenAsync(fixture);
+        var day = new DateOnly(2026, 6, 2);
+        var started = shop.OrderIn(WorkOrderStatus.InProgress, dueDate: day);
+        var completed = shop.OrderIn(WorkOrderStatus.Completed, dueDate: day);
+        var cancelled = shop.OrderIn(WorkOrderStatus.Cancelled, dueDate: day);
+        await shop.SaveAsync(
+            started, completed, cancelled, shop.OrderIn(WorkOrderStatus.InProgress, dueDate: day.AddDays(1)));
+        using var client = await shop.ManagerClientAsync();
+        const string filter = "dueFrom=2026-06-02&dueTo=2026-06-02&sort=number&direction=asc";
+
+        var everyStatus = await client.GetJsonAsync($"{shop.ListUrl}&{filter}");
+        var oneStatus = await client.GetJsonAsync($"{shop.ListUrl}&{filter}&status=inProgress");
+
+        Assert.Equal([started.Id, completed.Id, cancelled.Id], Ids(everyStatus));
+        Assert.Equal([started.Id], Ids(oneStatus));
+    }
+
+    [Fact]
+    public async Task The_due_filter_gives_a_technician_only_their_own_orders()
+    {
+        var shop = await Shop.OpenAsync(fixture);
+        var other = await shop.AnotherTechnicianAsync();
+        var day = new DateOnly(2026, 6, 2);
+        var mine = shop.OrderIn(WorkOrderStatus.Assigned, dueDate: day);
+        await shop.SaveAsync(
+            mine,
+            shop.OrderIn(WorkOrderStatus.Assigned, dueDate: day.AddDays(1)),
+            shop.OrderIn(WorkOrderStatus.Assigned, other, dueDate: day));
+        using var client = await shop.TechnicianClientAsync();
+
+        var page = await client.GetJsonAsync($"{Url}?dueFrom=2026-06-02&dueTo=2026-06-02&pageSize=100");
+
+        Assert.Equal([mine.Id], Ids(page));
+    }
+
+    [Fact]
     public async Task Search_finds_text_in_the_title_in_any_case()
     {
         var shop = await Shop.OpenAsync(fixture);
@@ -527,6 +605,8 @@ public sealed class WorkOrderListTests(ApiFixture fixture)
     [InlineData("createdTo", "createdTo=9999-12-31")]
     [InlineData("completedFrom", "completedFrom=0001-01-01")]
     [InlineData("completedTo", "completedTo=9999-12-31")]
+    [InlineData("dueFrom", "dueFrom=0001-01-01")]
+    [InlineData("dueTo", "dueTo=9999-12-31")]
     public async Task Returns_400_and_names_the_field(string field, string query)
     {
         var manager = await TestLogin.CreateAsync(fixture, Role.Manager);
@@ -552,6 +632,7 @@ public sealed class WorkOrderListTests(ApiFixture fixture)
     [InlineData("technicianId=abc")]
     [InlineData("customerId=7")]
     [InlineData("createdFrom=yesterday")]
+    [InlineData("dueFrom=yesterday")]
     [InlineData("overdue=maybe")]
     [InlineData("page=two")]
     public async Task Returns_400_for_a_value_that_can_not_be_read(string query)

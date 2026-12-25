@@ -5,14 +5,17 @@ import { DashboardNumbers } from '../app/dashboard/dashboard.model';
 import { MonthlyReport } from '../app/reports/report.model';
 import { STATUSES, WorkOrder, WorkOrderListItem } from '../app/work-orders/work-order.model';
 import table from '../../../tests/allowed-actions.json';
+import { addDays } from './company-time';
 import { Answer, MemoryApi } from './memory-api';
-import { Data, idOf, sampleData } from './sample-data';
+import { Data, Order, User, idOf, sampleData } from './sample-data';
 
 const MANAGER = 'manager@example.com';
 const TECHNICIAN = 'technician@example.com';
 const JONAS = idOf('user', 3);
 const OTHER_TECHNICIAN = idOf('user', 4);
 const NOBODY = '99999999-0000-4000-8000-000000000000';
+
+const OPEN_ORDERS = 'status=new&status=assigned&status=inProgress&status=waitingForParts';
 
 type OrderList = Paged<WorkOrderListItem>;
 
@@ -310,6 +313,62 @@ describe('MemoryApi', () => {
       expect(numbers).not.toContain('WO-000002');
     });
 
+    it('filters by the due date with both days included, and with one end only', () => {
+      const days = ['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04'];
+      data.orders = data.orders.slice(0, days.length);
+      days.forEach((day, index) => {
+        data.orders[index].dueDate = day;
+      });
+      const numbers = (filter: string) =>
+        list(`${filter}&sort=dueDate&direction=asc`).items.map((one) => one.number);
+
+      expect(numbers('dueFrom=2026-06-02&dueTo=2026-06-03')).toEqual(['WO-000002', 'WO-000003']);
+      expect(numbers('dueFrom=2026-06-02&dueTo=2026-06-02')).toEqual(['WO-000002']);
+      expect(numbers('dueFrom=2026-06-03')).toEqual(['WO-000003', 'WO-000004']);
+      expect(numbers('dueTo=2026-06-02')).toEqual(['WO-000001', 'WO-000002']);
+    });
+
+    it.each(['dueFrom=2026-06-01', 'dueTo=2026-06-30', 'dueFrom=2026-06-01&dueTo=2026-06-30'])(
+      'leaves out an order without a due date for %s',
+      (filter) => {
+        const [due, open] = data.orders;
+        due.dueDate = '2026-06-15';
+        open.dueDate = null;
+        data.orders = [due, open];
+
+        expect(list(filter).items.map((one) => one.id)).toEqual([due.id]);
+      },
+    );
+
+    it('takes every status in the due date filter, and works with the status filter', () => {
+      const started = orderIn('inProgress');
+      const completed = orderIn('completed');
+      const cancelled = orderIn('cancelled');
+      data.orders = [started, completed, cancelled];
+      for (const order of data.orders) {
+        order.dueDate = '2026-06-02';
+      }
+      const ids = (filter: string) =>
+        list(`dueFrom=2026-06-02&dueTo=2026-06-02&${filter}`).items.map((one) => one.id);
+
+      expect(ids('').sort()).toEqual([started.id, completed.id, cancelled.id].sort());
+      expect(ids('status=inProgress')).toEqual([started.id]);
+    });
+
+    it('gives a technician only their own orders in the due date filter', () => {
+      const mine = orderIn('assigned');
+      const other = orderIn('inProgress', OTHER_TECHNICIAN);
+      data.orders = [mine, other];
+      for (const order of data.orders) {
+        order.dueDate = '2026-06-02';
+      }
+      enter(TECHNICIAN);
+
+      expect(list('dueFrom=2026-06-02&dueTo=2026-06-02').items.map((one) => one.id)).toEqual([
+        mine.id,
+      ]);
+    });
+
     it('calls an order overdue from midnight at the company', () => {
       const order = orderIn('inProgress');
       order.dueDate = '2026-06-15';
@@ -328,7 +387,8 @@ describe('MemoryApi', () => {
     it('names every wrong value of the address', () => {
       const answer = send(
         'GET',
-        '/work-orders?status=open&priority=big&createdFrom=1999-12-31&sort=title&page=0&pageSize=101',
+        '/work-orders?status=open&priority=big&createdFrom=1999-12-31&dueFrom=1999-12-31' +
+          '&dueTo=2101-01-01&sort=title&page=0&pageSize=101',
       );
 
       expect(answer).toEqual({
@@ -340,6 +400,8 @@ describe('MemoryApi', () => {
             status: ['This value is not one of the choices.'],
             priority: ['This value is not one of the choices.'],
             createdFrom: ['Use a date from 2000 to 2100.'],
+            dueFrom: ['Use a date from 2000 to 2100.'],
+            dueTo: ['Use a date from 2000 to 2100.'],
             sort: ['This value is not one of the choices.'],
             page: ['Use a number from 1 to 10000.'],
             pageSize: ['Use a number from 1 to 100.'],
@@ -642,18 +704,321 @@ describe('MemoryApi', () => {
   });
 
   describe('dashboard and report', () => {
-    it('counts what the linked lists show', () => {
-      const numbers = get<DashboardNumbers>('/dashboard');
+    const dashboard = () => get<DashboardNumbers>('/dashboard');
+    const weeksOf = ({ completedPerWeek }: DashboardNumbers) =>
+      completedPerWeek.map(({ from, to, count }) => `${from} to ${to}: ${count}`);
+    const barsOf = ({ openPerTechnician }: DashboardNumbers) =>
+      openPerTechnician!.map(({ name, count }) => `${name}: ${count}`);
+    const numbersOf = ({ needsAttention }: DashboardNumbers) =>
+      needsAttention.map((order) => order.number);
 
+    /** Only these orders, so a test knows every count. They get the numbers 1, 2, 3 and so on. */
+    function haveOnly(...orders: Partial<Order>[]): void {
+      const [sample] = data.orders;
+      data.orders = orders.map((order, index) => ({
+        ...sample,
+        id: idOf('order', index + 1),
+        number: index + 1,
+        status: 'assigned',
+        technicianId: JONAS,
+        dueDate: null,
+        createdAt: new Date('2026-01-05T08:00:00Z'),
+        completedAt: null,
+        ...order,
+      }));
+    }
+
+    const completedAt = (moment: string, order: Partial<Order> = {}): Partial<Order> => ({
+      status: 'completed',
+      completedAt: new Date(moment),
+      ...order,
+    });
+
+    it.each([MANAGER, TECHNICIAN])('counts what the linked lists show, for %s', (email) => {
+      enter(email);
+      const total = (filter: string) => list(filter).total;
+
+      const numbers = dashboard();
+      const { today, dueThisWeek: week } = numbers;
+
+      expect(numbers.open.map(({ status }) => status)).toEqual([
+        'new',
+        'assigned',
+        'inProgress',
+        'waitingForParts',
+      ]);
       for (const { status, count } of numbers.open) {
-        expect(count, status).toBe(list(`status=${status}`).total);
+        expect(count, status).toBe(total(`status=${status}`));
       }
-      expect(numbers.overdue).toBe(list('overdue=true').total);
+      expect(numbers.open.reduce((sum, { count }) => sum + count, 0)).toBe(total(OPEN_ORDERS));
+      expect(numbers.overdue).toBe(total('overdue=true'));
+      expect(week.count).toBe(total(`${OPEN_ORDERS}&dueFrom=${week.from}&dueTo=${week.to}`));
+      expect(week.dueToday).toBe(total(`${OPEN_ORDERS}&dueFrom=${today}&dueTo=${today}`));
       expect(numbers).toMatchObject({ monthStart: '2026-06-01', monthEnd: '2026-06-30' });
       expect(numbers.completedThisMonth).toBe(
-        list('completedFrom=2026-06-01&completedTo=2026-06-30').total,
+        total('completedFrom=2026-06-01&completedTo=2026-06-30'),
       );
-      expect(numbers.completedThisMonth).toBeGreaterThan(0);
+      expect(numbers.completedPerWeek).toHaveLength(8);
+      for (const { from, to, count } of numbers.completedPerWeek) {
+        expect(count, from).toBe(total(`completedFrom=${from}&completedTo=${to}`));
+      }
+      for (const { technicianId, name, count } of numbers.openPerTechnician ?? []) {
+        expect(count, name).toBe(total(`${OPEN_ORDERS}&technicianId=${technicianId}`));
+      }
+    });
+
+    describe('at 00:30 on Wednesday 1 April', () => {
+      beforeEach(() => {
+        start('2026-03-31T22:30:00Z');
+        const other = { technicianId: OTHER_TECHNICIAN };
+        haveOnly(
+          { status: 'new', technicianId: null, dueDate: '2026-04-01' },
+          { status: 'assigned', dueDate: '2026-04-05' },
+          { status: 'inProgress', dueDate: '2026-03-31' },
+          { status: 'waitingForParts', dueDate: '2026-03-29', ...other },
+          { status: 'assigned', ...other },
+          { status: 'cancelled', dueDate: '2026-03-31' },
+
+          // 00:10 on 1 April. The first one is late, and its UTC day would call it on time.
+          completedAt('2026-03-31T22:10:00Z', { dueDate: '2026-03-31' }),
+          completedAt('2026-03-31T22:10:00Z', { dueDate: '2026-04-01' }),
+          completedAt('2026-03-31T22:10:00Z', { status: 'closed', ...other }),
+
+          // 23:50 on 31 March: this week, but not this month.
+          completedAt('2026-03-31T21:50:00Z', { dueDate: '2026-03-31', ...other }),
+
+          // Both ends of the week with the clock change, from Monday 23 to Sunday 29 March.
+          completedAt('2026-03-22T22:30:00Z'),
+          completedAt('2026-03-22T23:30:00Z'),
+          completedAt('2026-03-29T21:30:00Z', other),
+          completedAt('2026-03-29T22:30:00Z'),
+
+          // The first hour of the eight weeks, and the hour before it.
+          completedAt('2026-02-08T23:30:00Z'),
+          completedAt('2026-02-08T22:30:00Z'),
+        );
+      });
+
+      it('gives a manager the numbers of all orders', () => {
+        enter(MANAGER);
+
+        const numbers = dashboard();
+
+        expect(numbers).toMatchObject({
+          today: '2026-04-01',
+          open: [
+            { status: 'new', count: 1 },
+            { status: 'assigned', count: 2 },
+            { status: 'inProgress', count: 1 },
+            { status: 'waitingForParts', count: 1 },
+          ],
+          overdue: 2,
+          dueThisWeek: { from: '2026-03-30', to: '2026-04-05', count: 3, dueToday: 1 },
+          doneOnTime: { onTime: 1, withDueDate: 2 },
+          completedThisMonth: 3,
+        });
+        expect(weeksOf(numbers)).toEqual([
+          '2026-02-09 to 2026-02-15: 1',
+          '2026-02-16 to 2026-02-22: 0',
+          '2026-02-23 to 2026-03-01: 0',
+          '2026-03-02 to 2026-03-08: 0',
+          '2026-03-09 to 2026-03-15: 0',
+          '2026-03-16 to 2026-03-22: 1',
+          '2026-03-23 to 2026-03-29: 2',
+          '2026-03-30 to 2026-04-05: 5',
+        ]);
+        expect(barsOf(numbers)).toEqual([
+          'Jonas Weber: 2',
+          'Lena Hoffmann: 2',
+          'Marko Ilic: 0',
+          'Sofia Lindqvist: 0',
+          'Tomas Novak: 0',
+        ]);
+        expect(numbersOf(numbers)).toEqual(['WO-000004', 'WO-000003', 'WO-000001', 'WO-000002']);
+      });
+
+      it('gives a technician only the numbers of their own orders', () => {
+        enter(TECHNICIAN);
+
+        const numbers = dashboard();
+
+        expect(numbers).toMatchObject({
+          open: [
+            { status: 'new', count: 0 },
+            { status: 'assigned', count: 1 },
+            { status: 'inProgress', count: 1 },
+            { status: 'waitingForParts', count: 0 },
+          ],
+          overdue: 1,
+          dueThisWeek: { count: 2, dueToday: 0 },
+          doneOnTime: { onTime: 1, withDueDate: 2 },
+          completedThisMonth: 2,
+          openPerTechnician: null,
+        });
+        expect(numbers.completedPerWeek.map(({ count }) => count)).toEqual([
+          1, 0, 0, 0, 0, 1, 1, 3,
+        ]);
+        expect(numbersOf(numbers)).toEqual(['WO-000003', 'WO-000002']);
+      });
+
+      it('counts as late what the monthly report counts as late', () => {
+        enter(MANAGER);
+        const { onTime, withDueDate } = dashboard().doneOnTime;
+
+        const { rows } = get<MonthlyReport>('/reports/monthly?year=2026&month=4');
+
+        expect(withDueDate - onTime).toBe(rows.reduce((sum, row) => sum + row.late, 0));
+      });
+    });
+
+    // The second night changes the clock. In the third one it is still Sunday in UTC and in New York.
+    it.each([
+      ['2026-04-05T21:30:00Z', '2026-04-05', '2026-03-30', '2026-04-05', 2, 1, [0, 2]],
+      ['2026-04-05T22:30:00Z', '2026-04-05', '2026-04-06', '2026-04-12', 1, 2, [1, 1]],
+      ['2026-03-29T21:30:00Z', '2026-03-29', '2026-03-23', '2026-03-29', 2, 1, [0, 2]],
+      ['2026-03-29T22:30:00Z', '2026-03-29', '2026-03-30', '2026-04-05', 1, 2, [1, 1]],
+      ['2026-12-13T22:30:00Z', '2026-12-13', '2026-12-07', '2026-12-13', 2, 1, [0, 2]],
+      ['2026-12-13T23:30:00Z', '2026-12-13', '2026-12-14', '2026-12-20', 1, 2, [1, 1]],
+    ])(
+      'starts the week at midnight after Sunday, at %s',
+      (moment, sunday, from, to, count, overdue, lastWeeks) => {
+        start(moment);
+        enter(MANAGER);
+        const minutesAgo = (minutes: number) =>
+          new Date(now.getTime() - minutes * 60_000).toISOString();
+        haveOnly(
+          { dueDate: addDays(sunday, -1) },
+          { dueDate: sunday },
+          { dueDate: addDays(sunday, 1) },
+          completedAt(minutesAgo(45)),
+          completedAt(minutesAgo(15)),
+        );
+
+        const numbers = dashboard();
+
+        expect(numbers.today).toBe(to === sunday ? sunday : addDays(sunday, 1));
+        expect(numbers.dueThisWeek).toEqual({ from, to, count, dueToday: 1 });
+        expect(numbers.overdue).toBe(overdue);
+        expect(numbers.completedPerWeek.at(-1)).toMatchObject({ from, to });
+        expect(numbers.completedPerWeek.slice(-2).map((week) => week.count)).toEqual(lastWeeks);
+      },
+    );
+
+    it('has a week of the old year and the month of January at New Year', () => {
+      start('2026-12-31T23:30:00Z');
+      enter(MANAGER);
+      haveOnly(
+        { dueDate: '2026-12-31' },
+        { dueDate: '2027-01-03' },
+        { dueDate: '2027-01-04' },
+        // 23:45 on 31 December, and 00:15 on 1 January, which is one day late.
+        completedAt('2026-12-31T22:45:00Z'),
+        completedAt('2026-12-31T23:15:00Z', { dueDate: '2026-12-31' }),
+      );
+
+      const numbers = dashboard();
+
+      expect(numbers).toMatchObject({
+        today: '2027-01-01',
+        overdue: 1,
+        dueThisWeek: { from: '2026-12-28', to: '2027-01-03', count: 2, dueToday: 0 },
+        doneOnTime: { onTime: 0, withDueDate: 1 },
+        completedThisMonth: 1,
+        monthStart: '2027-01-01',
+        monthEnd: '2027-01-31',
+      });
+      expect(weeksOf(numbers).at(0)).toBe('2026-11-09 to 2026-11-15: 0');
+      expect(weeksOf(numbers).at(-1)).toBe('2026-12-28 to 2027-01-03: 2');
+    });
+
+    it('has a 0 for every number of a company without orders', () => {
+      data.orders = [];
+
+      const numbers = dashboard();
+
+      expect(numbers.open.map(({ count }) => count)).toEqual([0, 0, 0, 0]);
+      expect(numbers).toMatchObject({
+        overdue: 0,
+        dueThisWeek: { from: '2026-06-15', to: '2026-06-21', count: 0, dueToday: 0 },
+        doneOnTime: { onTime: 0, withDueDate: 0 },
+        completedThisMonth: 0,
+        needsAttention: [],
+      });
+      expect(numbers.completedPerWeek.map(({ count }) => count)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+      expect(barsOf(numbers)).toEqual([
+        'Jonas Weber: 0',
+        'Lena Hoffmann: 0',
+        'Marko Ilic: 0',
+        'Sofia Lindqvist: 0',
+        'Tomas Novak: 0',
+      ]);
+    });
+
+    it('has a bar for everyone who holds an open order, so the bars and New add up to Open', () => {
+      const [marko, sofia, tomas] = [5, 6, 7].map((id) => idOf('user', id));
+      const change = (id: string, changes: Partial<User>) =>
+        Object.assign(
+          data.users.find((user) => user.id === id)!,
+          changes,
+        );
+      change(marko, { isActive: false });
+      change(sofia, { role: 'manager' });
+      change(tomas, { isActive: false });
+      haveOnly(
+        { status: 'new', technicianId: null },
+        { technicianId: marko },
+        { technicianId: sofia },
+        { technicianId: sofia },
+        completedAt('2026-06-10T08:00:00Z', { technicianId: tomas }),
+      );
+
+      const numbers = dashboard();
+
+      expect(barsOf(numbers)).toEqual([
+        'Sofia Lindqvist: 2',
+        'Marko Ilic: 1',
+        'Jonas Weber: 0',
+        'Lena Hoffmann: 0',
+      ]);
+      expect(numbers.open.reduce((sum, { count }) => sum + count, 0)).toBe(4);
+    });
+
+    it('sorts technicians with the same count by name, then by id', () => {
+      data.users.reverse();
+      for (const user of data.users) {
+        user.displayName = user.id === JONAS ? 'Zoe Winter' : 'Lena Hoffmann';
+      }
+      data.orders = [];
+
+      expect(dashboard().openPerTechnician!.map(({ technicianId }) => technicianId)).toEqual(
+        [4, 5, 6, 7, 3].map((id) => idOf('user', id)),
+      );
+    });
+
+    it('shows the first five rows with a due date of the list sorted by due date', () => {
+      haveOnly(
+        { dueDate: '2026-06-20' },
+        { dueDate: null },
+        { dueDate: '2026-06-18' },
+        { dueDate: '2026-06-01' },
+        completedAt('2026-06-02T08:00:00Z', { dueDate: '2026-06-01' }),
+        { dueDate: '2026-06-18' },
+        { dueDate: '2026-07-01' },
+        { dueDate: '2026-06-19' },
+      );
+
+      const numbers = dashboard();
+
+      expect(numbersOf(numbers)).toEqual([
+        'WO-000004',
+        'WO-000003',
+        'WO-000006',
+        'WO-000008',
+        'WO-000001',
+      ]);
+      expect(numbers.needsAttention).toEqual(
+        list(`${OPEN_ORDERS}&sort=dueDate&direction=asc`).items.slice(0, 5),
+      );
     });
 
     it('starts the month at midnight at the company', () => {
@@ -714,6 +1079,32 @@ describe('MemoryApi', () => {
         body: { errors: { month: ['Use a number from 1 to 12.'] } },
       });
     });
+  });
+
+  // One week from Monday to Sunday that starts a month, and a month that starts on a Friday.
+  it.each([
+    '2026-06-01',
+    '2026-06-02',
+    '2026-06-03',
+    '2026-06-04',
+    '2026-06-05',
+    '2026-06-06',
+    '2026-06-07',
+    '2027-01-01',
+    '2027-01-02',
+    '2027-01-03',
+  ])('has a dashboard that looks like a working company on %s', (today) => {
+    start(`${today}T08:30:00+02:00`);
+    enter(MANAGER);
+
+    const { completedPerWeek, open, overdue } = get<DashboardNumbers>('/dashboard');
+    const finishedWeeks = completedPerWeek.slice(0, -1).map(({ count }) => count);
+    const allOpen = open.reduce((sum, { count }) => sum + count, 0);
+
+    expect(Math.min(...finishedWeeks), 'the emptiest week before this one').toBeGreaterThan(0);
+    expect(finishedWeeks.at(-1), 'the week before this one').toBeGreaterThan(1);
+    expect(overdue / allOpen, 'the overdue part').toBeGreaterThan(0.15);
+    expect(overdue / allOpen, 'the overdue part').toBeLessThan(0.35);
   });
 
   // The days around the changes of the clock, a leap day and the turn of a year.

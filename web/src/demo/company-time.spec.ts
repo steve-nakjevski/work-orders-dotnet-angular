@@ -1,4 +1,12 @@
-import { addDays, dayOf, daysBetween, firstDayOfMonth, moveByDays, startOf } from './company-time';
+import {
+  addDays,
+  dayOf,
+  daysBetween,
+  firstDayOfMonth,
+  moveByDays,
+  startOf,
+  startOfWeek,
+} from './company-time';
 
 // The same cases as CompanyTimeTests.cs.
 describe('company time', () => {
@@ -20,6 +28,15 @@ describe('company time', () => {
     ['2026-10-26', '2026-10-25T23:00:00.000Z'],
   ])('%s starts at %s', (day, start) => {
     expect(startOf(day).toISOString()).toBe(start);
+  });
+
+  it.each([
+    ['2026-04-05', '2026-03-30'],
+    ['2026-04-06', '2026-04-06'],
+    ['2026-04-08', '2026-04-06'],
+    ['2027-01-01', '2026-12-28'],
+  ])('the week of %s starts on Monday %s', (day, monday) => {
+    expect(startOfWeek(day)).toBe(monday);
   });
 
   it('keeps the time on the clock when a move crosses a clock change', () => {

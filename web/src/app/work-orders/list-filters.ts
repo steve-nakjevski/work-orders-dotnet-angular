@@ -26,6 +26,8 @@ export interface ListFilters {
   createdTo: string;
   completedFrom: string;
   completedTo: string;
+  dueFrom: string;
+  dueTo: string;
   search: string;
   sort: SortField;
   direction: Direction;
@@ -44,6 +46,8 @@ export const noFilters: Omit<ListFilters, 'sort' | 'direction' | 'page' | 'pageS
   createdTo: '',
   completedFrom: '',
   completedTo: '',
+  dueFrom: '',
+  dueTo: '',
   search: '',
 };
 
@@ -73,6 +77,8 @@ export function fromParams(params: ParamMap): ListFilters {
     createdTo: day(params.get('createdTo')),
     completedFrom: day(params.get('completedFrom')),
     completedTo: day(params.get('completedTo')),
+    dueFrom: day(params.get('dueFrom')),
+    dueTo: day(params.get('dueTo')),
     sort: choice(SORTS, params.get('sort')) ?? defaults.sort,
     direction: choice(DIRECTIONS, params.get('direction')) ?? defaults.direction,
   };

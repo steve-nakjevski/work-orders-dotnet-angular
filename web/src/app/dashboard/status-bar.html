@@ -1,0 +1,30 @@
+<section class="surface">
+  <h2>Open orders by status</h2>
+
+  <div class="bar">
+    @for (part of segments(); track part.status) {
+      <a
+        class="segment"
+        tabindex="-1"
+        aria-hidden="true"
+        routerLink="/work-orders"
+        [queryParams]="part.list"
+        [class]="part.status"
+        [style.flex-grow]="part.count"
+      ></a>
+    }
+  </div>
+
+  <ul>
+    @for (part of parts(); track part.status) {
+      <li>
+        <a routerLink="/work-orders" [queryParams]="part.list">
+          <span class="swatch" [class]="part.status"></span>
+          <span class="name">{{ part.name }}: </span>
+          <span class="count">{{ part.count }}</span>
+          <span class="visually-hidden"> open {{ plural(part.count, 'order') }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+</section>

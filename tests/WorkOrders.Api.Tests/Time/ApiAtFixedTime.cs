@@ -13,13 +13,19 @@ namespace WorkOrders.Api.Tests.Time;
 /// </summary>
 internal sealed class ApiAtFixedTime(WebApplicationFactory<Program> factory) : IAsyncDisposable
 {
-    public static async Task<ApiAtFixedTime> StartAsync(ApiFixture fixture, string databaseName, DateTimeOffset now)
+    public static async Task<ApiAtFixedTime> StartAsync(
+        ApiFixture fixture, string databaseName, DateTimeOffset now, string timeZone = "Europe/Berlin")
     {
         var connectionString = await fixture.CreateDatabaseAsync(databaseName);
         var factory = fixture
             .CreateFactory(
                 connectionString,
-                settings: [("Login:AttemptsPerMinute", "100000"), ("SampleData:Enabled", "false")])
+                settings:
+                [
+                    ("Login:AttemptsPerMinute", "100000"),
+                    ("SampleData:Enabled", "false"),
+                    ("Company:TimeZone", timeZone),
+                ])
             .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
                 services.AddSingleton<TimeProvider>(new FixedTime(now))));
         _ = factory.Server;

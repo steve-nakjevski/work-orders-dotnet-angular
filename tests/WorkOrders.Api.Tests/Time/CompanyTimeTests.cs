@@ -41,4 +41,16 @@ public sealed class CompanyTimeTests
 
         Assert.Equal(TimeSpan.FromHours(hours), length);
     }
+
+    [Theory]
+    [InlineData("2026-04-05", "2026-03-30")]
+    [InlineData("2026-04-06", "2026-04-06")]
+    [InlineData("2026-04-08", "2026-04-06")]
+    [InlineData("2027-01-01", "2026-12-28")]
+    public void A_week_starts_on_Monday(string day, string monday)
+    {
+        var time = new CompanyTime(TimeProvider.System, Berlin);
+
+        Assert.Equal(DateOnly.Parse(monday), time.StartOfWeek(DateOnly.Parse(day)));
+    }
 }

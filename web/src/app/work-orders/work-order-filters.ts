@@ -92,12 +92,22 @@ export class WorkOrderFilters {
   protected readonly priorities = PRIORITIES;
   protected readonly priorityNames = priorityNames;
   protected readonly searchMax = SEARCH_MAX;
-  protected readonly dates = [
-    { name: 'createdFrom', label: 'Created from' },
-    { name: 'createdTo', label: 'Created to' },
-    { name: 'completedFrom', label: 'Completed from' },
-    { name: 'completedTo', label: 'Completed to' },
+  /** Each from field with its to field. The two stay next to each other when the row wraps. */
+  protected readonly dateRanges = [
+    [
+      { name: 'createdFrom', label: 'Created from' },
+      { name: 'createdTo', label: 'Created to' },
+    ],
+    [
+      { name: 'completedFrom', label: 'Completed from' },
+      { name: 'completedTo', label: 'Completed to' },
+    ],
+    [
+      { name: 'dueFrom', label: 'Due from' },
+      { name: 'dueTo', label: 'Due to' },
+    ],
   ] as const;
+  private readonly dates = this.dateRanges.flat();
 
   protected readonly form = this.builder.group({
     status: this.builder.control<WorkOrderStatus[]>([]),
@@ -108,6 +118,8 @@ export class WorkOrderFilters {
     createdTo: ['', dayOrEmpty],
     completedFrom: ['', dayOrEmpty],
     completedTo: ['', dayOrEmpty],
+    dueFrom: ['', dayOrEmpty],
+    dueTo: ['', dayOrEmpty],
   });
   protected readonly search = this.builder.control('');
   protected readonly customerText = new FormControl<string | Customer>('', { nonNullable: true });

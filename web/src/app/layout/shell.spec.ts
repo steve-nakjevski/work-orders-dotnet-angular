@@ -232,6 +232,44 @@ describe('Shell', () => {
 
       expect(focus).not.toHaveBeenCalled();
     });
+
+    const tap = (target: Element) =>
+      target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+    // A tap on plain text moves the focus nowhere on a phone, so no focusout closes the menu.
+    it('closes the menu on a tap on the page, and leaves the focus alone', async () => {
+      const focus = vi.spyOn(page.button('Menu'), 'focus');
+      await page.click('Menu');
+
+      tap(page.root.querySelector('main h1')!);
+      await harness.fixture.whenStable();
+
+      expect(expanded()).toBe('false');
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    it('keeps the menu open on a tap inside the menu or on the bar', async () => {
+      await page.click('Menu');
+
+      tap(page.root.querySelector('.user')!);
+      tap(page.root.querySelector('app-logo')!);
+      await harness.fixture.whenStable();
+
+      expect(expanded()).toBe('true');
+    });
+
+    // The button gets the tap first and the click after it. Only the click may count.
+    it('closes the menu with the Menu button after a tap on it, and opens it again', async () => {
+      await page.click('Menu');
+
+      tap(page.button('Menu'));
+      await page.click('Menu');
+      expect(expanded()).toBe('false');
+
+      tap(page.button('Menu'));
+      await page.click('Menu');
+      expect(expanded()).toBe('true');
+    });
   });
 
   describe('focus', () => {

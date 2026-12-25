@@ -95,7 +95,8 @@ describe('WorkOrderList', () => {
       list = await ListPage.show(
         paged([order()]),
         `/work-orders?status=new&status=assigned&technicianId=${TIMO}&overdue=true` +
-          '&search=pump&sort=dueDate&direction=asc&page=2&pageSize=50',
+          '&dueFrom=2026-05-04&dueTo=2026-05-10&search=pump&sort=dueDate&direction=asc' +
+          '&page=2&pageSize=50',
       );
 
       list.button('Export to Excel').click();
@@ -104,6 +105,8 @@ describe('WorkOrderList', () => {
       const params = request.request.params;
       expect(params.keys().sort()).toEqual([
         'direction',
+        'dueFrom',
+        'dueTo',
         'overdue',
         'search',
         'sort',
@@ -112,6 +115,8 @@ describe('WorkOrderList', () => {
       ]);
       expect(params.getAll('status')).toEqual(['new', 'assigned']);
       expect(params.get('technicianId')).toBe(TIMO);
+      expect(params.get('dueFrom')).toBe('2026-05-04');
+      expect(params.get('dueTo')).toBe('2026-05-10');
       expect(params.get('sort')).toBe('dueDate');
       expect(request.request.responseType).toBe('blob');
       await answerFile(request, 'work-orders-2026-04-01.xlsx');
@@ -229,8 +234,8 @@ describe('WorkOrderList', () => {
       list = await ListPage.open(
         `/work-orders?status=new&status=assigned&priority=urgent&technicianId=${TIMO}` +
           `&customerId=${BAKERY}&overdue=true&createdFrom=2026-03-01&createdTo=2026-03-31` +
-          '&completedFrom=2026-04-01&completedTo=2026-04-30&search=pump&sort=dueDate' +
-          '&direction=asc&page=2&pageSize=50',
+          '&completedFrom=2026-04-01&completedTo=2026-04-30&dueFrom=2026-05-04&dueTo=2026-05-10' +
+          '&search=pump&sort=dueDate&direction=asc&page=2&pageSize=50',
       );
 
       const params = (await nextRequestTo(ORDERS_URL)).request.params;
@@ -243,6 +248,8 @@ describe('WorkOrderList', () => {
       expect(params.get('createdTo')).toBe('2026-03-31');
       expect(params.get('completedFrom')).toBe('2026-04-01');
       expect(params.get('completedTo')).toBe('2026-04-30');
+      expect(params.get('dueFrom')).toBe('2026-05-04');
+      expect(params.get('dueTo')).toBe('2026-05-10');
       expect(params.get('search')).toBe('pump');
       expect(params.get('sort')).toBe('dueDate');
       expect(params.get('direction')).toBe('asc');
@@ -252,7 +259,7 @@ describe('WorkOrderList', () => {
 
     it('does not send values the API would refuse', async () => {
       list = await ListPage.open(
-        '/work-orders?status=lost&priority=highest&page=0&createdFrom=yesterday',
+        '/work-orders?status=lost&priority=highest&page=0&createdFrom=yesterday&dueTo=tomorrow',
       );
 
       expect((await nextRequestTo(ORDERS_URL)).request.params.keys()).toEqual([]);
