@@ -11,9 +11,9 @@
       <li>
         <a routerLink="/work-orders" [queryParams]="week.list">
           <span class="day">
-            <span class="visually-hidden">{{ week.before }}</span>{{ week.day }}</span
-          >
-          <span class="visually-hidden">: </span>
+            <span class="visually-hidden">{{ week.before }}</span>{{ week.day
+            }}<span class="colon">: </span>
+          </span>
           <span class="plot">
             <span class="count">{{ week.count }}</span>
             @if (week.count > 0) {

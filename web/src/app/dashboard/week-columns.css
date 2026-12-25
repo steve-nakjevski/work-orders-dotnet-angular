@@ -51,6 +51,11 @@ li a {
   white-space: nowrap;
 }
 
+/* Only for the name of the link. It stays in the line, or the browser puts a space before it. */
+.colon {
+  font-size: 0;
+}
+
 /* The highest bar fills the plot. The room above it is for its number. */
 .plot {
   display: flex;

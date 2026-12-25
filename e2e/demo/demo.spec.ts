@@ -222,6 +222,22 @@ test('a number of the dashboard opens a list with that many orders', async ({ pa
   await expectList(page, lowest);
 });
 
+// The browser puts a space around a part of a name that is not in the line of the text. The tests
+// in web/ read only the text, so they can't see that.
+test('the links of the charts are called what their text says', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as manager' }).click();
+
+  for (const chart of ['app-status-bar', 'app-week-columns', 'app-technician-bars']) {
+    const links = page.locator(chart).getByRole('listitem').getByRole('link');
+    await expect(links.first()).toBeVisible();
+    for (const text of await links.allTextContents()) {
+      const name = text.trim();
+      await expect(links.and(page.getByRole('link', { name, exact: true })), name).toHaveCount(1);
+    }
+  }
+});
+
 test('the numbers and the charts fit the window of a laptop', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./');

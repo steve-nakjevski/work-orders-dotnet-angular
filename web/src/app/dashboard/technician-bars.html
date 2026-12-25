@@ -6,8 +6,7 @@
       @for (technician of technicians(); track technician.id) {
         <li>
           <a routerLink="/work-orders" [queryParams]="technician.list">
-            <span class="name">{{ technician.name }}</span>
-            <span class="visually-hidden">: </span>
+            <span class="name">{{ technician.name }}: </span>
             <span class="count">{{ technician.count }}</span>
             <span class="visually-hidden"> open {{ plural(technician.count, 'order') }}</span>
             <span class="track">
