@@ -10,6 +10,7 @@ One query missed the goal: page 2000 of the list, sorted by due date, with 242 m
 - Docker Desktop 29.1.2 on WSL 2, with 8 CPUs and 15 GB of memory. Other containers were running at the same time.
 - PostgreSQL 18.7 with its default settings.
 - 50,000 orders over 12 months, with 61,203 lines, 15,259 notes and 249,370 history entries, 40 customers and 7 users. 37,891 orders are closed and 4,969 are open.
+- I measured the dashboard again after I rebuilt it. The sample data has more finished orders in the last weeks since then: 37,984 are closed and 4,511 are open.
 - The table of the orders is 12 MB and its five indexes are 3.7 MB. Everything fits in memory, so these numbers are for a database that has its data in the cache.
 
 To get the same data, in its own project next to the normal one (the first line is for Bash, in PowerShell set the three variables with `$env:` first):
@@ -67,12 +68,12 @@ I compared the full responses before and after the change. They are the same for
 
 ## Dashboard, report and details
 
-I didn't change these.
+The report, the details and the customers are as before. The dashboard has charts now and sends more queries than the six counts it had. They all stay far below the goal, so I added no index for it.
 
 | Request | Queries | Slowest query, first run | Slowest query, second run | HTTP, first run | HTTP, second run |
 |---|--:|--:|--:|--:|--:|
-| Dashboard | 6 | 4.1 | 4.1 | 26 | 27 |
-| Dashboard as technician | 6 | 2.1 | 3.2 | 15 | 15 |
+| Dashboard | 9 | 5.3 | 5.5 | 41 | 44 |
+| Dashboard as technician | 7 | 2.2 | 3.0 | 18 | 21 |
 | Monthly report | 1 | 16.4 | 18.3 | 25 | 21 |
 | Order details | 6 | under 0.1 | under 0.1 | 6 | 6 |
 | Customer list | 2 | under 0.1 | under 0.1 | 4 | 4 |
@@ -157,7 +158,7 @@ PostgreSQL uses it. It is 1,552 kB, and the cost of saving orders is smaller tha
 
 **Paging without skipping rows.** The list could continue after the last order it showed. Then late pages would cost the same as the first. But the list has page numbers and a total, and both would go.
 
-**Fewer queries for the dashboard.** The six counts could be one query. They take about 3 to 4 ms each.
+**Fewer queries for the dashboard.** One count per number would be about 24 queries. The charts read their numbers in groups instead, one query for all statuses and one for all weeks and the month. The three counts on the cards could be one query too. The slowest query takes about 5 ms, so I kept them apart.
 
 ## What is still slow
 
