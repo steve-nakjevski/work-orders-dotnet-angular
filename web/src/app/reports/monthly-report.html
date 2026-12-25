@@ -120,5 +120,5 @@
     </p>
   }
 } @else {
-  <p class="message" role="status">Loading...</p>
+  <app-loading [shape]="narrow() ? 'cards' : 'table'" />
 }

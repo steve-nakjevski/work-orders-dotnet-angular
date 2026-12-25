@@ -10,6 +10,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, firstValueFrom, map } from 'rxjs';
 import { DateField, HALF_DATE } from '../core/date-field';
 import { FirstField } from '../core/first-field';
+import { Loading } from '../core/loading';
 import { Outcome, outcomeOf, problemOf } from '../core/outcome';
 import { SaveProblem } from '../core/save-problem';
 import { TYPING_PAUSE } from '../core/typing';
@@ -41,6 +42,7 @@ const needed: Partial<Record<Field, string>> = {
     ChangeProblem,
     DateField,
     FirstField,
+    Loading,
     MatAutocompleteModule,
     MatButtonModule,
     MatFormFieldModule,

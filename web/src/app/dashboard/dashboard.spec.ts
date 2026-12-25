@@ -85,6 +85,7 @@ describe('Dashboard', () => {
 
     expect(page.root.querySelector('h1')?.textContent).toBe('Dashboard');
     expect(page.text).toContain('Loading...');
+    expect(page.root.querySelector('app-loading .tiles')).not.toBeNull();
     expect(cardNames()).toEqual([]);
 
     (await nextRequestTo(DASHBOARD_URL)).flush(numbers());

@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { plural } from '../core/due-text';
+import { Loading } from '../core/loading';
 import { Session } from '../core/session';
 import { DashboardApi } from './dashboard.api';
 import { AttentionList } from './attention-list';
@@ -26,7 +27,15 @@ import { WeekColumns } from './week-columns';
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [AttentionList, MatButtonModule, RouterLink, StatusBar, TechnicianBars, WeekColumns],
+  imports: [
+    AttentionList,
+    Loading,
+    MatButtonModule,
+    RouterLink,
+    StatusBar,
+    TechnicianBars,
+    WeekColumns,
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })

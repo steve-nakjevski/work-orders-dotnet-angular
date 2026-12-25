@@ -113,6 +113,7 @@ describe('MonthlyReport', () => {
       expect(page.root.querySelector('h1')?.textContent).toBe('Monthly report');
       expect(page.root.querySelector('h2')?.textContent?.trim()).toBe('March 2026');
       expect(page.text).toContain('Loading...');
+      expect(page.root.querySelector('app-loading .table')).not.toBeNull();
 
       request.flush(march);
       await harness.fixture.whenStable();

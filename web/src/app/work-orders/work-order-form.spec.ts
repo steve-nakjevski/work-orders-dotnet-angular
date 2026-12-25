@@ -460,6 +460,7 @@ describe('WorkOrderForm', () => {
     it('says that the order could not be loaded and can try again', async () => {
       page = await FormPage.open();
       expect(page.status()).toBe('Loading...');
+      expect(page.root.querySelector('app-loading .form')).not.toBeNull();
       fail(await nextRequestTo(ORDER_URL), 500);
       await page.rest();
 
