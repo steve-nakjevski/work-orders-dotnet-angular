@@ -8,6 +8,7 @@
 }
 
 li {
+  position: relative;
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -28,6 +29,29 @@ p {
 .number {
   font: var(--type-label);
   font-variant-numeric: tabular-nums;
+}
+
+/* The whole card opens the order. The link is still the number, so that is what it is called. */
+.number::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.number:focus-visible {
+  outline: none;
+}
+
+.number:focus-visible::after {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  li:hover {
+    border-color: var(--color-border-strong);
+  }
 }
 
 .title {
