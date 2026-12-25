@@ -17,7 +17,15 @@ import {
 import { Checks, trimToNull } from './checks';
 import { addDays, dayOf, firstDayOfMonth, startOf } from './company-time';
 import { OrderQuery, Orders, noQuery, totalOf } from './orders';
-import { Problem, forbidden, invalid, notFound, notLoggedIn, wrongLogin } from './problem';
+import {
+  Problem,
+  forbidden,
+  invalid,
+  noSuchAddress,
+  notFound,
+  notLoggedIn,
+  wrongLogin,
+} from './problem';
 import { Data, IdKind, Order, User, idOf } from './sample-data';
 
 const TEXT_MAX = 2000;
@@ -169,7 +177,7 @@ export class MemoryApi {
         return { status, body: structuredClone(answer) };
       }
     }
-    throw notFound();
+    throw noSuchAddress();
   }
 
   /** The demo has no passwords. The two buttons of the login page send only the email. */

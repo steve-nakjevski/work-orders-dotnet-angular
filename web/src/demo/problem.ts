@@ -18,6 +18,9 @@ export const wrongLogin = () =>
 
 export const forbidden = () => new Problem(403, { code: 'auth.forbidden' });
 
+/** The API has no such address at all. It says that without a text. */
+export const noSuchAddress = () => new Problem(404, { code: 'request.not_found' });
+
 export const notFound = () =>
   new Problem(404, { code: 'request.not_found', detail: 'Nothing is at this address.' });
 

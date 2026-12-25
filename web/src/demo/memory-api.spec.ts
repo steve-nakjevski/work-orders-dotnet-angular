@@ -70,6 +70,14 @@ describe('MemoryApi', () => {
       expect(send('POST', '/auth/login', { email: 'x@example.com' }).status).toBe(401);
     });
 
+    it('knows no other addresses, and says it without a text', () => {
+      expect(send('GET', '/nothing')).toEqual({
+        status: 404,
+        body: { code: 'request.not_found', status: 404 },
+      });
+      expect(send('GET', '/customers/abc').body).not.toHaveProperty('detail');
+    });
+
     it('refuses every address after the logout', () => {
       expect(send('POST', '/auth/logout').status).toBe(204);
 
@@ -614,6 +622,22 @@ describe('MemoryApi', () => {
         },
       });
       expect(send('GET', `/customers/${NOBODY}`).status).toBe(404);
+    });
+
+    it.each([
+      ['a@b.de', 200],
+      ['a.b+c@d-e.de', 200],
+      ['mü@b.de', 200],
+      ['a@b@c.de', 400],
+      ['A <a@b.de>', 400],
+      ['.a@b.de', 400],
+      ['a..b@c.de', 400],
+      ['a@.b.de', 400],
+      ['a@b..de', 400],
+    ])('takes the same emails as the API, %s', (email, status) => {
+      const values = { name: 'Cafe Nord', phone: '030 555 01 01', email };
+
+      expect(send('PUT', `/customers/${data.customers[0].id}`, values).status).toBe(status);
     });
   });
 

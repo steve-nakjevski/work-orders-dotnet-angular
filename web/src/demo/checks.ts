@@ -5,7 +5,8 @@ export function trimToNull(value: string | null | undefined): string | null {
   return value?.trim() || null;
 }
 
-const PLAIN_EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+$/;
+/** One "@" with text on both sides, no two dots in a row, and no part that starts with one. */
+const PLAIN_EMAIL = /^(?!.*\.\.)(?!\.)[^\s@<>()[\]\\,;:"]+@(?!\.)[^\s@<>()[\]\\,;:"]+$/;
 
 /**
  * The checks of a request with the messages of the API, see Rules.cs. A field keeps its first error.
