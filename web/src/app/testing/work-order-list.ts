@@ -64,8 +64,16 @@ export const paged = (
   changes: Partial<Paged<WorkOrderListItem>> = {},
 ): Paged<WorkOrderListItem> => ({ items, page: 1, pageSize: 25, total: items.length, ...changes });
 
+/** A test has no screen, so it says how wide the screen is. */
+const screen = (narrow: boolean): Provider => ({
+  provide: BreakpointObserver,
+  useValue: { observe: () => of({ matches: narrow, breakpoints: {} }) },
+});
+
+/** The screen is wide enough for the table, unless a test says that it is narrow. */
 export function provideListPage(): (Provider | EnvironmentProviders)[] {
   return [
+    screen(false),
     provideApi(),
     provideHttpClientTesting(),
     provideRouter([
@@ -75,12 +83,9 @@ export function provideListPage(): (Provider | EnvironmentProviders)[] {
   ];
 }
 
-/** A test has no screen. This says that the screen is as narrow as a phone. */
+/** Says that the screen is as narrow as a phone. It goes after the providers of the list. */
 export function provideNarrowScreen(): Provider {
-  return {
-    provide: BreakpointObserver,
-    useValue: { observe: () => of({ matches: true, breakpoints: {} }) },
-  };
+  return screen(true);
 }
 
 /** The list in a test. It opens through the router, because its filters live in the address. */

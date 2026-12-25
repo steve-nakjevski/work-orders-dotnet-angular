@@ -123,6 +123,18 @@ describe('WorkOrderDetail', () => {
       expect(page.actions()).toEqual(['Wait for parts', 'Complete']);
     });
 
+    // Only the look. Which buttons there are is the answer of the server.
+    it('fills the button of the step forward and makes Cancel order a quiet one', async () => {
+      page = await DetailPage.show(
+        detail({ allowedActions: allowed('waitForParts', 'complete', 'cancel') }),
+      );
+
+      const filled = Array.from(page.root.querySelectorAll('.actions .mat-mdc-unelevated-button'));
+      expect(filled.map((button) => button.textContent?.trim())).toEqual(['Complete']);
+      expect(page.button('Wait for parts').classList).toContain('mat-mdc-outlined-button');
+      expect(page.button('Cancel order').classList).toContain('mat-mdc-button');
+    });
+
     it('has no button without an allowed action', async () => {
       page = await DetailPage.show(detail({ allowedActions: [] }));
 

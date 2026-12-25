@@ -3,7 +3,7 @@
   @if (isManager()) {
     <div class="actions">
       <app-export-button [filters]="filters()" (problem)="exportProblem.set($event)" />
-      <a matButton="filled" routerLink="/work-orders/new">New order</a>
+      <a matButton="filled" routerLink="/work-orders/new"><app-icon name="add" />New order</a>
     </div>
   }
 </div>
@@ -14,7 +14,7 @@
 
 <details class="surface" [open]="filtersOpen">
   <summary>
-    Filters
+    <app-icon name="chevron_right" />Filters
     @if (activeFilters() > 0) {
       ({{ activeFilters() }} active)
     }
@@ -53,6 +53,7 @@
         [attr.aria-busy]="orders.isLoading()"
       >
         <table
+          aria-label="Work orders"
           matSort
           matSortDisableClear
           [matSortActive]="filters().sort"

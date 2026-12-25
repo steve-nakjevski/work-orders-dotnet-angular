@@ -1,0 +1,237 @@
+/* The app serves the font itself. The build gives the file a name with a hash. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/InterVariable.woff2') format('woff2');
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-text);
+  font: var(--type-body);
+}
+
+h1 {
+  margin: 0 0 var(--space-4);
+  font: var(--type-h1);
+  letter-spacing: -0.01em;
+}
+
+/* A link keeps one colour, also after a visit. */
+a {
+  color: var(--color-primary);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* A heading gets the focus from code after a change of page. It is not a control. */
+h1:focus {
+  outline: none;
+}
+
+/* Material gives the input a line as high as the letters. The date field of the browser
+   needs more, or it cuts off the bottom of "yyyy". The margin keeps the field as high as
+   the others. */
+input[type='date'].mat-mdc-input-element {
+  height: 24px;
+  margin: -4px 0;
+  line-height: 24px;
+}
+
+/* The page is grey. What the user reads or fills in sits on a white card. */
+.surface {
+  box-sizing: border-box;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.surface h2 {
+  margin: 0 0 var(--space-3);
+  font: var(--type-h2);
+}
+
+/* The heading of a page with its buttons on the right. */
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.heading h1 {
+  margin: 0;
+}
+
+/* A table in a card. The card scrolls sideways when the table doesn't fit. */
+.table {
+  padding: 0;
+  overflow-x: auto;
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 10px var(--space-3);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* The first and the last column keep the distance of a card from its edge. */
+.table :is(th, td):first-child {
+  padding-left: var(--space-4);
+}
+
+.table :is(th, td):last-child {
+  padding-right: var(--space-4);
+}
+
+/* Next to the sidebar a window of 1280 px leaves the table 966 px. The columns stand closer
+   there, so all of them fit. */
+@media (max-width: 1439.98px) {
+  .table th,
+  .table td {
+    padding-inline: var(--space-2);
+  }
+}
+
+.table thead th {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-quiet);
+  color: var(--color-text-muted);
+  font: var(--type-label);
+  white-space: nowrap;
+}
+
+.table tbody th {
+  font: var(--type-strong);
+}
+
+.table tbody tr + tr > * {
+  border-top: 1px solid var(--color-border);
+}
+
+.table tbody tr:hover > * {
+  background: var(--color-surface-quiet);
+}
+
+.table .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* The line that opens and closes a details element. Its arrow is an icon in the template. */
+summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-label);
+  color: var(--color-text-muted);
+  font: var(--type-label);
+  cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+details[open] > summary app-icon {
+  transform: rotate(90deg);
+}
+
+/* Room for a finger on a phone. */
+@media (max-width: 959.98px) {
+  summary {
+    width: auto;
+    min-height: 44px;
+    padding: 0;
+  }
+}
+
+/* A list that is loading its next page stays in place and fades. */
+.loading {
+  opacity: 0.6;
+}
+
+mat-paginator {
+  --mat-paginator-container-background-color: transparent;
+}
+
+/* Marks inside a row of a list. The table and the cards of the work orders share them. */
+.urgent {
+  font-weight: 600;
+}
+
+.quiet {
+  color: var(--color-text-muted);
+}
+
+.overdue {
+  margin-left: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+  font: var(--type-label);
+  white-space: nowrap;
+}
+
+/* In a table the mark stands under its date, so the column is as narrow as a date. */
+.table .overdue {
+  display: block;
+  width: fit-content;
+  margin: 2px 0 0;
+}
+
+/* Loading, empty and error states of a page. */
+.message {
+  margin: var(--space-5) 0;
+}
+
+.message p {
+  margin: 0 0 var(--space-3);
+}
+
+/* A message above or inside a page: red when something went wrong, teal when it only informs. */
+.problem,
+.notice {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+}
+
+.problem {
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}
+
+.notice {
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+}

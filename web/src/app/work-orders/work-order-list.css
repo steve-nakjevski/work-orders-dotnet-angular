@@ -1,89 +1,45 @@
-.heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0 16px;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.problem {
-  margin: 0 0 16px;
-  padding: 8px 16px;
-  border-radius: 8px;
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 
 details {
-  margin-bottom: 16px;
-  padding: 8px 16px;
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-4);
 }
 
-summary {
-  width: fit-content;
-  padding: 4px 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-large);
-  cursor: pointer;
+/* On a phone the line reaches the edges of its card, so the whole card opens the filters. */
+@media (max-width: 959.98px) {
+  summary {
+    margin: calc(var(--space-2) * -1) calc(var(--space-4) * -1);
+    padding: 0 var(--space-4);
+    border-radius: inherit;
+  }
 }
 
-.table {
-  padding: 4px 0;
-  overflow-x: auto;
+/* The buttons are as high as the heading. The note below Export in the demo hangs under them. */
+@media (min-width: 960px) {
+  .heading {
+    align-items: flex-start;
+  }
 }
 
-.loading {
-  opacity: 0.6;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 8px 12px;
-  text-align: left;
-  vertical-align: top;
-}
-
-th {
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-large);
-  white-space: nowrap;
-}
-
-tbody tr + tr td {
-  border-top: 1px solid var(--mat-sys-outline-variant);
-}
-
-.nowrap {
-  white-space: nowrap;
+td a {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .sort {
   width: 100%;
   max-width: 320px;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
-mat-paginator {
-  --mat-paginator-container-background-color: transparent;
-}
-
-.message {
-  margin: 24px 0;
-}
-
-.message p {
-  margin: 0 0 12px;
+/* As wide as the cards below it. */
+@media (max-width: 480px) {
+  .sort {
+    max-width: none;
+  }
 }

@@ -9,30 +9,38 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { Icon } from '../core/icon';
 import { Session } from '../core/session';
 import { Role } from '../core/user.model';
+import { Logo } from './logo';
 
 const roleNames: Record<Role, string> = { manager: 'Manager', technician: 'Technician' };
 const pathOf = (url: string) => url.split(/[?#]/)[0];
 
-/** The frame around every page behind the login: name, navigation, user and Log out. */
+/**
+ * The frame around every page behind the login: a sidebar with the logo, the menu, the user and
+ * Log out. On a phone the sidebar is a bar, and its Menu button opens the rest.
+ */
 @Component({
   selector: 'app-shell',
-  imports: [MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Icon, Logo, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
+  host: { '(keydown.escape)': 'closeMenu()' },
 })
 export class Shell {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  private readonly menuButton = viewChild.required<ElementRef<HTMLElement>>('menuButton');
   protected readonly session = inject(Session);
 
   protected readonly roleNames = roleNames;
   protected readonly isManager = computed(() => this.session.user()?.role === 'manager');
+  /** Only a phone looks at this. A wide window always shows the menu. */
+  protected readonly menuOpen = signal(false);
   protected readonly loggingOut = signal(false);
   protected readonly logoutFailed = signal(false);
 
@@ -48,6 +56,7 @@ export class Shell {
         takeUntilDestroyed(),
       )
       .subscribe((event) => {
+        this.menuOpen.set(false);
         const next = pathOf(event.urlAfterRedirects);
         if (next !== path) {
           path = next;
@@ -58,6 +67,28 @@ export class Shell {
 
   protected skipToContent(): void {
     this.main().nativeElement.focus();
+  }
+
+  /**
+   * The focus was inside the menu, and that part is hidden now. A link calls this too, because
+   * the router does nothing when the link leads to the page that is open.
+   */
+  protected closeMenu(): void {
+    if (this.menuOpen()) {
+      this.menuOpen.set(false);
+      this.menuButton().nativeElement.focus();
+    }
+  }
+
+  /**
+   * Tab goes on from Log out to the page, and the open menu would cover what has the focus.
+   * The focus stays where the user put it.
+   */
+  protected closeWhenFocusLeaves(event: FocusEvent): void {
+    const header = event.currentTarget as Node;
+    if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) {
+      this.menuOpen.set(false);
+    }
   }
 
   protected async logout(): Promise<void> {

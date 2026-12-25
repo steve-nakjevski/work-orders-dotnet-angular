@@ -18,6 +18,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
+import { Icon } from '../core/icon';
 import { ListAddress } from '../core/list-address';
 import { Outcome, outcomeOf } from '../core/outcome';
 import { Paged } from '../core/paged.model';
@@ -35,6 +36,7 @@ import { CustomersApi } from './customers.api';
 @Component({
   selector: 'app-customer-list',
   imports: [
+    Icon,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,

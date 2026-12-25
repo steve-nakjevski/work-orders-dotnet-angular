@@ -23,11 +23,7 @@ import { Outcome } from './outcome';
   `,
   styles: `
     .problem {
-      margin-bottom: 12px;
-      padding: 8px 12px;
-      border-radius: 4px;
-      background: var(--mat-sys-error-container);
-      color: var(--mat-sys-on-error-container);
+      margin-bottom: var(--space-3);
     }
 
     p {
@@ -36,7 +32,7 @@ import { Outcome } from './outcome';
 
     a {
       display: inline-block;
-      margin-top: 4px;
+      margin-top: var(--space-1);
       color: inherit;
     }
   `,

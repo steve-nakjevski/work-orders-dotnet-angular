@@ -1,0 +1,174 @@
+@use 'sass:map';
+@use '@angular/material' as mat;
+
+/* Material spaces the letters for its own font. Inter is drawn with its spacing built in. */
+$spacing: ();
+@each $level in (display, headline, title, body, label) {
+  @each $size in (large, medium, small) {
+    $spacing: map.set($spacing, #{$level}-#{$size}-tracking, normal);
+  }
+}
+
+/* Material gets every color from the tokens. The palette is only a base for the few values
+   that are not named here. */
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: mat.$cyan-palette,
+      typography: (
+        plain-family: var(--font-family),
+        brand-family: var(--font-family),
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
+      density: -2,
+    ),
+    map.merge(
+      $spacing,
+      (
+        primary: var(--color-primary),
+        on-primary: var(--color-on-primary),
+        primary-container: var(--color-primary-soft),
+        on-primary-container: var(--color-on-primary-soft),
+        secondary: var(--color-primary),
+        on-secondary: var(--color-on-primary),
+        secondary-container: var(--color-primary-soft),
+        on-secondary-container: var(--color-on-primary-soft),
+        tertiary: var(--color-primary),
+        on-tertiary: var(--color-on-primary),
+        tertiary-container: var(--color-primary-soft),
+        on-tertiary-container: var(--color-on-primary-soft),
+        error: var(--color-danger),
+        on-error: var(--color-on-danger),
+        error-container: var(--color-danger-soft),
+        on-error-container: var(--color-on-danger-soft),
+        background: var(--color-page),
+        on-background: var(--color-text),
+        surface: var(--color-surface),
+        on-surface: var(--color-text),
+        surface-variant: var(--color-surface-quiet),
+        on-surface-variant: var(--color-text-muted),
+        surface-dim: var(--color-page),
+        surface-bright: var(--color-surface),
+        surface-container-lowest: var(--color-surface),
+        surface-container-low: var(--color-surface),
+        surface-container: var(--color-surface),
+        surface-container-high: var(--color-surface),
+        surface-container-highest: var(--color-surface-quiet),
+        surface-tint: var(--color-primary),
+        outline: var(--color-border-strong),
+        outline-variant: var(--color-border),
+        inverse-surface: var(--color-sidebar),
+        inverse-on-surface: var(--color-sidebar-text-strong),
+        inverse-primary: var(--color-sidebar-accent),
+      )
+    )
+  );
+
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--radius-control),
+      outlined-container-shape: var(--radius-control),
+      text-container-shape: var(--radius-control),
+      tonal-container-shape: var(--radius-control),
+      protected-container-shape: var(--radius-control),
+      outlined-outline-color: var(--color-border-strong),
+    )
+  );
+
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--radius-control),
+      container-text-size: var(--size-field-text),
+      outlined-label-text-size: var(--size-field-text),
+    )
+  );
+
+  /* The title of a dialog is as big as the title of an order. */
+  @include mat.dialog-overrides(
+    (
+      subhead-size: 1.25rem,
+      subhead-line-height: 1.75rem,
+      subhead-weight: 600,
+      container-shape: var(--radius-card),
+      container-elevation-shadow: var(--shadow-float),
+    )
+  );
+
+  @include mat.select-overrides(
+    (
+      trigger-text-size: var(--size-field-text),
+      container-elevation-shadow: var(--shadow-float),
+    )
+  );
+
+  @include mat.autocomplete-overrides(
+    (
+      container-shape: var(--radius-control),
+      container-elevation-shadow: var(--shadow-float),
+    )
+  );
+
+  /* The options of a list are as big as the text of its field. */
+  @include mat.option-overrides(
+    (
+      label-text-size: var(--size-field-text),
+    )
+  );
+
+  @include mat.icon-button-overrides(
+    (
+      container-shape: var(--radius-control),
+    )
+  );
+
+  /* Material marks the keyboard focus of its buttons, checkboxes, options and sort headers
+     with a tint. This gives them the ring of every other control. */
+  @include mat.strong-focus-indicators(
+    (
+      border-color: var(--color-primary),
+      border-width: 2px,
+      border-radius: var(--radius-label),
+    )
+  );
+}
+
+/* A finger needs more room than a mouse. Below 960 px every button is 44 px high. */
+@media (max-width: 959.98px) {
+  html {
+    @include mat.button-overrides(
+      (
+        filled-container-height: 44px,
+        outlined-container-height: 44px,
+        text-container-height: 44px,
+        tonal-container-height: 44px,
+        protected-container-height: 44px,
+      )
+    );
+
+    @include mat.icon-button-overrides(
+      (
+        state-layer-size: 44px,
+      )
+    );
+  }
+}
+
+/* An icon in a button sits before its text, or after it with the class "after". */
+.mdc-button app-icon {
+  margin-inline: -4px 6px;
+}
+
+.mdc-button app-icon.after {
+  margin-inline: 6px -4px;
+}
+
+/* The list of a select opens as a panel of its own, like the list of an autocomplete.
+   Material's own rules name the div and up to two classes, so this one names three.
+   The panel opens inside the select, not in the overlay container. */
+.cdk-overlay-pane div.mat-mdc-select-panel.mdc-menu-surface {
+  border-radius: var(--radius-control);
+}

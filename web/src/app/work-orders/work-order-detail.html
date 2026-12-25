@@ -1,6 +1,6 @@
 @if (changes.state() !== 'gone') {
   <a class="back" routerLink="/work-orders" [queryParams]="listAddress.of('workOrders')"
-    >Back to the list</a
+    ><app-icon name="arrow_back" />Back to the list</a
   >
 }
 
@@ -38,7 +38,7 @@
             }
             @for (button of buttons(); track button.action) {
               <button
-                matButton="outlined"
+                [matButton]="button.look"
                 type="button"
                 [disabled]="changes.sending()"
                 (click)="run(button)"

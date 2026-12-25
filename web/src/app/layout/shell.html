@@ -1,44 +1,74 @@
 <button class="skip" type="button" (click)="skipToContent()">Skip to content</button>
 
-<header>
-  <span class="app-name">Repair Shop</span>
+<header [class.open]="menuOpen()" (focusout)="closeWhenFocusLeaves($event)">
+  <div class="bar">
+    <app-logo />
+    <button
+      #menuButton
+      class="menu-button"
+      type="button"
+      aria-controls="menu"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      <app-icon [name]="menuOpen() ? 'close' : 'menu'" />Menu
+    </button>
+  </div>
 
-  <nav aria-label="Main">
-    <a matButton routerLink="/dashboard" routerLinkActive="open" ariaCurrentWhenActive="page"
-      >Dashboard</a
-    >
-    <a matButton routerLink="/work-orders" routerLinkActive="open" ariaCurrentWhenActive="page"
-      >Work orders</a
-    >
-    @if (isManager()) {
-      <a matButton routerLink="/customers" routerLinkActive="open" ariaCurrentWhenActive="page"
-        >Customers</a
+  <div class="menu" id="menu">
+    <nav aria-label="Main">
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="page"
+        (click)="closeMenu()"
+        ><app-icon name="dashboard" />Dashboard</a
       >
       <a
-        matButton
-        routerLink="/reports/monthly"
-        routerLinkActive="open"
+        routerLink="/work-orders"
+        routerLinkActive="current"
         ariaCurrentWhenActive="page"
-        >Monthly report</a
+        (click)="closeMenu()"
+        ><app-icon name="assignment" />Work orders</a
       >
-    }
-  </nav>
+      @if (isManager()) {
+        <a
+          routerLink="/customers"
+          routerLinkActive="current"
+          ariaCurrentWhenActive="page"
+          (click)="closeMenu()"
+          ><app-icon name="group" />Customers</a
+        >
+        <a
+          routerLink="/reports/monthly"
+          routerLinkActive="current"
+          ariaCurrentWhenActive="page"
+          (click)="closeMenu()"
+          ><app-icon name="bar_chart" />Monthly report</a
+        >
+      }
+    </nav>
 
-  @if (session.user(); as user) {
-    <span class="user">
-      {{ user.displayName }}
-      <span class="role">{{ roleNames[user.role] }}</span>
-    </span>
-  }
-  <button matButton="outlined" type="button" [disabled]="loggingOut()" (click)="logout()">
-    Log out
-  </button>
+    <div class="account">
+      @if (session.user(); as user) {
+        <p class="user">
+          {{ user.displayName }}
+          <span class="role">{{ roleNames[user.role] }}</span>
+        </p>
+      }
+      <button class="logout" type="button" [disabled]="loggingOut()" (click)="logout()">
+        <app-icon name="logout" />Log out
+      </button>
+    </div>
+  </div>
 </header>
 
-@if (logoutFailed()) {
-  <p class="problem" role="alert">Logging out did not work. Try again.</p>
-}
+<div class="page">
+  @if (logoutFailed()) {
+    <p class="problem" role="alert">Logging out did not work. Try again.</p>
+  }
 
-<main #main tabindex="-1">
-  <router-outlet />
-</main>
+  <main #main tabindex="-1">
+    <router-outlet />
+  </main>
+</div>

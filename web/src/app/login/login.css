@@ -1,36 +1,9 @@
-.login {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 360px;
-  margin: 0 auto;
-  padding: 12vh 16px 32px;
-}
-
-.app-name {
-  margin: 0 0 4px;
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-title-medium);
-}
-
 form {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
-.notice,
-.problem {
-  margin: 0 0 16px;
-  padding: 8px 12px;
-  border-radius: 4px;
-}
-
-.notice {
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
-}
-
-.problem {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+button {
+  --mat-button-filled-container-height: 44px;
 }

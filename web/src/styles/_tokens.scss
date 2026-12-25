@@ -1,0 +1,83 @@
+/* Every color, distance and corner of the app. The pages, the components and the Material
+   theme read these variables and have no values of their own. */
+:root {
+  /* Page and text */
+  --color-page: #f1f5f7;
+  --color-surface: #ffffff;
+  --color-surface-quiet: #f6f9fa;
+  --color-border: #dce4e8;
+  --color-border-strong: #7b8a91;
+  --color-text: #14242b;
+  --color-text-muted: #51636b;
+
+  /* Teal: main buttons, links, the active state and the focus ring */
+  --color-primary: #0b6f66;
+  --color-primary-strong: #085850;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #dff1ee;
+  --color-on-primary-soft: #07534c;
+
+  /* Sidebar and the dark half of the login page */
+  --color-sidebar: #10272f;
+  --color-sidebar-text: #b7c7cc;
+  --color-sidebar-text-strong: #ffffff;
+  --color-sidebar-active: #1b3a44;
+  --color-sidebar-accent: #4fc3b5;
+  --color-sidebar-border: #2a4650;
+
+  /* Amber: waiting. Red: overdue and errors. Nothing else uses them. */
+  --color-warning-soft: #fff3d6;
+  --color-on-warning-soft: #7a4a00;
+  --color-danger: #b3261e;
+  --color-on-danger: #ffffff;
+  --color-danger-soft: #fdecea;
+  --color-on-danger-soft: #8c1d18;
+
+  /* Status labels that are not teal, amber or red */
+  --color-slate-soft: #e6edf0;
+  --color-on-slate-soft: #2f4550;
+  --color-blue-soft: #e2eefb;
+  --color-on-blue-soft: #0d4a8f;
+  --color-green-soft: #e2f3e5;
+  --color-on-green-soft: #1b5e20;
+
+  --shadow-float: 0 12px 32px rgb(16 39 47 / 18%), 0 2px 6px rgb(16 39 47 / 8%);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* The corner shows the level: card, control, label. */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-label: 6px;
+
+  --width-sidebar: 248px;
+  --width-page: 1600px;
+  --width-order: 1280px;
+  --width-form: 640px;
+
+  --font-family:
+    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --type-display: 600 1.75rem/2.25rem var(--font-family);
+  --type-h1: 600 1.5rem/2rem var(--font-family);
+  --type-title: 600 1.25rem/1.75rem var(--font-family);
+  --type-h2: 600 1rem/1.5rem var(--font-family);
+  --type-strong: 600 0.875rem/1.25rem var(--font-family);
+  --type-label: 500 0.8125rem/1.25rem var(--font-family);
+  --type-body: 400 0.875rem/1.25rem var(--font-family);
+  --type-small: 400 0.75rem/1rem var(--font-family);
+
+  /* Text in a form field. A phone zooms into a field with text under 16 px. */
+  --size-field-text: 1rem;
+}
+
+@media (min-width: 960px) {
+  :root {
+    --size-field-text: 0.875rem;
+  }
+}

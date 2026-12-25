@@ -1,0 +1,69 @@
+.about,
+main {
+  box-sizing: border-box;
+  max-width: 408px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.about {
+  padding-top: 10vh;
+  padding-bottom: var(--space-5);
+}
+
+.about p {
+  display: none;
+}
+
+main {
+  padding-bottom: var(--space-6);
+}
+
+.surface {
+  padding: var(--space-5);
+}
+
+@media (min-width: 960px) {
+  :host {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: calc(100dvh - var(--banner-height, 0px));
+  }
+
+  .about {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-7);
+    max-width: none;
+    margin: 0;
+    padding: var(--space-7);
+    background: var(--color-sidebar);
+    color: var(--color-sidebar-text-strong);
+  }
+
+  app-logo {
+    --logo-size: 36px;
+    font: var(--type-title);
+  }
+
+  .about p {
+    display: block;
+    max-width: 15em;
+    margin: 0;
+    font: var(--type-display);
+    font-size: 2.25rem;
+    line-height: 2.75rem;
+    letter-spacing: -0.02em;
+  }
+
+  main {
+    align-self: center;
+    width: 100%;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .surface {
+    padding: var(--space-6);
+  }
+}

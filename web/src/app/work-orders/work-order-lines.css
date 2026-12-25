@@ -8,9 +8,9 @@ li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 p {
@@ -24,10 +24,11 @@ p {
 }
 
 .what span {
-  margin-left: 8px;
+  margin-left: var(--space-2);
 }
 
 .amount {
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -40,13 +41,14 @@ p {
 .totals {
   width: fit-content;
   min-width: 220px;
-  margin: 12px 0 0 auto;
+  margin: var(--space-3) 0 0 auto;
+  font-variant-numeric: tabular-nums;
 }
 
 .totals p {
   display: flex;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--space-5);
   padding: 2px 0;
 }
 
@@ -57,6 +59,6 @@ p {
 .add {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }

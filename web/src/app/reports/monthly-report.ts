@@ -3,6 +3,7 @@ import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { Icon } from '../core/icon';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { Month } from './report.model';
@@ -39,7 +40,7 @@ function monthOf(params: ParamMap): Month | null {
  */
 @Component({
   selector: 'app-monthly-report',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, MatButtonModule],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, Icon, MatButtonModule],
   templateUrl: './monthly-report.html',
   styleUrl: './monthly-report.css',
 })

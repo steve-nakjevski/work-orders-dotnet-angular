@@ -3,21 +3,21 @@ import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router } from '@angular/router';
 import { safeReturnUrl } from '../app/core/return-url';
 import { Session } from '../app/core/session';
+import { Entry } from '../app/layout/entry';
 
 /** The login page of the demo. Two buttons take the place of the email and the password. */
 @Component({
   selector: 'app-login',
-  imports: [MatButtonModule],
+  imports: [Entry, MatButtonModule],
   template: `
-    <main class="login">
-      <div class="surface">
-        <p class="app-name">Repair Shop</p>
-        <h1>Try the demo</h1>
-        <p>
-          A manager plans the work and sees everything. A technician sees only the orders assigned
-          to them. Log out to change the role.
-        </p>
+    <app-entry>
+      <h1>Try the demo</h1>
+      <p>
+        A manager plans the work and sees everything. A technician sees only the orders assigned to
+        them. Log out to change the role.
+      </p>
 
+      <div class="roles">
         <button
           matButton="filled"
           type="button"
@@ -35,18 +35,22 @@ import { Session } from '../app/core/session';
           Enter as technician
         </button>
       </div>
-    </main>
+    </app-entry>
   `,
-  styleUrl: '../app/login/login.css',
   styles: `
-    .surface {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    p {
+      margin: 0 0 var(--space-5);
     }
 
-    .surface > * {
-      margin: 0;
+    .roles {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    button {
+      --mat-button-filled-container-height: 44px;
+      --mat-button-outlined-container-height: 44px;
     }
   `,
 })

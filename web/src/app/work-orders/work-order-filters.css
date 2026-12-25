@@ -1,17 +1,17 @@
 form {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
   align-items: start;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .wide {
   grid-column: span 2;
 }
 
-/* Two columns of 170 px do not fit a phone. */
-@media (max-width: 420px) {
+/* Two columns of 200 px do not fit a phone. */
+@media (max-width: 480px) {
   .wide {
     grid-column: auto;
   }
@@ -20,12 +20,12 @@ form {
 .customer {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-height: 40px;
   margin: 0;
-  padding-left: 12px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 4px;
+  padding-left: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
 }
 
 .customer span {
@@ -45,17 +45,9 @@ form > button {
   grid-column: 1 / -1;
 }
 
-.more summary {
-  width: fit-content;
-  padding: 4px 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-large);
-  cursor: pointer;
-}
-
 .dates {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 12px;
-  margin-top: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-2);
 }

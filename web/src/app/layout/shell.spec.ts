@@ -127,6 +127,113 @@ describe('Shell', () => {
     expect(document.activeElement).toBe(page.root.querySelector('main'));
   });
 
+  describe('the Menu button of a phone', () => {
+    const expanded = () => page.button('Menu').getAttribute('aria-expanded');
+
+    it('names the part it opens, and that part holds the links and Log out', () => {
+      const menu = document.getElementById(page.button('Menu').getAttribute('aria-controls')!);
+
+      expect(menu?.contains(page.root.querySelector('nav'))).toBe(true);
+      expect(menu?.contains(page.button('Log out'))).toBe(true);
+    });
+
+    it('says that the menu is closed at first', () => {
+      expect(expanded()).toBe('false');
+    });
+
+    it('opens the menu, and closes it again', async () => {
+      await page.click('Menu');
+      expect(expanded()).toBe('true');
+
+      await page.click('Menu');
+      expect(expanded()).toBe('false');
+    });
+
+    it('closes the menu when a page is chosen', async () => {
+      await page.click('Menu');
+
+      await harness.navigateByUrl('/customers');
+      await settle();
+
+      expect(expanded()).toBe('false');
+    });
+
+    // The router does nothing for the address it is on, so no navigation closes the menu here.
+    it('closes the menu when the open page is chosen again', async () => {
+      await page.click('Menu');
+
+      page.link('Work orders').click();
+      await settle();
+
+      expect(expanded()).toBe('false');
+    });
+
+    // The test window is wide and hides the button, so the button can't take the focus there.
+    it('closes the menu on Escape and gives the focus to the button', async () => {
+      const focus = vi.spyOn(page.button('Menu'), 'focus');
+      await page.click('Menu');
+
+      page
+        .link('Customers')
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await harness.fixture.whenStable();
+
+      expect(expanded()).toBe('false');
+      expect(focus).toHaveBeenCalledOnce();
+    });
+
+    // Tab goes on to the page behind the open menu. The menu would cover what has the focus.
+    it('closes the menu when the focus moves on to the page, and leaves the focus there', async () => {
+      const focus = vi.spyOn(page.button('Menu'), 'focus');
+      await page.click('Menu');
+
+      page.button('Log out').dispatchEvent(
+        new FocusEvent('focusout', {
+          bubbles: true,
+          relatedTarget: page.root.querySelector('main'),
+        }),
+      );
+      await harness.fixture.whenStable();
+
+      expect(expanded()).toBe('false');
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    it('keeps the menu open while the focus moves inside it', async () => {
+      await page.click('Menu');
+
+      page
+        .link('Dashboard')
+        .dispatchEvent(
+          new FocusEvent('focusout', { bubbles: true, relatedTarget: page.link('Work orders') }),
+        );
+      await harness.fixture.whenStable();
+
+      expect(expanded()).toBe('true');
+    });
+
+    // The focus goes nowhere when the user changes to another window.
+    it('keeps the menu open when the focus goes nowhere', async () => {
+      await page.click('Menu');
+
+      page.button('Log out').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await harness.fixture.whenStable();
+
+      expect(expanded()).toBe('true');
+    });
+
+    it('leaves the focus alone on Escape while the menu is closed', async () => {
+      const focus = vi.spyOn(page.button('Menu'), 'focus');
+
+      page
+        .link('Customers')
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await harness.fixture.whenStable();
+
+      expect(focus).not.toHaveBeenCalled();
+    });
+  });
+
   describe('focus', () => {
     it('moves to the heading of a new page', async () => {
       await harness.navigateByUrl('/customers');
