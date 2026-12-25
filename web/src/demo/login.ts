@@ -49,8 +49,8 @@ import { Entry } from '../app/layout/entry';
     }
 
     button {
-      --mat-button-filled-container-height: 40px;
-      --mat-button-outlined-container-height: 40px;
+      --mat-button-filled-container-height: 44px;
+      --mat-button-outlined-container-height: 44px;
     }
   `,
 })

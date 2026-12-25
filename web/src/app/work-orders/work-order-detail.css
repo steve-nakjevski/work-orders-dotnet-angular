@@ -19,6 +19,14 @@
   text-decoration: underline;
 }
 
+/* Room for a finger on a phone. The margins take back the height, so the text stays in place. */
+@media (max-width: 959.98px) {
+  .back {
+    min-height: 44px;
+    margin: calc(var(--space-3) * -1) 0 calc(var(--space-1) * -1);
+  }
+}
+
 header,
 .columns,
 app-work-order-lines,
