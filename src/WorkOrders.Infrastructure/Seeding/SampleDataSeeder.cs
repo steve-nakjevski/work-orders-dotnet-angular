@@ -25,6 +25,7 @@ internal sealed class SampleDataSeeder(
     /// <summary>The password of every sample login. It opens nothing but sample data.</summary>
     public const string DemoPassword = "Demo-1234";
 
+    private const string OrdersSetting = "SampleData:Orders";
     private const int DefaultOrderCount = 300;
     private const int OrdersPerSave = 1000;
     private const int CustomerCount = 40;
@@ -44,12 +45,18 @@ internal sealed class SampleDataSeeder(
             throw new InvalidOperationException("Sample data is only for the Development and Demo environments.");
         }
 
+        var orderCount = configuration.GetValue(OrdersSetting, DefaultOrderCount);
+        if (orderCount < 1)
+        {
+            throw new InvalidOperationException(
+                $"The setting '{OrdersSetting}' is '{orderCount}'. Use a number of 1 or more.");
+        }
+
         if (await db.DomainUsers.AnyAsync(cancellationToken))
         {
             return;
         }
 
-        var orderCount = configuration.GetValue("SampleData:Orders", DefaultOrderCount);
         var now = time.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 

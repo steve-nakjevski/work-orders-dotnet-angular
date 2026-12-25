@@ -57,4 +57,31 @@ public sealed class SampleDataSizeTests(ApiFixture fixture)
 
         Assert.Equal(301, order.Number);
     }
+
+    [Theory]
+    [InlineData("0", "seeded_zero")]
+    [InlineData("-5", "seeded_negative")]
+    public async Task The_app_does_not_start_with_less_than_one_order(string orders, string database)
+    {
+        var connectionString = await fixture.CreateDatabaseAsync(database);
+        await using var factory = fixture.CreateFactory(connectionString, settings: ("SampleData:Orders", orders));
+
+        var error = Assert.Throws<InvalidOperationException>(() => factory.Server);
+
+        Assert.Equal($"The setting 'SampleData:Orders' is '{orders}'. Use a number of 1 or more.", error.Message);
+    }
+
+    /// <summary>A filled database gets no more orders, but a wrong setting should not wait there unseen.</summary>
+    [Fact]
+    public async Task The_app_does_not_start_with_less_than_one_order_when_the_database_is_filled()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync("seeded_before");
+        await using var first = fixture.CreateFactory(connectionString, settings: ("SampleData:Orders", "30"));
+        _ = first.Server;
+        await using var second = fixture.CreateFactory(connectionString, settings: ("SampleData:Orders", "0"));
+
+        var error = Assert.Throws<InvalidOperationException>(() => second.Server);
+
+        Assert.Contains("SampleData:Orders", error.Message);
+    }
 }

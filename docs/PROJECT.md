@@ -358,7 +358,7 @@ Api  ->  Application  ->  Domain
 - The date filters and the overdue rule need the time zone data for `Company:TimeZone`. The app refuses to start when .NET or PostgreSQL doesn't know the zone, so a container that starts has it. The Playwright tests open the monthly report in the container.
 - The container has no fonts installed. The Excel export uses fixed column widths so that it doesn't need any. A Playwright test downloads the export from the container.
 - `docker compose up --build` starts PostgreSQL and the app in the Demo environment, applies migrations and adds sample data. The app waits until the database is healthy. It is on http://localhost:8080, open on 127.0.0.1 only.
-- Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off. `SampleData:Orders`, default 300, sets the number of orders.
+- Sample data is added only when there are no users, in one transaction. The setting `SampleData:Enabled`, default true, turns it off. `SampleData:Orders`, default 300, sets the number of orders. A number below 1 stops the start.
 - Applying migrations at startup is only for Development and Demo. The README explains using a migration bundle in production.
 
 ### Performance
