@@ -7,12 +7,6 @@
   src: url('../assets/fonts/InterVariable.woff2') format('woff2');
 }
 
-/* At least one screen high, never exactly one. A sticky row lets go at the end of its parent, and
-   the banner of the demo sticks in the body. */
-body {
-  min-height: 100dvh;
-}
-
 /* The bar of a phone stays at the top. A field or a link that gets the focus is scrolled to
    below it, with room for the focus ring. */
 @media (max-width: 959.98px) {
@@ -22,6 +16,9 @@ body {
 }
 
 body {
+  /* At least one screen high, never exactly one. A sticky row lets go at the end of its parent,
+     and the banner of the demo sticks in the body. */
+  min-height: 100dvh;
   margin: 0;
   background: var(--color-page);
   color: var(--color-text);
