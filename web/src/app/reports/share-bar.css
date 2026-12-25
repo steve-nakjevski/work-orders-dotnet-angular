@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  height: 4px;
+  margin-top: var(--space-1);
+  border-radius: 2px;
+  background: var(--color-chart-track);
+  overflow: hidden;
+}
+
+span {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-chart-bar);
+}
+
+/* Without this a high contrast mode paints the track and the bar in one color. */
+@media (forced-colors: active) {
+  :host {
+    forced-color-adjust: none;
+  }
+}

@@ -6,8 +6,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { Icon } from '../core/icon';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { Month } from './report.model';
+import { Month, MonthlyReportRow } from './report.model';
 import { ReportsApi } from './reports.api';
+import { ShareBar } from './share-bar';
 
 /** The months the server takes. */
 const FIRST: Month = { year: 2000, month: 1 };
@@ -15,6 +16,9 @@ const LAST: Month = { year: 2100, month: 12 };
 
 /** Under this width the six columns no longer fit next to each other. */
 const NARROW = '(max-width: 599px)';
+
+const highestOf = (rows: MonthlyReportRow[], value: (row: MonthlyReportRow) => number) =>
+  Math.max(0, ...rows.map(value));
 
 const whole = (text: string | null) => (text !== null && /^\d+$/.test(text) ? Number(text) : null);
 
@@ -40,7 +44,7 @@ function monthOf(params: ParamMap): Month | null {
  */
 @Component({
   selector: 'app-monthly-report',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, Icon, MatButtonModule],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, Icon, MatButtonModule, ShareBar],
   templateUrl: './monthly-report.html',
   styleUrl: './monthly-report.css',
 })
@@ -81,6 +85,16 @@ export class MonthlyReport {
   protected readonly nothingCompleted = computed(
     () => this.report.hasValue() && this.report.value().rows.every((row) => row.completed === 0),
   );
+
+  /** The highest value of each column with bars. It is the full width of a bar. */
+  protected readonly highest = computed(() => {
+    const rows = this.report.hasValue() ? this.report.value().rows : [];
+    return {
+      completed: highestOf(rows, (row) => row.completed),
+      labourTotal: highestOf(rows, (row) => row.labourTotal),
+      partsTotal: highestOf(rows, (row) => row.partsTotal),
+    };
+  });
 
   protected go(month: Month | null): void {
     if (month) {

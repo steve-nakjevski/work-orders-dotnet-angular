@@ -166,6 +166,12 @@ html {
   margin-inline: 6px -4px;
 }
 
+/* A button with only an icon keeps room for 24 px. The icons here are 20 px. */
+.mat-mdc-icon-button app-icon {
+  display: block;
+  margin: 2px;
+}
+
 /* The list of a select opens as a panel of its own, like the list of an autocomplete.
    Material's own rules name the div and up to two classes, so this one names three.
    The panel opens inside the select, not in the overlay container. */
