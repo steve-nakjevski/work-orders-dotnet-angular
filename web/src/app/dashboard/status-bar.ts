@@ -1,8 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { plural } from '../core/due-text';
 import { statusNames } from '../work-orders/work-order.model';
 import { withStatus } from './dashboard-links';
-import { plural } from './dashboard-text';
 import { DashboardNumbers } from './dashboard.model';
 
 /**

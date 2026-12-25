@@ -25,7 +25,7 @@
   --color-sidebar-accent: #4fc3b5;
   --color-sidebar-border: #2a4650;
 
-  /* Amber: waiting. Red: overdue and errors. Nothing else uses them. */
+  /* Amber: waiting, and due today or tomorrow. Red: overdue and errors. Nothing else uses them. */
   --color-warning-soft: #fff3d6;
   --color-on-warning-soft: #7a4a00;
   --color-danger: #b3261e;
@@ -40,6 +40,12 @@
   --color-on-blue-soft: #0d4a8f;
   --color-green-soft: #e2f3e5;
   --color-on-green-soft: #1b5e20;
+
+  /* Grey without a meaning: the circle with the initials of a technician, and the blocks that
+     stand in for a page while it loads. */
+  --color-neutral-soft: #e6edf0;
+  --color-on-neutral-soft: #2f4550;
+  --color-placeholder: #e6edf0;
 
   /* Charts: fills only, never text. A status has the color family of its label. */
   --color-chart-new: #7b8a91;

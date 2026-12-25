@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StatusLabel } from '../work-orders/status-label';
 import { WorkOrderListItem } from '../work-orders/work-order.model';
-import { dueText } from './dashboard-text';
+import { dueText } from '../core/due-text';
 
 /** The open orders with the earliest due dates. The server picks and sorts them. */
 @Component({

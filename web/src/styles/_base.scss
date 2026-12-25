@@ -216,21 +216,35 @@ mat-paginator {
   color: var(--color-text-muted);
 }
 
-.overdue {
+/* A mark next to a due date. Red: the order is late. Amber: it is due today or tomorrow. */
+.overdue,
+.due-soon {
+  display: inline-block;
   margin-left: var(--space-1);
   padding: 2px var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--color-danger-soft);
-  color: var(--color-on-danger-soft);
   font: var(--type-label);
   white-space: nowrap;
 }
 
-/* In a table the mark stands under its date, so the column is as narrow as a date. */
-.table .overdue {
-  display: block;
-  width: fit-content;
-  margin: 2px 0 0;
+.overdue {
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}
+
+.due-soon {
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+}
+
+/* A table that is short of room puts the mark under its date, so the column is as narrow as
+   a date. */
+@media (max-width: 1439.98px) {
+  .table :is(.overdue, .due-soon) {
+    display: block;
+    width: fit-content;
+    margin: 2px 0 0;
+  }
 }
 
 /* Loading, empty and error states of a page. */

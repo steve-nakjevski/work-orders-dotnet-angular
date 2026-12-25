@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
+import { plural } from '../core/due-text';
 import { Session } from '../core/session';
 import { DashboardApi } from './dashboard.api';
 import { AttentionList } from './attention-list';
@@ -13,7 +14,7 @@ import {
   overdueOrders,
   withStatus,
 } from './dashboard-links';
-import { plural, share } from './dashboard-text';
+import { share } from './dashboard-text';
 import { DashboardNumbers } from './dashboard.model';
 import { StatusBar } from './status-bar';
 import { TechnicianBars } from './technician-bars';

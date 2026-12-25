@@ -45,11 +45,11 @@ describe('AttentionList', () => {
     expect(page.link('WO-000124').getAttribute('href')).toBe('/work-orders/b');
   });
 
-  it('marks only the orders that are late', async () => {
+  it('marks the late orders in red and the ones due today or tomorrow in amber', async () => {
     await show([
       order({ id: 'a', dueDate: '2026-04-14', isOverdue: true }),
-      order({ id: 'b', dueDate: '2026-04-15' }),
-      order({ id: 'c', dueDate: '2026-04-16' }),
+      order({ id: 'b', dueDate: '2026-04-15', isDueSoon: true }),
+      order({ id: 'c', dueDate: '2026-04-16', isDueSoon: true }),
       order({ id: 'd', dueDate: '2026-04-19' }),
     ]);
 
@@ -60,6 +60,7 @@ describe('AttentionList', () => {
       'Due in 4 days',
     ]);
     expect(texts('.overdue')).toEqual(['1 day late']);
+    expect(texts('.due-soon')).toEqual(['Due today', 'Due tomorrow']);
   });
 
   it('says that nothing needs attention', async () => {
