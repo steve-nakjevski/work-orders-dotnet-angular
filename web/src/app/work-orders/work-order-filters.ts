@@ -25,6 +25,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { DateField, HALF_DATE } from '../core/date-field';
+import { Icon } from '../core/icon';
 import { SEARCH_MAX } from '../core/paging';
 import { Session } from '../core/session';
 import { TYPING_PAUSE } from '../core/typing';
@@ -56,6 +57,7 @@ const dayOrEmpty: ValidatorFn = (control) => {
   selector: 'app-work-order-filters',
   imports: [
     DateField,
+    Icon,
     MatAutocompleteModule,
     MatButtonModule,
     MatCheckboxModule,

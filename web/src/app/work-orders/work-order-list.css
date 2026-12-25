@@ -10,12 +10,13 @@ details {
   padding: var(--space-2) var(--space-4);
 }
 
-summary {
-  width: fit-content;
-  padding: var(--space-1) 0;
-  color: var(--color-text-muted);
-  font: var(--type-label);
-  cursor: pointer;
+/* On a phone the line reaches the edges of its card, so the whole card opens the filters. */
+@media (max-width: 959.98px) {
+  summary {
+    margin: calc(var(--space-2) * -1) calc(var(--space-4) * -1);
+    padding: 0 var(--space-4);
+    border-radius: inherit;
+  }
 }
 
 td a {

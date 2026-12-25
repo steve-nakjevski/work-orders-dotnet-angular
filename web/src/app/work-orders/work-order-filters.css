@@ -45,14 +45,6 @@ form > button {
   grid-column: 1 / -1;
 }
 
-.more summary {
-  width: fit-content;
-  padding: var(--space-1) 0;
-  color: var(--color-text-muted);
-  font: var(--type-label);
-  cursor: pointer;
-}
-
 .dates {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));

@@ -144,6 +144,36 @@ input[type='date'].mat-mdc-input-element {
   white-space: nowrap;
 }
 
+/* The line that opens and closes a details element. Its arrow is an icon in the template. */
+summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-label);
+  color: var(--color-text-muted);
+  font: var(--type-label);
+  cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+details[open] > summary app-icon {
+  transform: rotate(90deg);
+}
+
+/* Room for a finger on a phone. */
+@media (max-width: 959.98px) {
+  summary {
+    width: auto;
+    min-height: 44px;
+    padding: 0;
+  }
+}
+
 /* A list that is loading its next page stays in place and fades. */
 .loading {
   opacity: 0.6;
