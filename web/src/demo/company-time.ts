@@ -55,6 +55,11 @@ export function moveByDays(moment: Date, days: number): Date {
   return atClock(clockAt(moment) + days * DAY);
 }
 
+/** The Monday of the week of this day. getUTCDay starts with 0 for Sunday. */
+export function startOfWeek(day: string): string {
+  return addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
+}
+
 export function firstDayOfMonth(year: number, month: number): string {
   return new Date(Date.UTC(year, month - 1, 1)).toISOString().slice(0, 10);
 }
