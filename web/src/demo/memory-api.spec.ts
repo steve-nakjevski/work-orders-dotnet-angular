@@ -983,15 +983,15 @@ describe('MemoryApi', () => {
       expect(numbers.open.reduce((sum, { count }) => sum + count, 0)).toBe(4);
     });
 
-    it('puts technicians with the same count and the same name in the order of their ids', () => {
+    it('sorts technicians with the same count by name, then by id', () => {
       data.users.reverse();
       for (const user of data.users) {
-        user.displayName = 'Jonas Weber';
+        user.displayName = user.id === JONAS ? 'Zoe Winter' : 'Lena Hoffmann';
       }
       data.orders = [];
 
       expect(dashboard().openPerTechnician!.map(({ technicianId }) => technicianId)).toEqual(
-        [3, 4, 5, 6, 7].map((id) => idOf('user', id)),
+        [4, 5, 6, 7, 3].map((id) => idOf('user', id)),
       );
     });
 
