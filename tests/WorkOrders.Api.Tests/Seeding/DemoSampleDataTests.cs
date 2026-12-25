@@ -81,21 +81,15 @@ public sealed class DemoSampleDataTests(ApiFixture fixture)
         var userIds = users.Select((user, index) => (user.Id, index + 1)).ToDictionary();
         var customerIds = customers.Select((customer, index) => (customer.Id, index + 1)).ToDictionary();
 
-        return $$"""
-            {
-              "today": "{{Today:yyyy-MM-dd}}",
-              "users": [
-            {{Rows(users.Select(user => new
+        var userRows = users.Select(user => new
         {
             Id = userIds[user.Id],
             user.DisplayName,
             Email = emails[user.Id],
             user.Role,
             user.IsActive,
-        }))}}
-              ],
-              "customers": [
-            {{Rows(customers.Select(customer => new
+        });
+        var customerRows = customers.Select(customer => new
         {
             Id = customerIds[customer.Id],
             customer.Name,
@@ -103,7 +97,16 @@ public sealed class DemoSampleDataTests(ApiFixture fixture)
             customer.Email,
             customer.Address,
             customer.IsArchived,
-        }))}}
+        });
+
+        return $$"""
+            {
+              "today": "{{Today:yyyy-MM-dd}}",
+              "users": [
+            {{Rows(userRows)}}
+              ],
+              "customers": [
+            {{Rows(customerRows)}}
               ],
               "orders": [
             {{Rows(orders.Select(order => ToRow(order, userIds, customerIds)))}}
