@@ -161,8 +161,9 @@ main:focus {
   font: var(--type-label);
 }
 
+/* Below the banner of the demo, so its ring stands on the dark bar. */
 .skip:focus {
-  top: var(--space-2);
+  top: calc(var(--banner-height, 0px) + var(--space-2));
   outline-color: var(--color-sidebar-accent);
 }
 
