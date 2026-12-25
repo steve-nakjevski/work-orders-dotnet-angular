@@ -12,6 +12,14 @@ body {
   height: 100%;
 }
 
+/* The bar of a phone stays at the top. A field or a link that gets the focus is scrolled to
+   below it, with room for the focus ring. */
+@media (max-width: 959.98px) {
+  html {
+    scroll-padding-top: calc(var(--height-phone-bar) + var(--space-5));
+  }
+}
+
 body {
   margin: 0;
   background: var(--color-page);

@@ -103,3 +103,36 @@ test('the banner covers nothing on a phone', async ({ page }) => {
     expect(overflow, `${name} is wider than the screen`).toBe(0);
   }
 });
+
+test('the bar of a phone stays at the top and hides no focus', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Enter as manager' }).click();
+  const menu = page.getByRole('button', { name: 'Menu' });
+  await menu.click();
+  await page.getByRole('link', { name: 'Work orders', exact: true }).click();
+  const orders = page.locator('app-work-order-cards a');
+  await expect(orders).toHaveCount(25);
+
+  // The text of the banner takes no focus, so only the tap itself can close the menu.
+  await menu.click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await page.getByText(banner).click({ position: { x: 4, y: 4 } });
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+
+  const bar = page.locator('app-shell > header');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  expect((await bar.boundingBox())!.y, 'the bar after scrolling to the end').toBe(0);
+  await expect(page.getByText(banner)).not.toBeInViewport();
+
+  // The order above the one with the focus lies behind the bar. Shift and Tab go to it.
+  await orders.nth(12).evaluate((link: HTMLElement) => link.focus({ preventScroll: true }));
+  await orders.nth(11).evaluate((link) => window.scrollBy(0, link.getBoundingClientRect().y - 20));
+  await page.keyboard.press('Shift+Tab');
+  await expect(orders.nth(11)).toBeFocused();
+
+  const above = (await bar.boundingBox())!;
+  const focused = (await orders.nth(11).boundingBox())!;
+  expect(above.y, 'the bar after the focus moved').toBe(0);
+  expect(focused.y, 'the link with the focus').toBeGreaterThanOrEqual(above.height);
+});
