@@ -12,7 +12,7 @@ One query missed the goal: page 2000 of the list, sorted by due date, with 242 m
 - 50,000 orders over 12 months, with 61,203 lines, 15,259 notes and 249,370 history entries, 40 customers and 7 users. 37,891 orders are closed and 4,969 are open.
 - The table of the orders is 12 MB and its five indexes are 3.7 MB. Everything fits in memory, so these numbers are for a database that has its data in the cache.
 
-To get the same data, in its own project next to the normal one:
+To get the same data, in its own project next to the normal one (the first line is for Bash, in PowerShell set the three variables with `$env:` first):
 
 ```
 APP_PORT=8082 DB_PORT=5434 SAMPLE_ORDERS=50000 docker compose --project-name workorders-perf up --detach --build

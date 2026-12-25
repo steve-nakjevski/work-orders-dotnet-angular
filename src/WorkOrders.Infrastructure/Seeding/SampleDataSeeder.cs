@@ -32,6 +32,9 @@ internal sealed class SampleDataSeeder(
     private const int ArchivedCustomers = 3;
     private const int DaysBack = 365;
 
+    // Assign, start, note, wait for parts, resume, complete and close.
+    private const int MostSteps = 7;
+
     // A fixed seed gives the same data on every run. Only the dates move, because they count back from today.
     private readonly Random _random = new(4711);
     private int _openOrders;
@@ -69,8 +72,10 @@ internal sealed class SampleDataSeeder(
 
         var hours = new WorkingHours(company, now);
         var today = DateOnly.FromDateTime(company.ClockAt(now));
+        var lastCreation = hours.Latest.AddMinutes(-MostSteps);
         var createdDates = Enumerable.Range(0, orderCount)
             .Select(_ => hours.On(today.AddDays(-_random.Next(DaysBack)), _random.Next(WorkingHours.Minutes)))
+            .Select(at => Earlier(at, lastCreation))
             .Order()
             .ToList();
         var longTitleAt = orderCount - 20;
@@ -345,6 +350,8 @@ internal sealed class SampleDataSeeder(
 
     private T Pick<T>(IReadOnlyList<T> items) => items[_random.Next(items.Count)];
 
+    private static DateTimeOffset Earlier(DateTimeOffset one, DateTimeOffset other) => one < other ? one : other;
+
     private static void Must(Result result)
     {
         if (!result.IsSuccess)
@@ -368,14 +375,22 @@ internal sealed class SampleDataSeeder(
         int CancelAfter,
         StepClock Clock);
 
-    /// <summary>Each step of an order happens a while after the one before, in the working hours.</summary>
+    /// <summary>
+    /// Each step of an order happens a while after the one before, in the working hours.
+    /// The last minutes are kept for the steps that may still come, one minute each,
+    /// so two steps never happen at the same moment.
+    /// </summary>
     private sealed class StepClock(DateTimeOffset createdAt, WorkingHours hours, Random random)
     {
         private readonly int _longestStep =
             Math.Clamp((int)((hours.Latest - createdAt).TotalMinutes / 8), 31, 36 * 60);
         private DateTimeOffset _at = createdAt;
+        private int _stepsLeft = MostSteps;
 
-        public DateTimeOffset Later() =>
-            _at = hours.Within(_at.AddMinutes(random.Next(30, _longestStep)), random.Next(WorkingHours.Minutes));
+        public DateTimeOffset Later()
+        {
+            var next = hours.Within(_at.AddMinutes(random.Next(30, _longestStep)), random.Next(WorkingHours.Minutes));
+            return _at = Earlier(next, hours.Latest.AddMinutes(-(--_stepsLeft)));
+        }
     }
 }

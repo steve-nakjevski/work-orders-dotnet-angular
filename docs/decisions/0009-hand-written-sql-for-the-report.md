@@ -25,7 +25,7 @@ Because `totals` has one row per order, no join repeats an order.
 
 The values go in as parameters. `SqlQuery` takes an interpolated string and turns each value in braces into a parameter, so no value is ever part of the SQL text. The time zone name is a parameter too. PostgreSQL only knows IANA names, so the app checks the setting at startup and doesn't start with another kind of name.
 
-The month is given as two times, from and to. The query compares `completed_at` with them directly, without a function around the column, so an index on it can be used. There is no such index yet. Phase 7 checks the query plan with more data.
+The month is given as two times, from and to. The query compares `completed_at` with them directly, without a function around the column, so an index on it can be used. There is no such index. With 50,000 orders the query takes 16 to 18 ms without it, as [performance.md](../performance.md) shows.
 
 ## What I give up
 

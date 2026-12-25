@@ -28,6 +28,8 @@ test('a manager assigns an order, and the technician sees it', async ({ page }) 
   await expect(page.getByText('Works in the full version')).toBeVisible();
 
   await page.getByRole('link', { name: 'New order' }).click();
+  // The list has a customer field too, so typing has to wait for the new page.
+  await expect(page.getByRole('heading', { name: 'New work order' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Customer' }).fill('Hair Salon');
   await page.getByRole('option', { name: 'Hair Salon Kamm und Schere' }).click();
   await page.getByLabel('Title').fill('Oven of the smoke test');
@@ -67,6 +69,19 @@ test('a page address opens again after a reload, and the changes are gone', asyn
   await page.reload();
   await expect(heading).toBeVisible();
   await expect(note).toHaveCount(0);
+});
+
+test('the banner links to the code and to nothing else', async ({ page }) => {
+  await page.goto('./');
+
+  const links = page.getByText(banner).getByRole('link');
+
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveText('See the code');
+  await expect(links).toHaveAttribute(
+    'href',
+    'https://github.com/steve-nakjevski/work-orders-dotnet-angular',
+  );
 });
 
 test('the banner covers nothing on a phone', async ({ page }) => {
