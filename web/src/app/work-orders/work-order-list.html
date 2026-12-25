@@ -2,13 +2,7 @@
   <h1>Work orders</h1>
   @if (isManager()) {
     <div class="actions">
-      <button matButton="outlined" type="button" [disabled]="exporting()" (click)="export()">
-        @if (exporting()) {
-          Exporting...
-        } @else {
-          Export to Excel
-        }
-      </button>
+      <app-export-button [filters]="filters()" (problem)="exportProblem.set($event)" />
       <a matButton="filled" routerLink="/work-orders/new">New order</a>
     </div>
   }
