@@ -39,6 +39,7 @@ main {
     margin: 0;
     padding: var(--space-7);
     background: var(--color-sidebar);
+    box-shadow: inset -1px 0 var(--color-sidebar-edge);
     color: var(--color-sidebar-text-strong);
   }
 
