@@ -4,7 +4,12 @@ A web app for a small repair company: managers plan repair jobs, technicians car
 
 **[Open the demo](https://steve-nakjevski.github.io/work-orders-dotnet-angular/)**. It runs in the browser, with no password and nothing to install.
 
-[![The list of work orders with filters, status and overdue labels](docs/images/work-orders.png)](https://steve-nakjevski.github.io/work-orders-dotnet-angular/)
+<a href="https://steve-nakjevski.github.io/work-orders-dotnet-angular/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+    <img src="docs/images/dashboard-light.png" alt="The dashboard of a manager: open, overdue and due orders, charts per status, week and technician, and the orders that need attention">
+  </picture>
+</a>
 
 This is a sample project with invented data, not client work. It uses .NET 11, Angular 22 and PostgreSQL 18.
 
@@ -15,7 +20,7 @@ This is a sample project with invented data, not client work. It uses .NET 11, A
 - The list has search, filters, sorting and paging. All of it is in the address, so a link shows the same list.
 - When two people change the same order, the second one gets a message and overwrites nothing.
 - The dashboard shows what is open, overdue and due this week, with small charts per status, week and technician. Every number opens its list. Managers also get a monthly report and an Excel export.
-- It works with a keyboard and on a phone.
+- It works with a keyboard and on a phone, and has a light and a dark theme.
 
 ## Run it
 
