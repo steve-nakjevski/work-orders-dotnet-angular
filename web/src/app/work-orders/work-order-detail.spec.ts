@@ -136,6 +136,20 @@ describe('WorkOrderDetail', () => {
       expect(marks.every((mark) => mark.getAttribute('aria-hidden') === 'true')).toBe(true);
     });
 
+    it('lets a long email break after the @ and at a dot, and nowhere adds a character', async () => {
+      page = await DetailPage.show();
+
+      const rows = Array.from(page.section('Customer').root.querySelectorAll('dl div'));
+      const email = rows.find((row) => row.querySelector('dt')?.textContent === 'Email');
+      const value = email?.querySelector('dd');
+      expect(value?.textContent).toBe('office@bakery-sommer.example.com');
+
+      const marked = Array.from(value?.querySelectorAll('span, wbr') ?? [])
+        .map((node) => (node.tagName === 'WBR' ? '|' : node.textContent))
+        .join('');
+      expect(marked).toBe('office@|bakery-sommer|.example|.com|');
+    });
+
     it('has no email row when the server sends none, as for a technician', async () => {
       const order = detail();
       page = await DetailPage.show(

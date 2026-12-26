@@ -11,6 +11,7 @@ import { AssignDialog, AssignDialogData } from './assign-dialog';
 import { ChangeProblem } from './change-problem';
 import { CommentDialog, CommentDialogData } from './comment-dialog';
 import { ConfirmDialog, ConfirmDialogData } from './confirm-dialog';
+import { EmailParts } from '../core/email-parts';
 import { ListAddress } from '../core/list-address';
 import { Loading } from '../core/loading';
 import { OrderChanges } from './order-changes';
@@ -68,6 +69,7 @@ interface ActionButton extends AllowedAction {
   imports: [
     ChangeProblem,
     DatePipe,
+    EmailParts,
     Icon,
     Loading,
     MatButtonModule,

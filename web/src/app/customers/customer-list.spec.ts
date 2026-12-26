@@ -78,7 +78,7 @@ class CustomersPage extends Page {
   /** The name and the contact details of each customer. */
   rows(): string[][] {
     return Array.from(this.root.querySelectorAll('.customers > li')).map((row) =>
-      Array.from(row.querySelectorAll('.name, .contact span')).map((part) =>
+      Array.from(row.querySelectorAll('.name, .contact > span')).map((part) =>
         (part.textContent ?? '').replace(/\s+/g, ' ').trim(),
       ),
     );
@@ -206,6 +206,16 @@ describe('CustomerList', () => {
           'Lindenweg 4, Berlin',
         ],
       ]);
+    });
+
+    it('lets a long email break after the @ and at a dot', async () => {
+      page = await CustomersPage.show();
+
+      const parts = Array.from(page.root.querySelectorAll('.contact span span, .contact wbr')).map(
+        (part) => (part.tagName === 'WBR' ? '|' : part.textContent),
+      );
+
+      expect(parts.join('')).toBe('service@|hotel-lindenhof|.example|.com|');
     });
 
     it('links to the form and to the orders of the customer', async () => {
