@@ -1,0 +1,16 @@
+<fieldset>
+  <legend class="visually-hidden">Theme</legend>
+  @for (choice of choices; track choice.value) {
+    <label>
+      <input
+        class="visually-hidden"
+        type="radio"
+        name="theme"
+        [value]="choice.value"
+        [checked]="theme.choice() === choice.value"
+        (change)="theme.choose(choice.value)"
+      />
+      {{ choice.name }}
+    </label>
+  }
+</fieldset>

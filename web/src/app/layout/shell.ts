@@ -15,17 +15,18 @@ import { Icon } from '../core/icon';
 import { Session } from '../core/session';
 import { Role } from '../core/user.model';
 import { Logo } from './logo';
+import { ThemeSwitch } from './theme-switch';
 
 const roleNames: Record<Role, string> = { manager: 'Manager', technician: 'Technician' };
 const pathOf = (url: string) => url.split(/[?#]/)[0];
 
 /**
- * The frame around every page behind the login: a sidebar with the logo, the menu, the user and
- * Log out. On a phone the sidebar is a bar, and its Menu button opens the rest.
+ * The frame around every page behind the login: a sidebar with the logo, the menu, the user, the
+ * theme and Log out. On a phone the sidebar is a bar, and its Menu button opens the rest.
  */
 @Component({
   selector: 'app-shell',
-  imports: [Icon, Logo, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Icon, Logo, RouterLink, RouterLinkActive, RouterOutlet, ThemeSwitch],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   host: {
