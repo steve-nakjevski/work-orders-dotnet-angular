@@ -27,12 +27,29 @@
   }
 }
 
-header,
-.columns,
-app-work-order-lines,
-app-work-order-notes {
-  display: block;
+header {
+  display: grid;
+  grid-template-areas: 'title' 'marks' 'steps' 'actions' 'problem';
   margin-bottom: var(--space-4);
+}
+
+/* With room, the buttons stand next to the title and the steps take the whole width. */
+@media (min-width: 1280px) {
+  header {
+    grid-template-areas:
+      'title actions'
+      'marks actions'
+      'problem problem'
+      'steps steps';
+    grid-template-columns: minmax(280px, 1fr) auto;
+    column-gap: var(--space-5);
+  }
+
+  .actions {
+    align-self: start;
+    justify-content: end;
+    margin-top: 0;
+  }
 }
 
 p {
@@ -44,26 +61,66 @@ p {
 }
 
 .title {
+  grid-area: title;
   font: var(--type-title);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
 .marks {
+  grid-area: marks;
   margin-top: var(--space-2);
 }
 
+app-work-order-steps {
+  grid-area: steps;
+  margin-top: var(--space-4);
+}
+
+app-change-problem {
+  grid-area: problem;
+}
+
 .actions {
+  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
 
-.columns {
+.body,
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--space-4);
+}
+
+/* Two columns: the work on the left, the facts and the history on the right. The work spans
+   both rows and the second row takes what is left, so a long column never makes a gap in the
+   other one. The HTML keeps the order of a phone: customer first, history last.
+   The right column is narrow at 1280 px, so a line with its two buttons still fits in one row. */
+@media (min-width: 1280px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 380px);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+
+  .work {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+
+  .facts,
+  app-work-order-history {
+    grid-column: 2;
+  }
 }
 
 dl {

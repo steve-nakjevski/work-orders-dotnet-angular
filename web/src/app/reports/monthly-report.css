@@ -1,16 +1,26 @@
+/* One control: arrow, month, arrow. The month has a set place and width, so the arrows stay
+   where they are from "May 2026" to "September 2026", and while the month is not known yet. */
 .month {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto 11rem auto;
   align-items: center;
-  gap: var(--space-2);
+  width: fit-content;
   margin-bottom: var(--space-4);
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
 }
 
 h2 {
-  flex-basis: 100%;
-  margin: var(--space-2) 0 0;
-  font: var(--type-title);
-  letter-spacing: -0.01em;
+  grid-column: 2;
+  margin: 0;
+  font: var(--type-h2);
+  text-align: center;
+}
+
+.next {
+  grid-column: 3;
 }
 
 th,
@@ -43,9 +53,10 @@ dl {
   margin: 0;
 }
 
+/* The names have one width, so the bars of a card start at the same place. */
 dl div {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
   gap: var(--space-2);
   padding: 2px 0;
 }
@@ -57,6 +68,16 @@ dt {
 dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* A bar needs some length to say something, also under a short number. */
+td app-share-bar {
+  min-width: 96px;
+}
+
+dd app-share-bar {
+  margin-bottom: var(--space-1);
 }
 
 .note {

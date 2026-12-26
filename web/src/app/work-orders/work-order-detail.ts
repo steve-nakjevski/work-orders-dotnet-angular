@@ -12,11 +12,13 @@ import { ChangeProblem } from './change-problem';
 import { CommentDialog, CommentDialogData } from './comment-dialog';
 import { ConfirmDialog, ConfirmDialogData } from './confirm-dialog';
 import { ListAddress } from '../core/list-address';
+import { Loading } from '../core/loading';
 import { OrderChanges } from './order-changes';
 import { StatusLabel } from './status-label';
 import { WorkOrderHistory } from './work-order-history';
 import { WorkOrderLines } from './work-order-lines';
 import { WorkOrderNotes } from './work-order-notes';
+import { WorkOrderSteps } from './work-order-steps';
 import { AllowedAction, priorityNames, StatusAction, WorkOrder } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
 
@@ -67,12 +69,14 @@ interface ActionButton extends AllowedAction {
     ChangeProblem,
     DatePipe,
     Icon,
+    Loading,
     MatButtonModule,
     RouterLink,
     StatusLabel,
     WorkOrderHistory,
     WorkOrderLines,
     WorkOrderNotes,
+    WorkOrderSteps,
   ],
   providers: [OrderChanges],
   templateUrl: './work-order-detail.html',

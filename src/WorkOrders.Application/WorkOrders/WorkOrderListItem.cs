@@ -14,5 +14,6 @@ public sealed record WorkOrderListItem(
     WorkOrderStatus Status,
     DateOnly? DueDate,
     bool IsOverdue,
+    bool IsDueSoon,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt);

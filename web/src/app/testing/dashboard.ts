@@ -32,7 +32,7 @@ export const numbers = (changes: Partial<DashboardNumbers> = {}): DashboardNumbe
   openPerTechnician: [TIMO_ROW, NORA_ROW],
   needsAttention: [
     order({ dueDate: '2026-04-12', isOverdue: true }),
-    order({ id: 'b', number: 'WO-000124', dueDate: '2026-04-16' }),
+    order({ id: 'b', number: 'WO-000124', dueDate: '2026-04-16', isDueSoon: true }),
   ],
   ...changes,
 });

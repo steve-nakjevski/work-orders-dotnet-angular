@@ -3,7 +3,7 @@ import { Paged } from '../app/core/paged.model';
 import { Customer } from '../app/customers/customer.model';
 import { DashboardNumbers } from '../app/dashboard/dashboard.model';
 import { MonthlyReport } from '../app/reports/report.model';
-import { STATUSES, WorkOrder, WorkOrderListItem } from '../app/work-orders/work-order.model';
+import { STATUSES, WorkOrder, WorkOrderListResult } from '../app/work-orders/work-order.model';
 import table from '../../../tests/allowed-actions.json';
 import { addDays } from './company-time';
 import { Answer, MemoryApi } from './memory-api';
@@ -16,8 +16,6 @@ const OTHER_TECHNICIAN = idOf('user', 4);
 const NOBODY = '99999999-0000-4000-8000-000000000000';
 
 const OPEN_ORDERS = 'status=new&status=assigned&status=inProgress&status=waitingForParts';
-
-type OrderList = Paged<WorkOrderListItem>;
 
 describe('MemoryApi', () => {
   let now: Date;
@@ -45,7 +43,7 @@ describe('MemoryApi', () => {
   }
 
   const get = <T>(path: string) => send('GET', path).body as T;
-  const list = (query = '') => get<OrderList>(`/work-orders?pageSize=100&${query}`);
+  const list = (query = '') => get<WorkOrderListResult>(`/work-orders?pageSize=100&${query}`);
 
   /** An order for the test, in this status and assigned to this technician. */
   function orderIn(status: WorkOrder['status'], technicianId: string | null = JONAS) {
@@ -237,14 +235,14 @@ describe('MemoryApi', () => {
 
   describe('list', () => {
     it('starts with the highest number, in pages of 25', () => {
-      const first = get<OrderList>('/work-orders');
-      const second = get<OrderList>('/work-orders?page=2');
+      const first = get<WorkOrderListResult>('/work-orders');
+      const second = get<WorkOrderListResult>('/work-orders?page=2');
 
       expect(first).toMatchObject({ page: 1, pageSize: 25, total: 300 });
       expect(first.items[0].number).toBe('WO-000300');
       expect(first.items).toHaveLength(25);
       expect(second.items[0].number).toBe('WO-000275');
-      expect(get<OrderList>('/work-orders?page=99').items).toEqual([]);
+      expect(get<WorkOrderListResult>('/work-orders?page=99').items).toEqual([]);
     });
 
     it('filters by status, priority, technician and customer together', () => {
@@ -382,6 +380,32 @@ describe('MemoryApi', () => {
 
       order.status = 'completed';
       expect(isOverdue()).toBe(false);
+    });
+
+    it('calls an open order due soon on its due date and the day before', () => {
+      const order = orderIn('inProgress');
+      order.dueDate = '2026-06-17';
+      const isDueSoon = () => list().items.find((one) => one.id === order.id)!.isDueSoon;
+
+      now = new Date('2026-06-15T21:59:00Z');
+      expect(isDueSoon()).toBe(false);
+      now = new Date('2026-06-15T22:00:00Z');
+      expect(isDueSoon()).toBe(true);
+      now = new Date('2026-06-17T21:59:00Z');
+      expect(isDueSoon()).toBe(true);
+      now = new Date('2026-06-17T22:00:00Z');
+      expect(isDueSoon()).toBe(false);
+
+      now = new Date('2026-06-17T10:00:00Z');
+      order.status = 'completed';
+      expect(isDueSoon()).toBe(false);
+    });
+
+    it('says which day it is at the company', () => {
+      now = new Date('2026-06-15T21:59:00Z');
+      expect(list().today).toBe('2026-06-15');
+      now = new Date('2026-06-15T22:00:00Z');
+      expect(list().today).toBe('2026-06-16');
     });
 
     it('names every wrong value of the address', () => {
@@ -995,7 +1019,7 @@ describe('MemoryApi', () => {
       );
     });
 
-    it('shows the first five rows with a due date of the list sorted by due date', () => {
+    it('shows the first five open orders that are due in seven days or earlier', () => {
       haveOnly(
         { dueDate: '2026-06-20' },
         { dueDate: null },
@@ -1017,8 +1041,14 @@ describe('MemoryApi', () => {
         'WO-000001',
       ]);
       expect(numbers.needsAttention).toEqual(
-        list(`${OPEN_ORDERS}&sort=dueDate&direction=asc`).items.slice(0, 5),
+        list(`${OPEN_ORDERS}&dueTo=2026-06-22&sort=dueDate&direction=asc`).items.slice(0, 5),
       );
+    });
+
+    it('leaves out an order that is due in more than seven days', () => {
+      haveOnly({ dueDate: '2026-06-23' }, { dueDate: '2026-06-22' }, { dueDate: '2026-05-01' });
+
+      expect(numbersOf(dashboard())).toEqual(['WO-000003', 'WO-000002']);
     });
 
     it('starts the month at midnight at the company', () => {

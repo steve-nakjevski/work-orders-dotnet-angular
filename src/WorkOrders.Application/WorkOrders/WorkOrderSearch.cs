@@ -124,7 +124,9 @@ public sealed class WorkOrderSearch(IAppDbContext db, ICurrentUser user, Company
     public IQueryable<WorkOrderListItem> ToItems(IQueryable<WorkOrder> page)
     {
         // Each item asks if its order is among the overdue ones, so the rule stays in the domain.
+        // The same goes for the orders that are due soon.
         var overdueOrders = Overdue();
+        var dueSoonOrders = db.WorkOrders.AsNoTracking().Where(WorkOrder.DueSoonOn(companyTime.Today));
 
         return
             from order in page
@@ -143,6 +145,7 @@ public sealed class WorkOrderSearch(IAppDbContext db, ICurrentUser user, Company
                 order.Status,
                 order.DueDate,
                 overdueOrders.Any(overdue => overdue.Id == order.Id),
+                dueSoonOrders.Any(dueSoon => dueSoon.Id == order.Id),
                 order.CreatedAt,
                 order.CompletedAt);
     }

@@ -7,6 +7,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { FirstField } from '../core/first-field';
 import { ListAddress } from '../core/list-address';
+import { Loading } from '../core/loading';
 import { Outcome, outcomeOf, problemOf } from '../core/outcome';
 import { SaveProblem } from '../core/save-problem';
 import { CustomerValues } from './customer.model';
@@ -27,6 +28,7 @@ const needed: Partial<Record<Field, string>> = {
   selector: 'app-customer-form',
   imports: [
     FirstField,
+    Loading,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,

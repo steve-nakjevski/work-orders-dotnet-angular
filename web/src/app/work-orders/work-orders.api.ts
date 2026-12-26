@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { defaults, ListFilters, toParams } from './list-filters';
-import { Paged } from '../core/paged.model';
 import {
   LineKind,
   LineValues,
@@ -10,7 +9,7 @@ import {
   StatusAction,
   Technician,
   WorkOrder,
-  WorkOrderListItem,
+  WorkOrderListResult,
 } from './work-order.model';
 
 export interface ExportFile {
@@ -31,8 +30,8 @@ function fileNameOf(disposition: string | null): string {
 export class WorkOrdersApi {
   private readonly http = inject(HttpClient);
 
-  list(filters: ListFilters): Observable<Paged<WorkOrderListItem>> {
-    return this.http.get<Paged<WorkOrderListItem>>('/api/work-orders', {
+  list(filters: ListFilters): Observable<WorkOrderListResult> {
+    return this.http.get<WorkOrderListResult>('/api/work-orders', {
       params: toParams(filters),
     });
   }

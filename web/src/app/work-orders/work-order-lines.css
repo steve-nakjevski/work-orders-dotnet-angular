@@ -18,7 +18,7 @@ p {
 }
 
 .what {
-  flex: 1 1 220px;
+  flex: 1 1 180px;
   min-width: 0;
   overflow-wrap: anywhere;
 }

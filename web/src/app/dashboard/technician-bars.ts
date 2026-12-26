@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { plural } from '../core/due-text';
 import { notAssigned, openOf, withStatus } from './dashboard-links';
-import { plural } from './dashboard-text';
 import { DashboardNumbers } from './dashboard.model';
 
 /** The open orders of each technician, and the ones that nobody has yet. For managers only. */

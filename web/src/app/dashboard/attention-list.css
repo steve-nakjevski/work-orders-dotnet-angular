@@ -42,7 +42,7 @@ tbody td {
   vertical-align: baseline;
 }
 
-.due .overdue {
+.due :is(.overdue, .due-soon) {
   margin: 0;
 }
 

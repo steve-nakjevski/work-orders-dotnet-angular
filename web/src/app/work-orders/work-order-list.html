@@ -1,5 +1,5 @@
 <div class="heading">
-  <h1>Work orders</h1>
+  <h1 #heading tabindex="-1">Work orders</h1>
   @if (isManager()) {
     <div class="actions">
       <app-export-button [filters]="filters()" (problem)="exportProblem.set($event)" />
@@ -44,7 +44,7 @@
       </mat-form-field>
 
       <div [class.loading]="orders.isLoading()" [attr.aria-busy]="orders.isLoading()">
-        <app-work-order-cards [orders]="result.items" />
+        <app-work-order-cards [orders]="result.items" [today]="result.today" />
       </div>
     } @else {
       <div
@@ -80,12 +80,12 @@
                 <td class="nowrap">
                   <a [routerLink]="['/work-orders', order.id]">{{ order.number }}</a>
                 </td>
-                <td>{{ order.title }}</td>
+                <td class="title">{{ order.title }}</td>
                 <td>{{ order.customerName }}</td>
                 @if (isManager()) {
                   <td class="nowrap">
-                    @if (order.technicianName) {
-                      {{ order.technicianName }}
+                    @if (order.technicianName; as name) {
+                      <app-technician-name [name]="name" />
                     } @else {
                       <span class="quiet">Not assigned</span>
                     }
@@ -96,12 +96,10 @@
                 </td>
                 <td><app-status-label [status]="order.status" /></td>
                 <td class="nowrap">
-                  {{ order.dueDate | date: 'mediumDate' }}
-                  @if (order.isOverdue) {
-                    <span class="overdue">Overdue</span>
-                  }
+                  {{ order.dueDate | shortDate: result.today }}
+                  <app-due-mark [order]="order" [today]="result.today" />
                 </td>
-                <td class="nowrap">{{ order.createdAt | date: 'mediumDate' }}</td>
+                <td class="nowrap">{{ order.createdAt | shortDate: result.today }}</td>
               </tr>
             }
           </tbody>
@@ -128,15 +126,17 @@
         Go to the first page
       </button>
     </div>
+  } @else if (result.filtered) {
+    <app-empty icon="search_off" text="No work orders match these filters.">
+      <button matButton="outlined" type="button" (click)="clearFilters()">Clear filters</button>
+    </app-empty>
+  } @else if (isManager()) {
+    <app-empty icon="assignment" text="There are no work orders yet.">
+      <a matButton="outlined" routerLink="/work-orders/new"><app-icon name="add" />New order</a>
+    </app-empty>
   } @else {
-    <p class="message" role="status">
-      @if (activeFilters() > 0) {
-        No work orders match these filters.
-      } @else {
-        There are no work orders yet.
-      }
-    </p>
+    <app-empty icon="assignment" text="No work orders are assigned to you yet." />
   }
 } @else {
-  <p class="message" role="status">Loading...</p>
+  <app-loading [shape]="narrow() ? 'cards' : 'table'" />
 }

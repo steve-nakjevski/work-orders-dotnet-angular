@@ -102,5 +102,5 @@
     <app-attention-list [orders]="page.numbers.needsAttention" [today]="page.numbers.today" />
   </div>
 } @else {
-  <p class="message" role="status">Loading...</p>
+  <app-loading shape="dashboard" />
 }

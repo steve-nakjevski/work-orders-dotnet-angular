@@ -130,9 +130,10 @@ input[type='date'].mat-mdc-input-element {
   padding-right: var(--space-4);
 }
 
-/* Next to the sidebar a window of 1280 px leaves the table 966 px. The columns stand closer
-   there, so all of them fit. */
-@media (max-width: 1439.98px) {
+/* Next to the sidebar a window of 1440 px leaves the table 1126 px, and one of 1280 px leaves
+   it 966 px. The columns stand closer until the page has its full width, so most rows of the
+   work orders need one line. */
+@media (max-width: 1599.98px) {
   .table th,
   .table td {
     padding-inline: var(--space-2);
@@ -149,6 +150,13 @@ input[type='date'].mat-mdc-input-element {
 
 .table tbody th {
   font: var(--type-strong);
+}
+
+/* A column that is not sorted shows its arrow only on hover and on focus. The arrow stands in
+   the gap to the next column then, so it doesn't make its own column wider. */
+.table th:not([aria-sort='ascending'], [aria-sort='descending']) .mat-sort-header-arrow {
+  margin: 0 -14px 0 2px;
+  overflow: hidden;
 }
 
 .table tbody tr + tr > * {
@@ -216,21 +224,35 @@ mat-paginator {
   color: var(--color-text-muted);
 }
 
-.overdue {
+/* A mark next to a due date. Red: the order is late. Amber: it is due today or tomorrow. */
+.overdue,
+.due-soon {
+  display: inline-block;
   margin-left: var(--space-1);
   padding: 2px var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--color-danger-soft);
-  color: var(--color-on-danger-soft);
   font: var(--type-label);
   white-space: nowrap;
 }
 
-/* In a table the mark stands under its date, so the column is as narrow as a date. */
-.table .overdue {
-  display: block;
-  width: fit-content;
-  margin: 2px 0 0;
+.overdue {
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}
+
+.due-soon {
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+}
+
+/* A table that is short of room puts the mark under its date, so the column is as narrow as
+   a date. Only the few rows with a mark get a second line. */
+@media (max-width: 1599.98px) {
+  .table :is(.overdue, .due-soon) {
+    display: block;
+    width: fit-content;
+    margin: 2px 0 0;
+  }
 }
 
 /* Loading, empty and error states of a page. */

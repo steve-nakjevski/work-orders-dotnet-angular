@@ -98,8 +98,15 @@ class CustomersPage extends Page {
 
   messages(): string[] {
     return Array.from(
-      this.root.querySelectorAll('.message[role="status"], .message [role="status"]'),
+      this.root.querySelectorAll(
+        '.message [role="status"], app-loading [role="status"], app-empty [role="status"]',
+      ),
     ).map((item) => (item.textContent ?? '').replace(/\s+/g, ' ').trim());
+  }
+
+  /** The picture, the sentence and the button of a list without customers. */
+  empty(): Page {
+    return new Page(this.harness.fixture, () => this.root.querySelector('app-empty'));
   }
 
   get archived(): HTMLInputElement {
@@ -141,6 +148,7 @@ describe('CustomerList', () => {
 
       expect(page.root.querySelector('h1')?.textContent).toBe('Customers');
       expect(page.messages()).toEqual(['Loading...']);
+      expect(page.root.querySelector('app-loading .row.two')).not.toBeNull();
 
       await page.answer();
 
@@ -227,22 +235,44 @@ describe('CustomerList', () => {
   });
 
   describe('without rows', () => {
-    it('says that there are no customers yet when archived ones are shown too', async () => {
+    it('says that there are no customers yet and offers a new one', async () => {
       page = await CustomersPage.show(customers([]), '/customers?includeArchived=true');
 
       expect(page.messages()).toEqual(['There are no customers yet.']);
+      expect(page.empty().link('New customer').getAttribute('href')).toBe('/customers/new');
     });
 
-    it('says that there are no active customers when archived ones are hidden', async () => {
+    it('says that there are no active customers and offers the archived ones', async () => {
       page = await CustomersPage.show(customers([]));
 
       expect(page.messages()).toEqual(['There are no active customers.']);
+
+      await page.press(page.empty().button('Show archived'));
+
+      expect(document.activeElement).toBe(page.root.querySelector('h1'));
+      expect(page.messages()).toEqual(['There are no active customers.']);
+
+      await page.answer(customers([mill]));
+
+      expect(router.url).toBe('/customers?includeArchived=true');
+      expect(page.rows()).toHaveLength(1);
     });
 
-    it('says that no customer matches a search', async () => {
+    it('says that no customer matches a search and offers to clear it', async () => {
       page = await CustomersPage.show(customers([]), '/customers?search=zzz');
 
       expect(page.messages()).toEqual(['No customers match this search.']);
+
+      await page.press(page.empty().button('Clear search'));
+
+      expect(document.activeElement).toBe(page.root.querySelector('h1'));
+      expect(page.messages()).toEqual(['No customers match this search.']);
+
+      await page.answer();
+
+      expect(router.url).toBe('/customers');
+      expect(page.input('Search by name').value).toBe('');
+      expect(page.rows()).toHaveLength(2);
     });
 
     it('says that a page after the last one does not exist and offers the first page', async () => {

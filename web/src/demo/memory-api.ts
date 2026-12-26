@@ -33,6 +33,7 @@ const YEAR_MIN = 2000;
 const YEAR_MAX = 2100;
 const WEEKS = 8;
 const NEEDS_ATTENTION_ROWS = 5;
+const NEEDS_ATTENTION_DAYS = 7;
 
 const OPEN_STATUSES = STATUSES.filter(isOpen);
 
@@ -231,7 +232,10 @@ export class MemoryApi {
     checks.done();
 
     const found = this.orders.sort(this.orders.search(query, user), query.sort, query.direction);
-    return paged(found, page, (order) => this.orders.toListItem(order));
+    return {
+      ...paged(found, page, (order) => this.orders.toListItem(order)),
+      today: dayOf(this.now()),
+    };
   }
 
   private createOrder({ body, user }: Request) {
@@ -429,9 +433,13 @@ export class MemoryApi {
         user.role === 'manager'
           ? this.openPerTechnician((id) => count({ status: OPEN_STATUSES, technicianId: id }))
           : null,
+      // The due filter leaves out the orders without a due date, as in the API.
       needsAttention: this.orders
-        .sort(find({ status: OPEN_STATUSES }), 'dueDate', 'asc')
-        .filter((order) => order.dueDate !== null)
+        .sort(
+          find({ status: OPEN_STATUSES, dueTo: addDays(today, NEEDS_ATTENTION_DAYS) }),
+          'dueDate',
+          'asc',
+        )
         .slice(0, NEEDS_ATTENTION_ROWS)
         .map((order) => this.orders.toListItem(order)),
     };

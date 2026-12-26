@@ -113,6 +113,27 @@ public sealed class WorkOrder
                 || order.Status == WaitingForParts)
             && order.DueDate < today;
 
+    /// <summary>Due today or tomorrow, and still open. The list marks these orders before they are overdue.</summary>
+    /// <param name="today">Today in the company time zone.</param>
+    public bool IsDueSoon(DateOnly today) => IsOpen && DueDate >= today && DueDate <= today.AddDays(1);
+
+    /// <summary>
+    /// The same rule as <see cref="IsDueSoon"/>, in a form the database can run, for the rows of the list.
+    /// A test checks that the two agree.
+    /// </summary>
+    /// <param name="today">Today in the company time zone.</param>
+    public static Expression<Func<WorkOrder, bool>> DueSoonOn(DateOnly today)
+    {
+        var tomorrow = today.AddDays(1);
+
+        return order => (order.Status == New
+                || order.Status == Assigned
+                || order.Status == InProgress
+                || order.Status == WaitingForParts)
+            && order.DueDate >= today
+            && order.DueDate <= tomorrow;
+    }
+
     /// <summary>An order completed on its due date was on time. The monthly report counts late orders the same way.</summary>
     /// <param name="completedOn">The day of completion in the company time zone.</param>
     public static bool WasOnTime(DateOnly dueDate, DateOnly completedOn) => completedOn <= dueDate;

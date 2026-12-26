@@ -1,0 +1,56 @@
+<p class="visually-hidden" role="status">Loading...</p>
+
+<div class="blocks" aria-hidden="true">
+  @switch (shape()) {
+    @case ('table') {
+      <div class="surface table">
+        @for (row of six; track row) {
+          <div class="row"><i></i><i></i><i></i><i></i><i></i></div>
+        }
+      </div>
+    }
+    @case ('rows') {
+      <div class="surface table">
+        @for (row of six; track row) {
+          <div class="row two"><i></i><i></i></div>
+        }
+      </div>
+    }
+    @case ('cards') {
+      <div class="cards">
+        @for (card of four; track card) {
+          <div class="surface card"><i></i><i></i><i></i><i></i></div>
+        }
+      </div>
+    }
+    @case ('order') {
+      <div class="surface card head"><i></i><i></i><i></i></div>
+      <div class="columns">
+        <div class="surface card tall"><i></i><i></i><i></i><i></i></div>
+        <div class="side">
+          <div class="surface card"><i></i><i></i><i></i><i></i></div>
+          <div class="surface card"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    }
+    @case ('dashboard') {
+      <div class="tiles">
+        @for (tile of four; track tile) {
+          <div class="surface card tile"><i></i><i></i><i></i></div>
+        }
+      </div>
+      <div class="surface card band"><i></i><i></i></div>
+      <div class="columns even">
+        <div class="surface card chart"><i></i><i></i></div>
+        <div class="surface card chart"><i></i><i></i></div>
+      </div>
+    }
+    @case ('form') {
+      <div class="surface form">
+        @for (field of four; track field) {
+          <i></i>
+        }
+      </div>
+    }
+  }
+</div>

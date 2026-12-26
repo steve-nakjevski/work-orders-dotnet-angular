@@ -15,8 +15,8 @@
           <div>
             <dt>Technician</dt>
             <dd>
-              @if (order.technicianName) {
-                {{ order.technicianName }}
+              @if (order.technicianName; as name) {
+                <app-technician-name [name]="name" />
               } @else {
                 <span class="quiet">Not assigned</span>
               }
@@ -31,16 +31,14 @@
           <div>
             <dt>Due date</dt>
             <dd>
-              {{ order.dueDate | date: 'mediumDate' }}
-              @if (order.isOverdue) {
-                <span class="overdue">Overdue</span>
-              }
+              {{ order.dueDate | shortDate: today() }}
+              <app-due-mark [order]="order" [today]="today()" />
             </dd>
           </div>
         }
         <div>
           <dt>Created</dt>
-          <dd>{{ order.createdAt | date: 'mediumDate' }}</dd>
+          <dd>{{ order.createdAt | shortDate: today() }}</dd>
         </div>
       </dl>
     </li>

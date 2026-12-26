@@ -212,15 +212,17 @@ describe('WorkOrderFilters', () => {
   });
 
   describe('More filters', () => {
-    const more = () => list.root.querySelector('form details') as HTMLDetailsElement;
+    const more = () => list.button('More filters');
+    const dates = () =>
+      list.root.querySelector(`#${more().getAttribute('aria-controls')}`) as HTMLElement;
+    const isOpen = () => more().getAttribute('aria-expanded') === 'true';
 
-    it('holds the six date filters and starts closed', async () => {
+    it('is a button for the six date filters and starts closed', async () => {
       list = await ListPage.show(paged([order()]), '/work-orders?status=new');
 
-      const labels = Array.from(more().querySelectorAll('label')).map((label) =>
+      const labels = Array.from(dates().querySelectorAll('label')).map((label) =>
         label.textContent?.trim(),
       );
-      expect(more().querySelector('summary')?.textContent?.trim()).toBe('More filters');
       expect(labels).toEqual([
         'Created from',
         'Created to',
@@ -229,8 +231,23 @@ describe('WorkOrderFilters', () => {
         'Due from',
         'Due to',
       ]);
-      expect(more().querySelectorAll('input[type="date"]')).toHaveLength(6);
-      expect(more().open).toBe(false);
+      expect(dates().querySelectorAll('input[type="date"]')).toHaveLength(6);
+      expect(isOpen()).toBe(false);
+      expect(dates().hidden).toBe(true);
+    });
+
+    it('shows and hides the dates with a click', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders');
+
+      more().click();
+      await settle();
+      expect(isOpen()).toBe(true);
+      expect(dates().hidden).toBe(false);
+
+      more().click();
+      await settle();
+      expect(isOpen()).toBe(false);
+      expect(dates().hidden).toBe(true);
     });
 
     it.each(['completedTo=2026-04-30', 'dueFrom=2026-05-04', 'dueTo=2026-05-10'])(
@@ -238,9 +255,27 @@ describe('WorkOrderFilters', () => {
       async (date) => {
         list = await ListPage.show(paged([order()]), `/work-orders?${date}`);
 
-        expect(more().open).toBe(true);
+        expect(isOpen()).toBe(true);
+        expect(dates().hidden).toBe(false);
       },
     );
+
+    it('opens when a date comes into the address later', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders');
+
+      await router.navigateByUrl('/work-orders?dueTo=2026-05-10');
+      await list.answer();
+
+      expect(isOpen()).toBe(true);
+    });
+
+    it('stands in one row with "Overdue only" and "Clear filters"', async () => {
+      list = await ListPage.show(paged([order()]), '/work-orders');
+
+      const row = more().parentElement;
+      expect(list.button('Clear filters').parentElement).toBe(row);
+      expect(row?.querySelector('mat-checkbox')?.textContent?.trim()).toBe('Overdue only');
+    });
   });
 
   describe('Clear filters', () => {

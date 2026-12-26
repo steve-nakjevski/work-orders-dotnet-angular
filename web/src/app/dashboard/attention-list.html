@@ -23,7 +23,11 @@
               <td class="customer">{{ row.order.customerName }}</td>
               <td class="status"><app-status-label [status]="row.order.status" /></td>
               <td class="due">
-                <span [class.overdue]="row.order.isOverdue">{{ row.due }}</span>
+                <span
+                  [class.overdue]="row.order.isOverdue"
+                  [class.due-soon]="row.order.isDueSoon"
+                  >{{ row.due }}</span
+                >
               </td>
             </tr>
           }

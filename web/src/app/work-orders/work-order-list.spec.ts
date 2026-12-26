@@ -217,6 +217,7 @@ describe('WorkOrderList', () => {
 
       expect(list.root.querySelector('h1')?.textContent).toBe('Work orders');
       expect(list.messages()).toEqual(['Loading...']);
+      expect(list.root.querySelector('app-loading .table')).not.toBeNull();
 
       await list.answer(paged([order()]));
 
@@ -299,13 +300,35 @@ describe('WorkOrderList', () => {
           'WO-000123',
           'Washing machine does not drain',
           'Bakery Sommer',
-          'Timo Berg',
+          'TBTimo Berg',
           'High',
           'In progress',
-          'Mar 29, 2026',
-          'Mar 10, 2026',
+          'Mar 29',
+          'Mar 10',
         ],
       ]);
+    });
+
+    it('hides the initials of the technician from a screen reader', async () => {
+      list = await ListPage.show();
+
+      const initials = list.root.querySelector('td app-technician-name .initials');
+      expect(initials?.textContent).toBe('TB');
+      expect(initials?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('shows the year of a date that is not in the year of the server', async () => {
+      list = await ListPage.show(
+        paged([order({ dueDate: '2027-01-05', createdAt: '2025-12-30T09:00:00Z' })]),
+      );
+
+      expect(list.rows()[0].slice(6)).toEqual(['Jan 5, 2027', 'Dec 30, 2025']);
+    });
+
+    it('takes the year from the day of the server, not from the clock', async () => {
+      list = await ListPage.show(paged([order()], { today: '2027-01-02' }));
+
+      expect(list.rows()[0].slice(6)).toEqual(['Mar 29, 2026', 'Mar 10, 2026']);
     });
 
     it('links the number to the details of the order', async () => {
@@ -333,8 +356,8 @@ describe('WorkOrderList', () => {
         'Bakery Sommer',
         'High',
         'In progress',
-        'Mar 29, 2026',
-        'Mar 10, 2026',
+        'Mar 29',
+        'Mar 10',
       ]);
     });
 
@@ -347,16 +370,43 @@ describe('WorkOrderList', () => {
       expect(list.rows()[0][6]).toBe('');
     });
 
-    it('takes the overdue label from the server, not from the due date', async () => {
+    it('says in red how many days an order is late', async () => {
       list = await ListPage.show(
         paged([
-          order({ number: 'WO-000002', dueDate: '2999-01-01', isOverdue: true }),
-          order({ number: 'WO-000001', dueDate: '2001-01-01', isOverdue: false }),
+          order({ dueDate: '2026-03-17', isOverdue: true }),
+          order({ id: 'b', dueDate: '2026-03-19', isOverdue: true }),
         ]),
       );
 
-      expect(list.rows()[0][6]).toBe('Jan 1, 2999 Overdue');
-      expect(list.rows()[1][6]).toBe('Jan 1, 2001');
+      expect(list.rows()[0][6]).toBe('Mar 17 3 days late');
+      expect(list.rows()[1][6]).toBe('Mar 19 1 day late');
+      expect(list.root.querySelectorAll('td .overdue')).toHaveLength(2);
+    });
+
+    it('says in amber that an order is due today or tomorrow', async () => {
+      list = await ListPage.show(
+        paged([
+          order({ dueDate: '2026-03-20', isDueSoon: true }),
+          order({ id: 'b', dueDate: '2026-03-21', isDueSoon: true }),
+        ]),
+      );
+
+      expect(list.rows()[0][6]).toBe('Mar 20 Due today');
+      expect(list.rows()[1][6]).toBe('Mar 21 Due tomorrow');
+      expect(list.root.querySelectorAll('td .due-soon')).toHaveLength(2);
+      expect(list.root.querySelector('td .overdue')).toBeNull();
+    });
+
+    it('takes late and due soon from the server, not from the due date', async () => {
+      list = await ListPage.show(
+        paged([
+          order({ status: 'completed', dueDate: '2026-03-17' }),
+          order({ id: 'b', status: 'completed', dueDate: '2026-03-20' }),
+          order({ id: 'c', dueDate: '2026-03-25' }),
+        ]),
+      );
+
+      expect(list.rows().map((row) => row[6])).toEqual(['Mar 17', 'Mar 20', 'Mar 25']);
     });
 
     it('shows the status as a label with text', async () => {
@@ -369,17 +419,55 @@ describe('WorkOrderList', () => {
   });
 
   describe('without rows', () => {
-    it('says that there are no orders yet when no filter is set', async () => {
+    it('says that there are no orders yet and offers a new one to a manager', async () => {
       list = await ListPage.show(paged([]));
 
       expect(list.messages()).toEqual(['There are no work orders yet.']);
+      expect(list.empty().link('New order').getAttribute('href')).toBe('/work-orders/new');
       expect(list.root.querySelector('table')).toBeNull();
     });
 
-    it('says that no order matches when a filter is set', async () => {
-      list = await ListPage.show(paged([]), '/work-orders?status=closed');
+    it('tells a technician that no order is assigned, without a button', async () => {
+      list = await ListPage.show(paged([]), '/work-orders', technician);
 
-      expect(list.messages()).toEqual(['No work orders match these filters.']);
+      expect(list.messages()).toEqual(['No work orders are assigned to you yet.']);
+      expect(list.empty().root.querySelector('a, button')).toBeNull();
+    });
+
+    describe('when a filter is set', () => {
+      beforeEach(async () => {
+        list = await ListPage.show(paged([]), '/work-orders?status=closed&sort=dueDate');
+      });
+
+      it('says that no order matches and offers to clear the filters', async () => {
+        expect(list.messages()).toEqual(['No work orders match these filters.']);
+
+        list.empty().button('Clear filters').click();
+        await list.answer();
+
+        expect(router.url).toBe('/work-orders?sort=dueDate');
+        expect(list.rows()).toHaveLength(1);
+      });
+
+      it('moves the focus to the heading at the click, because the button goes away', async () => {
+        const button = list.empty().button('Clear filters');
+        button.focus();
+        button.click();
+
+        expect(document.activeElement).toBe(list.root.querySelector('h1'));
+        await list.answer();
+      });
+
+      it('keeps its sentence until the next answer is there', async () => {
+        list.empty().button('Clear filters').click();
+        await settle();
+
+        expect(list.messages()).toEqual(['No work orders match these filters.']);
+
+        await list.answer(paged([]));
+
+        expect(list.messages()).toEqual(['There are no work orders yet.']);
+      });
     });
   });
 

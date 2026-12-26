@@ -4,6 +4,11 @@
   <ol>
     @for (entry of entries(); track entry.id) {
       <li>
+        <span class="mark" aria-hidden="true">
+          @if (icons[entry.action]; as icon) {
+            <app-icon [name]="icon" />
+          }
+        </span>
         <p class="quiet">
           {{ entry.changedAt | date: 'MMM d, y, HH:mm' }}, {{ entry.changedByName }}
         </p>

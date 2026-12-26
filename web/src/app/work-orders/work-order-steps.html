@@ -1,0 +1,52 @@
+@if (status() === 'cancelled') {
+  <div class="cancelled">
+    <p class="when">
+      <app-icon name="block" />Cancelled
+      @if (cancellation(); as entry) {
+        on {{ entry.changedAt | date: 'mediumDate' }}
+      }
+    </p>
+    @if (cancellation()?.comment; as comment) {
+      <p class="comment">{{ comment }}</p>
+    }
+  </div>
+} @else {
+  <ol aria-label="Progress">
+    @for (step of steps(); track step.name) {
+      <li
+        [class]="step.state"
+        [class.waiting]="step.waiting"
+        [attr.aria-current]="step.state === 'current' ? 'step' : null"
+      >
+        <span class="marker" aria-hidden="true">
+          @if (step.waiting) {
+            <app-icon name="hourglass_empty" />
+          } @else if (step.state === 'done') {
+            <app-icon name="check" />
+          } @else {
+            {{ $index + 1 }}
+          }
+        </span>
+        <span class="name">{{ step.name }}</span>
+        @if (step.state === 'done') {
+          <span class="visually-hidden">, done</span>
+        }
+        @if (step.waiting) {
+          <span class="note">Waiting for parts</span>
+        } @else if (step.date) {
+          <span class="date">{{ step.date | date: 'mediumDate' }}</span>
+        }
+      </li>
+    }
+  </ol>
+
+  <div class="short" [class.waiting]="waiting()">
+    <p>
+      Step {{ position() }} of {{ steps().length }}:
+      <strong>{{ current() }}</strong>
+    </p>
+    <div class="bar" aria-hidden="true">
+      <i [style.width.%]="(position() / steps().length) * 100"></i>
+    </div>
+  </div>
+}

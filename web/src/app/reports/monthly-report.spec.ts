@@ -40,6 +40,17 @@ const timo: MonthlyReportRow = {
   partsTotal: 0,
 };
 
+/** Half of Nora's orders and labour, and a quarter of her parts. */
+const ilse: MonthlyReportRow = {
+  technicianId: '7e1a9b3c-5d6f-4a8b-9c0d-1e2f3a4b5c6d',
+  technicianName: 'Ilse Brandt',
+  completed: 6,
+  averageHours: 12.5,
+  late: 0,
+  labourTotal: 655.25,
+  partsTotal: 95,
+};
+
 const march: Report = { year: 2026, month: 3, rows: [nora, timo] };
 
 describe('MonthlyReport', () => {
@@ -86,6 +97,12 @@ describe('MonthlyReport', () => {
 
   const tableRows = () => Array.from(page.root.querySelectorAll('tbody tr')).map(cells);
 
+  /** The width of the bar in a cell: null without a bar, undefined without room for one. */
+  const bar = (cell: Element) => {
+    const track = cell.querySelector('app-share-bar');
+    return track ? (track.querySelector<HTMLElement>('span')?.style.width ?? null) : undefined;
+  };
+
   describe('on a wide screen', () => {
     beforeEach(() => setUp());
 
@@ -96,6 +113,7 @@ describe('MonthlyReport', () => {
       expect(page.root.querySelector('h1')?.textContent).toBe('Monthly report');
       expect(page.root.querySelector('h2')?.textContent?.trim()).toBe('March 2026');
       expect(page.text).toContain('Loading...');
+      expect(page.root.querySelector('app-loading .table')).not.toBeNull();
 
       request.flush(march);
       await harness.fixture.whenStable();
@@ -152,6 +170,27 @@ describe('MonthlyReport', () => {
       expect(page.root.querySelector('.cards')).toBeNull();
     });
 
+    it('draws a bar under Completed, Labour and Parts, measured by the highest of the column', async () => {
+      await show({ ...march, rows: [nora, ilse, timo] });
+
+      const bars = Array.from(page.root.querySelectorAll('tbody tr')).map((row) =>
+        Array.from(row.querySelectorAll('th, td')).map(bar),
+      );
+      expect(bars).toEqual([
+        [undefined, '100%', undefined, undefined, '100%', '100%'],
+        [undefined, '50%', undefined, undefined, '50%', '25%'],
+        [undefined, null, undefined, undefined, null, null],
+      ]);
+    });
+
+    it('keeps the bars away from a screen reader, which has the numbers', async () => {
+      await show();
+
+      const bars = Array.from(page.root.querySelectorAll('app-share-bar'));
+      expect(bars).toHaveLength(6);
+      expect(bars.every((each) => each.getAttribute('aria-hidden') === 'true')).toBe(true);
+    });
+
     it('keeps one decimal in a whole average', async () => {
       await show({ ...march, rows: [{ ...nora, averageHours: 15 }] });
 
@@ -186,6 +225,15 @@ describe('MonthlyReport', () => {
     });
 
     describe('the month buttons', () => {
+      it('stand left and right of the month', async () => {
+        await show();
+
+        const parts = Array.from(page.root.querySelector('.month')?.children ?? []).map((part) =>
+          part.textContent?.trim(),
+        );
+        expect(parts).toEqual(['Previous month', 'March 2026', 'Next month']);
+      });
+
       it('go to the month before', async () => {
         await show();
 
@@ -342,6 +390,19 @@ describe('MonthlyReport', () => {
 
       expect(page.text).toContain('No orders were completed in this month.');
       expect(page.root.querySelectorAll('.cards li')).toHaveLength(1);
+    });
+
+    it('draws the same bars in the cards', async () => {
+      await show({ ...march, rows: [nora, ilse, timo] });
+
+      const bars = Array.from(page.root.querySelectorAll('.cards li')).map((card) =>
+        Array.from(card.querySelectorAll('dd')).map(bar),
+      );
+      expect(bars).toEqual([
+        ['100%', undefined, undefined, '100%', '100%'],
+        ['50%', undefined, undefined, '50%', '25%'],
+        [null, undefined, undefined, null, null],
+      ]);
     });
   });
 });

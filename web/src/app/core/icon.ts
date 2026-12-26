@@ -5,6 +5,7 @@ export type IconName =
   | 'arrow_back'
   | 'assignment'
   | 'bar_chart'
+  | 'block'
   | 'check'
   | 'chevron_left'
   | 'chevron_right'
@@ -12,8 +13,17 @@ export type IconName =
   | 'dashboard'
   | 'download'
   | 'group'
+  | 'hourglass_empty'
+  | 'lock'
   | 'logout'
-  | 'menu';
+  | 'menu'
+  | 'person_add'
+  | 'person_remove'
+  | 'play_arrow'
+  | 'replay'
+  | 'resume'
+  | 'search_off'
+  | 'swap_horiz';
 
 /**
  * A small picture next to a text, in the color of that text. The text says what the control

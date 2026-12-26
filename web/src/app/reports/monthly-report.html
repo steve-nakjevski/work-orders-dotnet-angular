@@ -1,15 +1,15 @@
 <h1>Monthly report</h1>
 
 <div class="month">
-  <button matButton="outlined" type="button" [disabled]="!previous()" (click)="go(previous())">
-    <app-icon name="chevron_left" />Previous month
-  </button>
-  <button matButton="outlined" type="button" [disabled]="!next()" (click)="go(next())">
-    Next month<app-icon class="after" name="chevron_right" />
+  <button matIconButton type="button" [disabled]="!previous()" (click)="go(previous())">
+    <app-icon name="chevron_left" /><span class="visually-hidden">Previous month</span>
   </button>
   @if (firstDay(); as day) {
     <h2 aria-live="polite">{{ day | date: 'MMMM y' }}</h2>
   }
+  <button matIconButton type="button" class="next" [disabled]="!next()" (click)="go(next())">
+    <app-icon name="chevron_right" /><span class="visually-hidden">Next month</span>
+  </button>
 </div>
 
 @if (report.status() === 'error') {
@@ -19,6 +19,7 @@
   </div>
 } @else if (report.hasValue()) {
   @let rows = report.value().rows;
+  @let top = highest();
 
   @if (nothingCompleted()) {
     <p class="message" role="status">No orders were completed in this month.</p>
@@ -33,7 +34,10 @@
             <dl>
               <div>
                 <dt>Completed</dt>
-                <dd>{{ row.completed }}</dd>
+                <dd>
+                  {{ row.completed }}
+                  <app-share-bar [value]="row.completed" [highest]="top.completed" />
+                </dd>
               </div>
               <div>
                 <dt>Average hours</dt>
@@ -51,11 +55,17 @@
               </div>
               <div>
                 <dt>Labour</dt>
-                <dd>{{ row.labourTotal | currency: 'EUR' }}</dd>
+                <dd>
+                  {{ row.labourTotal | currency: 'EUR' }}
+                  <app-share-bar [value]="row.labourTotal" [highest]="top.labourTotal" />
+                </dd>
               </div>
               <div>
                 <dt>Parts</dt>
-                <dd>{{ row.partsTotal | currency: 'EUR' }}</dd>
+                <dd>
+                  {{ row.partsTotal | currency: 'EUR' }}
+                  <app-share-bar [value]="row.partsTotal" [highest]="top.partsTotal" />
+                </dd>
               </div>
             </dl>
           </li>
@@ -78,7 +88,10 @@
             @for (row of rows; track row.technicianId) {
               <tr>
                 <th scope="row">{{ row.technicianName }}</th>
-                <td class="number">{{ row.completed }}</td>
+                <td class="number">
+                  {{ row.completed }}
+                  <app-share-bar [value]="row.completed" [highest]="top.completed" />
+                </td>
                 <td class="number">
                   @if (row.averageHours !== null) {
                     {{ row.averageHours | number: '1.1-1' }}
@@ -87,8 +100,14 @@
                   }
                 </td>
                 <td class="number">{{ row.late }}</td>
-                <td class="number">{{ row.labourTotal | currency: 'EUR' }}</td>
-                <td class="number">{{ row.partsTotal | currency: 'EUR' }}</td>
+                <td class="number">
+                  {{ row.labourTotal | currency: 'EUR' }}
+                  <app-share-bar [value]="row.labourTotal" [highest]="top.labourTotal" />
+                </td>
+                <td class="number">
+                  {{ row.partsTotal | currency: 'EUR' }}
+                  <app-share-bar [value]="row.partsTotal" [highest]="top.partsTotal" />
+                </td>
               </tr>
             }
           </tbody>
@@ -101,5 +120,5 @@
     </p>
   }
 } @else {
-  <p class="message" role="status">Loading...</p>
+  <app-loading [shape]="narrow() ? 'cards' : 'table'" />
 }

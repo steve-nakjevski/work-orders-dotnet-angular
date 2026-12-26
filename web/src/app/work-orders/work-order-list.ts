@@ -1,6 +1,14 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,22 +23,33 @@ import {
   Direction,
   fromParams,
   ListFilters,
+  noFilters,
   SortField,
   toParams,
 } from './list-filters';
+import { Empty } from '../core/empty';
 import { Icon } from '../core/icon';
-import { Paged } from '../core/paged.model';
+import { Loading } from '../core/loading';
 import { PAGE_SIZES } from '../core/paging';
 import { Session } from '../core/session';
+import { ShortDate } from '../core/short-date';
 import { ListAddress } from '../core/list-address';
+import { DueMark } from './due-mark';
 import { StatusLabel } from './status-label';
+import { TechnicianName } from './technician-name';
 import { WorkOrderCards } from './work-order-cards';
 import { WorkOrderFilters } from './work-order-filters';
-import { priorityNames, WorkOrderListItem } from './work-order.model';
+import { priorityNames, WorkOrderListResult } from './work-order.model';
 import { WorkOrdersApi } from './work-orders.api';
 
 /** Under this width the eight columns of the table get too narrow to read next to the sidebar. */
 const NARROW = '(max-width: 1279px)';
+
+/**
+ * An answer, and whether it was asked for with a filter. The address changes before the next
+ * answer is there, so the answer on the screen can't take this from the address.
+ */
+type Answer = WorkOrderListResult & { filtered: boolean };
 
 interface SortChoice {
   sort: SortField;
@@ -57,16 +76,20 @@ const SORT_CHOICES: SortChoice[] = [
 @Component({
   selector: 'app-work-order-list',
   imports: [
-    DatePipe,
+    DueMark,
+    Empty,
     ExportButton,
     Icon,
+    Loading,
     MatButtonModule,
     MatFormFieldModule,
     MatPaginatorModule,
     MatSelectModule,
     MatSortModule,
     RouterLink,
+    ShortDate,
     StatusLabel,
+    TechnicianName,
     WorkOrderCards,
     WorkOrderFilters,
   ],
@@ -91,6 +114,8 @@ export class WorkOrderList {
   protected readonly isManager = computed(() => this.session.user()?.role === 'manager');
   protected readonly activeFilters = computed(() => countActive(this.filters()));
 
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+
   /** A narrow screen gets cards in place of the table. */
   protected readonly narrow = toSignal(
     inject(BreakpointObserver)
@@ -114,14 +139,14 @@ export class WorkOrderList {
   /** Loads again when the filters change, and drops a request that is still under way. */
   protected readonly orders = rxResource({
     params: () => this.filters(),
-    stream: ({ params }) => this.api.list(params),
+    stream: ({ params }) =>
+      this.api
+        .list(params)
+        .pipe(map((result): Answer => ({ ...result, filtered: countActive(params) > 0 }))),
   });
 
   /** The last answer stays on the screen while the next one loads, so the table doesn't blink. */
-  protected readonly shown = linkedSignal<
-    Paged<WorkOrderListItem> | undefined,
-    Paged<WorkOrderListItem> | undefined
-  >({
+  protected readonly shown = linkedSignal<Answer | undefined, Answer | undefined>({
     source: () => (this.orders.hasValue() ? this.orders.value() : undefined),
     computation: (loaded, previous) => loaded ?? previous?.value,
   });
@@ -156,6 +181,15 @@ export class WorkOrderList {
     void this.router.navigate([], { queryParams: toParams(next), replaceUrl: moreTyping });
   }
 
+  /**
+   * The button of the empty list. It goes away with the answer, so the focus moves to the
+   * heading now and is not lost then.
+   */
+  protected clearFilters(): void {
+    this.heading().nativeElement.focus();
+    this.apply(noFilters);
+  }
+
   /** The names of the sorted columns are the names the API sorts by. */
   protected sortBy(sort: Sort): void {
     this.apply({ sort: sort.active as SortField, direction: sort.direction as Direction });
@@ -170,7 +204,7 @@ export class WorkOrderList {
     this.apply(sizeChanged ? { pageSize: event.pageSize } : { page: event.pageIndex + 1 });
   }
 
-  protected lastPage(result: Paged<WorkOrderListItem>): number {
+  protected lastPage(result: WorkOrderListResult): number {
     return Math.ceil(result.total / result.pageSize);
   }
 }

@@ -245,6 +245,7 @@ describe('CustomerForm', () => {
       page = await FormPage.open();
       await page.rest();
       expect(page.root.querySelector('[role="status"]')?.textContent).toBe('Loading...');
+      expect(page.root.querySelector('app-loading .form')).not.toBeNull();
 
       (await nextRequestTo(HOTEL_URL)).flush(hotel);
       await page.rest();

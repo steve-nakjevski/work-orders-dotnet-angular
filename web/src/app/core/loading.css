@@ -1,0 +1,153 @@
+:host {
+  display: block;
+}
+
+/* The blocks keep their room from the start and show after 200 ms. They don't move. */
+.blocks {
+  display: grid;
+  gap: var(--space-4);
+  visibility: hidden;
+  animation: show 0s 200ms forwards;
+}
+
+@keyframes show {
+  to {
+    visibility: visible;
+  }
+}
+
+i {
+  display: block;
+  height: 12px;
+  border-radius: var(--radius-label);
+  background: var(--color-placeholder);
+}
+
+@media (forced-colors: active) {
+  i {
+    border: 1px solid GrayText;
+  }
+}
+
+/* The rows of a table: a short number, a long title, and three more columns. */
+.table {
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 72px 3fr 2fr 1fr 1fr;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+/* The rows of the customers: a name with a line of contact data below it. */
+.row.two {
+  grid-template-columns: none;
+  gap: var(--space-2);
+}
+
+.row.two i:first-child {
+  width: min(180px, 60%);
+}
+
+.row.two i:last-child {
+  width: min(360px, 90%);
+}
+
+.cards,
+.tiles,
+.columns {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cards {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.card i:first-child {
+  width: 40%;
+}
+
+.card i:nth-child(3) {
+  width: 70%;
+}
+
+.head i:first-child {
+  width: min(320px, 70%);
+  height: 20px;
+}
+
+.head i:nth-child(2) {
+  width: 96px;
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.tall {
+  min-height: 240px;
+}
+
+.tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.tile i:nth-child(2) {
+  width: 56px;
+  height: 28px;
+}
+
+.band i:last-child {
+  height: 24px;
+}
+
+.chart i:last-child {
+  height: 140px;
+}
+
+.columns {
+  gap: var(--space-4);
+}
+
+@media (min-width: 960px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .columns.even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .columns:not(.even) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--width-form);
+}
+
+.form i {
+  height: 48px;
+  border-radius: var(--radius-control);
+}
