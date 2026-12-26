@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import {
   FormControl,
   FormGroup,
@@ -10,7 +10,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Outcome, problemOf } from '../core/outcome';
+import { problemOf } from '../core/outcome';
 import { ChangeProblem } from './change-problem';
 import { OrderChanges } from './order-changes';
 import { WorkOrder } from './work-order.model';
@@ -42,7 +42,7 @@ export class WorkOrderNotes {
   protected readonly form = new FormGroup({
     text: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
-  protected readonly problem = signal<Outcome | null>(null);
+  protected readonly problem = this.changes.problem();
 
   protected error(): string | null {
     const control = this.form.controls.text;

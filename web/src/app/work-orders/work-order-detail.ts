@@ -1,12 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, Injector, signal, Type } from '@angular/core';
+import { Component, computed, DestroyRef, inject, Injector, Type } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonAppearance, MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Icon } from '../core/icon';
-import { Outcome, problemOf } from '../core/outcome';
+import { problemOf } from '../core/outcome';
 import { AssignDialog, AssignDialogData } from './assign-dialog';
 import { ChangeProblem } from './change-problem';
 import { CommentDialog, CommentDialogData } from './comment-dialog';
@@ -94,7 +94,7 @@ export class WorkOrderDetail {
 
   protected readonly priorityNames = priorityNames;
   /** Why the last action from the row of buttons did not go through. */
-  protected readonly problem = signal<Outcome | null>(null);
+  protected readonly problem = this.changes.problem();
 
   protected readonly heading = computed(() => {
     if (this.changes.state() === 'gone') {
@@ -121,18 +121,13 @@ export class WorkOrderDetail {
     // The page stays when the address goes from one order to another, so it follows the id.
     inject(ActivatedRoute)
       .paramMap.pipe(takeUntilDestroyed())
-      .subscribe((params) => {
-        this.problem.set(null);
-        void this.changes.load(params.get('id') ?? '');
-      });
+      .subscribe((params) => void this.changes.load(params.get('id') ?? ''));
 
     // A dialog is not part of the page. It would stay open on top of the login page.
     inject(DestroyRef).onDestroy(() => this.dialog.closeAll());
   }
 
   protected run(button: ActionButton): void {
-    this.problem.set(null);
-
     switch (button.action) {
       case 'assign':
       case 'reassign':

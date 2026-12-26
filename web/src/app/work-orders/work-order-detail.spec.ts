@@ -40,6 +40,15 @@ describe('WorkOrderDetail', () => {
 
   const openRequests = () => http.match(() => true).filter((request) => !request.cancelled);
 
+  /** Fills the dialog for a labour line and sends it. The answer is left to the test. */
+  const sendLabourLine = async () => {
+    await page.click('Add labour');
+    await page.dialog.type('Description', 'Replace the hose');
+    await page.dialog.type('Quantity', '0.5');
+    await page.dialog.type('Unit price', '60');
+    page.dialog.button('Add').click();
+  };
+
   describe('loading', () => {
     it('says that it loads until the order is there', async () => {
       page = await DetailPage.open();
@@ -355,6 +364,77 @@ describe('WorkOrderDetail', () => {
     });
   });
 
+  describe('the message near the buttons', () => {
+    const NO_LABOUR = 'The order needs at least one labour line.';
+    const order = () =>
+      detail({ allowedActions: allowed('complete', 'reassign', 'editLines', 'addNote') });
+    const message = () =>
+      Array.from(page.root.querySelectorAll('header [role="alert"]')).map((alert) =>
+        alert.textContent?.trim(),
+      );
+
+    const sendNora = async () => {
+      page.button('Reassign').click();
+      (await nextRequestTo(TECHNICIANS_URL)).flush(staff);
+      await page.harness.fixture.whenStable();
+      const select = await page.loader.getHarness(MatSelectHarness);
+      await select.clickOptions({ text: 'Nora Falk' });
+      page.dialog.button('Reassign').click();
+    };
+
+    beforeEach(async () => {
+      page = await DetailPage.show(order());
+      page.button('Complete').click();
+      await page.refuse(STATUS_URL, 409, {
+        code: 'work_order.labour_required',
+        detail: NO_LABOUR,
+      });
+      expect(message()).toEqual([NO_LABOUR]);
+    });
+
+    it('goes away after a line was added', async () => {
+      await sendLabourLine();
+      await page.answer(LINES_URL, order());
+
+      expect(message()).toEqual([]);
+    });
+
+    it('goes away after a note was added', async () => {
+      const notes = page.section('Notes');
+      await notes.type('New note', 'Called the customer.');
+      notes.button('Add note').click();
+      await page.answer(NOTES_URL, order());
+
+      expect(message()).toEqual([]);
+    });
+
+    it('goes away after the order was assigned', async () => {
+      await sendNora();
+      await page.answer(ASSIGNEE_URL, order());
+
+      expect(message()).toEqual([]);
+    });
+
+    it('goes away after a status change', async () => {
+      page.button('Complete').click();
+      await page.answer(STATUS_URL, detail({ status: 'completed' }));
+
+      expect(message()).toEqual([]);
+    });
+
+    it('stays when a later change did not work', async () => {
+      await sendNora();
+      await page.refuse(ASSIGNEE_URL, 409, {
+        code: 'work_order.technician_not_available',
+        detail: 'The order can be assigned only to an active technician.',
+      });
+      await page.dialog.click('Back');
+
+      expect(page.dialog.isOpen).toBe(false);
+      expect(message()).toEqual([NO_LABOUR]);
+    });
+  });
+
   describe('an action with a required comment', () => {
     const waiting = () =>
       detail({ allowedActions: [{ action: 'waitForParts', commentRequired: true }] });
@@ -606,6 +686,23 @@ describe('WorkOrderDetail', () => {
       notes.button('Reload').click();
       await page.answer(ORDER_URL, detail({ allowedActions: allowed('addNote') }));
       expect(notes.alerts()).toEqual([]);
+    });
+
+    it('drops its message after a later change of the order that worked, and keeps the text', async () => {
+      const order = () => detail({ allowedActions: allowed('addNote', 'editLines') });
+      page = await DetailPage.show(order());
+      const notes = page.section('Notes');
+      await notes.type('New note', 'Called the customer.');
+      notes.button('Add note').click();
+      (await nextRequestTo(NOTES_URL)).error(new ProgressEvent('error'));
+      await page.rest();
+      expect(notes.alerts()).toEqual(['No answer from the server. Reload to see if it was saved.']);
+
+      await sendLabourLine();
+      await page.answer(LINES_URL, order());
+
+      expect(notes.alerts()).toEqual([]);
+      expect(notes.input('New note').value).toBe('Called the customer.');
     });
 
     it('shows a message of the server next to the field', async () => {

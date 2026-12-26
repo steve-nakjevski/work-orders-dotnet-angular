@@ -23,7 +23,7 @@
           <mat-error>{{ error }}</mat-error>
         }
       </mat-form-field>
-      <app-change-problem [outcome]="problem()" (reloaded)="problem.set(null)" />
+      <app-change-problem [outcome]="problem()" />
       <button matButton="outlined" type="submit" [disabled]="changes.sending()">Add note</button>
     </form>
   }
