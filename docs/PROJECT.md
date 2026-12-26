@@ -145,15 +145,20 @@ The limits are constants in Domain. Request validation uses them. The database r
 The app is called "Repair Shop" in the sidebar, on the login page and in the page titles. The menu item and the list page are called "Work orders".
 
 **Look and layout.**
-- A dark sidebar on the left has the logo, the menu, the user's name and role, and Log out. The page is next to it. When the window is low, the sidebar scrolls by itself, so Log out can always be reached.
-- On a phone the sidebar is a bar at the top with the logo and a "Menu" button. The bar stays at the top while the page scrolls, and a field or link that gets the focus is never hidden under it. The button opens the menu with the name and Log out. Choosing a page, Escape, the button or a tap outside the menu closes it. It also closes when the keyboard focus leaves it.
+- A dark sidebar on the left has the logo, the menu, the user's name and role, the choice of the theme and Log out. The page is next to it. When the window is low, the sidebar scrolls by itself, so Log out can always be reached.
+- On a phone the sidebar is a bar at the top with the logo and a "Menu" button. The bar stays at the top while the page scrolls, and a field or link that gets the focus is never hidden under it. The button opens the menu with the name, the theme and Log out. Choosing a page, Escape, the button or a tap outside the menu closes it. It also closes when the keyboard focus leaves it.
 - The logo is a wrench in a teal square, next to the name "Repair Shop". It is in the sidebar and on the login page, and it is the icon of the browser tab.
 - The login page has two halves from 960 px: a dark panel with the logo and one sentence about the app, and the form. On a phone it shows only the logo and the form. The start page and the "can't reach the server" page use the same frame.
 - Dashboard, lists and the monthly report use up to 1600 px, order pages up to 1280 px. Forms stay narrow.
 - Colors, spacing and corner sizes are CSS variables in one file, `web/src/styles/_tokens.scss`. Pages and components use the variables and have no color values of their own.
 - Teal is the main color. Amber means waiting for parts, and an open order that is due today or tomorrow. Red means overdue or an error. Neither is used for anything else.
 - The status label "Completed" has a check icon, so it differs from "In progress" by more than its color.
-- Dark mode is planned for phase 9c-2. It changes only the values in that file.
+- The app has a light and a dark theme. Above Log out are three choices: System, Light and Dark. System is the default and follows the device, also when the device changes while the app is open. The login page follows the choice too.
+- The browser keeps the choice in `localStorage` under `theme`. Nothing else is stored there. When the storage is blocked or holds another value, the app works and follows the system.
+- A small script file in the head of the page sets the saved theme before the first paint, so a dark page doesn't start white. It is a file of the app, because the Content-Security-Policy allows no inline scripts.
+- Each color in `_tokens.scss` has its light and its dark value next to each other, in the CSS function `light-dark()`. Angular Material, date fields, selects, dialogs and scrollbars follow.
+- Dark is a dark blue-green, not black. Cards are a bit lighter than the page. The sidebar keeps its colors from the light theme. It is a bit lighter than the dark page and has a line at its edge. Teal is lighter, with dark text on filled buttons. Amber and red keep their meaning. Status labels and charts keep their color family.
+- Text has a contrast of at least 4.5 in both themes. Field outlines, focus rings and chart parts have at least 3.
 - A page that loads shows grey blocks in the shape of the page, but only when loading takes longer than 200 ms. A fast answer shows no blocks. A screen reader gets "Loading..." at once. The blocks don't move.
 - An empty page has an icon, one sentence and, where it helps, one button, like "Clear filters" or "New order". When the button goes away with the click, the focus is on the heading of the page.
 
@@ -214,7 +219,8 @@ The app is called "Repair Shop" in the sidebar, on the login page and in the pag
 - A cancelled order shows no steps. It shows one line with the date and the comment, like "Cancelled on Dec 21, 2026".
 - Below 600 px the steps are one line, like "Step 3 of 5: In progress", with a thin bar. While the order waits for parts, the line says so and the bar is amber.
 - From 1280 px the page has two columns: labour, parts and notes on the left, order data, customer and history on the right. The columns don't share a height, so a long history leaves no gap on the left, and many lines leave none on the right. Below 1280 px it is one column, with order and customer first.
-- The history has a small icon per action. The entries keep their order, oldest first.
+- The history has a small icon per action. The entries keep their order, oldest first. An entry shows the new status as a label only when its text doesn't name it already. "Cancelled" has no label, "Started" has "In progress".
+- A long email breaks after the @ or at a dot, not inside a word. The customer list does the same.
 - All amounts are shown in EUR.
 - The list shows dates. Notes and history show the date and the time.
 - After every change the page shows the order from the answer, with its new version and buttons.
@@ -270,7 +276,7 @@ Report rules: an order counts in the month of its completed date in the company 
 - Without `year` and `month` the answer is the current month of the company. The answer always names its year and month.
 - `year` is 2000 to 2100 and `month` is 1 to 12. A value outside, or one of the two without the other, returns 400.
 - A month in the future is allowed and shows zeros.
-- In the web app the month lives in the address. One control changes it: an arrow, the name of the month, an arrow. A wrong month in the address counts as no month.
+- In the web app the month lives in the address. One control changes it: an arrow, the name of the month, an arrow. A wrong month in the address counts as no month. While the report loads, the control shows the month of the address. Without one its place stays empty at the same size, so nothing jumps.
 - Completed, labour and parts have a thin bar under the number, so the technicians are easy to compare. The highest value of a column fills the bar. The numbers stay as text.
 - A month without completed orders says so above the table. The table stays, with the zeros.
 - On a phone the table becomes one card per technician.
@@ -444,15 +450,15 @@ The browser demo is the Angular app with sample data in the browser. It has no b
 | Domain unit tests | Every allowed status change, every rejected one, and all rules in section 3 |
 | API integration tests | Main path, permissions, validation, stale version, filters and paging for each endpoint |
 | Report tests | Month borders in the company time zone, reopened orders, several lines per order, technicians with no orders |
-| Angular unit tests | Filters to URL and back, form validation, error states |
-| Playwright | Against the real app with the real API and database. Manager creates and assigns an order. Technician starts and completes it. Manager closes it. Technician can't open another technician's order. The Excel file downloads. A page opens from its address. Two numbers of the dashboard open a list with that many orders, as manager and as technician. Every other test makes its own order, and any error in the browser console fails it. |
+| Angular unit tests | Filters to URL and back, form validation, error states. The theme: the default, a saved choice, a wrong value in the storage and a blocked storage. |
+| Playwright | Against the real app with the real API and database. Manager creates and assigns an order. Technician starts and completes it. Manager closes it. Technician can't open another technician's order. The Excel file downloads. A page opens from its address. Two numbers of the dashboard open a list with that many orders, as manager and as technician. A page with a saved dark theme is dark before Angular starts. The app follows the system until a theme is chosen. Every other test makes its own order, and any error in the browser console fails it. |
 | Browser demo smoke test | The demo build runs from a subfolder. The manager sees the list and assigns an order, and the technician sees it. The numbers of the dashboard open lists with the same total. The bar of a phone stays at the top. The banner has its one link. The normal build has none of the demo code. |
 
 There is no coverage target. Every rule in this document has a test.
 
 ## 11. Phases
 
-Phases 0 to 9c-1 are done. 9c-2 is planned. Each one left `main` working. The larger ones have two pull requests.
+All phases are done. Each one left `main` working. The larger ones have two pull requests.
 
 | Phase | Result |
 |---|---|
@@ -468,7 +474,7 @@ Phases 0 to 9c-1 are done. 9c-2 is planned. Each one left `main` working. The la
 | 9a. New look | Design tokens, the font Inter, icons, logo, sidebar with a phone menu, login page, and the shared parts: buttons, cards, status labels, tables, form fields and dialogs |
 | 9b. Dashboard | Number cards, charts and a "Needs attention" list, a due date filter for the list, and a phone bar that stays at the top |
 | 9c-1. Other pages | Progress steps and two columns on the order page, icons in the history, initials and clearer due dates in the list, one control for the month and bars in the monthly report, loading placeholders and empty pages |
-| 9c-2. Dark mode (planned) | Dark mode and a new README screenshot |
+| 9c-2. Dark mode | A light and a dark theme with the choice in the sidebar, three small fixes, and a new README screenshot in both themes |
 
 ### Done means
 
@@ -478,7 +484,7 @@ Phases 0 to 9c-1 are done. 9c-2 is planned. Each one left `main` working. The la
 
 ## 12. README
 
-1. One sentence about the app, then the link to the browser demo and one good screenshot.
+1. One sentence about the app, then the link to the browser demo and one good screenshot, in light and dark.
 2. "This is a sample project with invented data, not client work."
 3. What it does, in five or six bullets.
 4. How to run it, with the demo logins.
