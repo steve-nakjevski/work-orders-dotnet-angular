@@ -14,8 +14,8 @@
         </p>
         <p>
           {{ describe(entry) }}
-          @if (entry.toStatus && entry.toStatus !== entry.fromStatus) {
-            <app-status-label [status]="entry.toStatus" />
+          @if (newStatus(entry); as status) {
+            <app-status-label [status]="status" />
           }
         </p>
         @if (entry.comment) {

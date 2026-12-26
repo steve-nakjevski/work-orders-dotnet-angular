@@ -118,6 +118,16 @@ describe('Shell', () => {
     expect(links()).toEqual(['Dashboard', 'Work orders']);
   });
 
+  it('has the choice of the theme above Log out, inside the menu of a phone', () => {
+    const menu = page.root.querySelector('#menu')!;
+    const theme = menu.querySelector('fieldset')!;
+
+    expect(theme.querySelector('legend')?.textContent?.trim()).toBe('Theme');
+    expect(
+      theme.compareDocumentPosition(page.button('Log out')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('has a first button that jumps over the navigation to the content', async () => {
     const first = page.root.querySelector('button');
 

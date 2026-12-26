@@ -18,6 +18,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
+import { EmailParts } from '../core/email-parts';
 import { Empty } from '../core/empty';
 import { Icon } from '../core/icon';
 import { ListAddress } from '../core/list-address';
@@ -44,6 +45,7 @@ type Answer = Paged<Customer> & { asked: CustomerFilters };
 @Component({
   selector: 'app-customer-list',
   imports: [
+    EmailParts,
     Empty,
     Icon,
     Loading,

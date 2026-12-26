@@ -4,11 +4,13 @@
   display: block;
 }
 
+/* In dark the sidebar and the page are close in color, so a line marks where it ends. */
 header {
   position: sticky;
   top: 0;
   z-index: 2;
   background: var(--color-sidebar);
+  box-shadow: inset 0 -1px var(--color-sidebar-edge);
   color: var(--color-sidebar-text);
 }
 
@@ -34,6 +36,7 @@ app-logo {
 .logout {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
   min-height: 44px;
   padding: 0 var(--space-3);
@@ -68,6 +71,7 @@ app-logo {
   max-height: calc(100dvh - var(--height-phone-bar));
   padding: var(--space-2) var(--space-3) var(--space-4);
   border-top: 1px solid var(--color-sidebar-border);
+  border-bottom: 1px solid var(--color-sidebar-edge);
   background: var(--color-sidebar);
   box-shadow: var(--shadow-float);
   overflow-y: auto;
@@ -122,9 +126,7 @@ nav .current app-icon {
 
 .account {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: var(--space-3);
   margin-top: var(--space-3);
   padding: var(--space-3) var(--space-3) 0;
@@ -192,6 +194,7 @@ main:focus {
     box-sizing: border-box;
     height: calc(100dvh - var(--banner-height, 0px));
     padding: var(--space-4) var(--space-3);
+    box-shadow: inset -1px 0 var(--color-sidebar-edge);
     overflow-y: auto;
   }
 
@@ -223,14 +226,11 @@ main:focus {
   }
 
   .account {
-    flex-direction: column;
-    align-items: stretch;
     margin-top: auto;
     padding: var(--space-4) var(--space-3) var(--space-2);
   }
 
   .logout {
-    justify-content: center;
     min-height: 40px;
   }
 

@@ -127,7 +127,11 @@
               @if (order.customer.email) {
                 <div>
                   <dt>Email</dt>
-                  <dd>{{ order.customer.email }}</dd>
+                  <dd>
+                    @for (part of order.customer.email | emailParts; track $index) {
+                      <span>{{ part }}</span><wbr />
+                    }
+                  </dd>
                 </div>
               }
               @if (order.customer.address) {

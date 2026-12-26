@@ -1,62 +1,75 @@
 /* Every color, distance and corner of the app. The pages, the components and the Material
-   theme read these variables and have no values of their own. */
+   theme read these variables and have no values of their own.
+
+   A color has two values: light-dark(light, dark). The browser takes the one that fits
+   color-scheme. Without a choice of the user that is the theme of the system. A choice is
+   written to the html element as data-theme and fixes it. */
 :root {
-  /* Page and text */
-  --color-page: #f1f5f7;
-  --color-surface: #ffffff;
-  --color-surface-quiet: #f6f9fa;
-  --color-border: #dce4e8;
-  --color-border-strong: #7b8a91;
-  --color-text: #14242b;
-  --color-text-muted: #51636b;
+  color-scheme: light dark;
 
-  /* Teal: main buttons, links, the active state and the focus ring */
-  --color-primary: #0b6f66;
-  --color-primary-strong: #085850;
-  --color-on-primary: #ffffff;
-  --color-primary-soft: #dff1ee;
-  --color-on-primary-soft: #07534c;
+  /* Page and text. In dark a card is lighter than the page, and what opens on top of a card,
+     like a dialog or the list of a select, is lighter again. */
+  --color-page: light-dark(#f1f5f7, #0c1a1f);
+  --color-surface: light-dark(#ffffff, #14272e);
+  --color-surface-quiet: light-dark(#f6f9fa, #192f37);
+  --color-surface-raised: light-dark(#ffffff, #1d363f);
+  --color-border: light-dark(#dce4e8, #27414b);
+  --color-border-strong: light-dark(#7b8a91, #70878f);
+  --color-text: light-dark(#14242b, #e6eef1);
+  --color-text-muted: light-dark(#51636b, #a3b5bc);
 
-  /* Sidebar and the dark half of the login page */
-  --color-sidebar: #10272f;
-  --color-sidebar-text: #b7c7cc;
-  --color-sidebar-text-strong: #ffffff;
-  --color-sidebar-active: #1b3a44;
-  --color-sidebar-accent: #4fc3b5;
-  --color-sidebar-border: #2a4650;
+  /* Teal: main buttons, links, the active state and the focus ring. In dark it is light, with
+     dark text on a filled button. */
+  --color-primary: light-dark(#0b6f66, #56c8ba);
+  --color-primary-strong: light-dark(#085850, #7cd9cd);
+  --color-on-primary: light-dark(#ffffff, #04211e);
+  --color-primary-soft: light-dark(#dff1ee, #153f3c);
+  --color-on-primary-soft: light-dark(#07534c, #93e3d8);
+
+  /* Sidebar and the dark half of the login page. The same in both themes. In dark it is a bit
+     lighter than the page, so it gets a line at its edge. */
+  --color-sidebar: light-dark(#10272f, #10272f);
+  --color-sidebar-text: light-dark(#b7c7cc, #a9bcc2);
+  --color-sidebar-text-strong: light-dark(#ffffff, #ffffff);
+  --color-sidebar-active: light-dark(#1b3a44, #1b3a44);
+  --color-sidebar-accent: light-dark(#4fc3b5, #4fc3b5);
+  --color-sidebar-border: light-dark(#2a4650, #2a4650);
+  --color-sidebar-edge: light-dark(transparent, #2a4650);
 
   /* Amber: waiting, and due today or tomorrow. Red: overdue and errors. Nothing else uses them. */
-  --color-warning-soft: #fff3d6;
-  --color-on-warning-soft: #7a4a00;
-  --color-danger: #b3261e;
-  --color-on-danger: #ffffff;
-  --color-danger-soft: #fdecea;
-  --color-on-danger-soft: #8c1d18;
+  --color-warning-soft: light-dark(#fff3d6, #3f2f0a);
+  --color-on-warning-soft: light-dark(#7a4a00, #ffd480);
+  --color-danger: light-dark(#b3261e, #ff8f85);
+  --color-on-danger: light-dark(#ffffff, #3a0906);
+  --color-danger-soft: light-dark(#fdecea, #4a1a1a);
+  --color-on-danger-soft: light-dark(#8c1d18, #ffb8b0);
 
   /* Status labels that are not teal, amber or red */
-  --color-slate-soft: #e6edf0;
-  --color-on-slate-soft: #2f4550;
-  --color-blue-soft: #e2eefb;
-  --color-on-blue-soft: #0d4a8f;
-  --color-green-soft: #e2f3e5;
-  --color-on-green-soft: #1b5e20;
+  --color-slate-soft: light-dark(#e6edf0, #263b42);
+  --color-on-slate-soft: light-dark(#2f4550, #c6d4d9);
+  --color-blue-soft: light-dark(#e2eefb, #15304f);
+  --color-on-blue-soft: light-dark(#0d4a8f, #a9ceff);
+  --color-green-soft: light-dark(#e2f3e5, #173a22);
+  --color-on-green-soft: light-dark(#1b5e20, #a3dfa9);
 
   /* Grey without a meaning: the circle with the initials of a technician, and the blocks that
      stand in for a page while it loads. */
-  --color-neutral-soft: #e6edf0;
-  --color-on-neutral-soft: #2f4550;
-  --color-placeholder: #e6edf0;
+  --color-neutral-soft: light-dark(#e6edf0, #263b42);
+  --color-on-neutral-soft: light-dark(#2f4550, #c6d4d9);
+  --color-placeholder: light-dark(#e6edf0, #203840);
 
   /* Charts: fills only, never text. A status has the color family of its label. */
-  --color-chart-new: #7b8a91;
-  --color-chart-assigned: #1a5cb0;
-  --color-chart-in-progress: #008c7a;
-  --color-chart-waiting: #c77700;
-  --color-chart-completed: #2e7d32;
-  --color-chart-bar: #4b6b78;
-  --color-chart-track: #dce4e8;
+  --color-chart-new: light-dark(#7b8a91, #8c9da4);
+  --color-chart-assigned: light-dark(#1a5cb0, #5c9df2);
+  --color-chart-in-progress: light-dark(#008c7a, #2fbfa9);
+  --color-chart-waiting: light-dark(#c77700, #e5a02e);
+  --color-chart-completed: light-dark(#2e7d32, #5cb860);
+  --color-chart-bar: light-dark(#4b6b78, #7fa3b1);
+  --color-chart-track: light-dark(#dce4e8, #27414b);
 
-  --shadow-float: 0 12px 32px rgb(16 39 47 / 18%), 0 2px 6px rgb(16 39 47 / 8%);
+  --shadow-float:
+    0 12px 32px light-dark(rgb(16 39 47 / 18%), rgb(0 0 0 / 55%)),
+    0 2px 6px light-dark(rgb(16 39 47 / 8%), rgb(0 0 0 / 35%));
 
   --space-1: 4px;
   --space-2: 8px;
@@ -98,4 +111,12 @@
   :root {
     --size-field-text: 0.875rem;
   }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }

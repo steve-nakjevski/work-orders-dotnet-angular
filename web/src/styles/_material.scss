@@ -9,11 +9,9 @@ $spacing: ();
   }
 }
 
-/* Material gets every color from the tokens. The palette is only a base for the few values
-   that are not named here. */
+/* Material gets every color from the tokens, so it is light or dark with them. The palette is
+   only a base for the few values that are not named here. */
 html {
-  color-scheme: light;
-
   @include mat.theme(
     (
       color: mat.$cyan-palette,
@@ -55,8 +53,8 @@ html {
         surface-bright: var(--color-surface),
         surface-container-lowest: var(--color-surface),
         surface-container-low: var(--color-surface),
-        surface-container: var(--color-surface),
-        surface-container-high: var(--color-surface),
+        surface-container: var(--color-surface-raised),
+        surface-container-high: var(--color-surface-raised),
         surface-container-highest: var(--color-surface-quiet),
         surface-tint: var(--color-primary),
         outline: var(--color-border-strong),
@@ -93,6 +91,7 @@ html {
       subhead-size: 1.25rem,
       subhead-line-height: 1.75rem,
       subhead-weight: 600,
+      container-color: var(--color-surface-raised),
       container-shape: var(--radius-card),
       container-elevation-shadow: var(--shadow-float),
     )
