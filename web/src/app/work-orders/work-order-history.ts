@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, input } from '@angular/core';
 import { Icon, IconName } from '../core/icon';
 import { StatusLabel } from './status-label';
-import { HistoryEntry } from './work-order.model';
+import { HistoryEntry, statusNames, WorkOrderStatus } from './work-order.model';
 
 const names: Record<string, string> = {
   create: 'Created',
@@ -50,5 +50,16 @@ export class WorkOrderHistory {
     const from = entry.fromTechnicianName ? ` from ${entry.fromTechnicianName}` : '';
     const to = entry.toTechnicianName ? ` to ${entry.toTechnicianName}` : '';
     return `${names[entry.action] ?? entry.action}${from}${to}`;
+  }
+
+  /** The status an entry led to. Null when the text names it already, like "Cancelled". */
+  protected newStatus(entry: HistoryEntry): WorkOrderStatus | null {
+    const status = entry.toStatus;
+    if (!status || status === entry.fromStatus) {
+      return null;
+    }
+
+    const action = (names[entry.action] ?? '').toLowerCase();
+    return action.includes(statusNames[status].toLowerCase()) ? null : status;
   }
 }
