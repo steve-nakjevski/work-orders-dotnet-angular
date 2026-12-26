@@ -1,4 +1,4 @@
-import { inject, Service, signal } from '@angular/core';
+import { inject, linkedSignal, Service, signal, WritableSignal } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 import { apiErrorOf } from '../core/api-error';
 import { Outcome, outcomeOf } from '../core/outcome';
@@ -45,6 +45,15 @@ export class OrderChanges {
 
   retry(): Promise<void> {
     return this.load(this.id);
+  }
+
+  /**
+   * A place for the reason why a change did not go through. The reason is about the order on
+   * the page. So it is empty again when a change that worked, or a reload, brings a new order.
+   * A change that failed brings none and leaves it.
+   */
+  problem(): WritableSignal<Outcome | null> {
+    return linkedSignal({ source: this.current, computation: (): Outcome | null => null });
   }
 
   /**
